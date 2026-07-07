@@ -1,0 +1,39 @@
+<mujoco model="cart-pole">
+  <option timestep="0.01" integrator="RK4">
+    <flag contact="disable" energy="enable"/>
+  </option>
+
+  <default>
+    <default class="pole">
+      <joint type="hinge" axis="0 1 0" damping="2e-6"/>
+      <geom type="capsule" fromto="0 0 0 0 0 1" size="0.045" mass="0.1"
+            rgba="0.55 0.65 0.8 1"/>
+    </default>
+  </default>
+
+  <worldbody>
+    <light name="light" pos="0 0 6"/>
+    <geom name="floor" pos="0 0 -0.05" size="4 4 0.2" type="plane"
+          rgba="0.35 0.35 0.4 1"/>
+    <camera name="fixed" pos="0 -3.5 1.2" xyaxes="1 0 0 0 0.4 1"/>
+    <geom name="rail1" type="capsule" pos="0  0.07 1" zaxis="1 0 0" size="0.02 2"
+          rgba="0.3 0.3 0.35 1"/>
+    <geom name="rail2" type="capsule" pos="0 -0.07 1" zaxis="1 0 0" size="0.02 2"
+          rgba="0.3 0.3 0.35 1"/>
+    <body name="cart" pos="0 0 1">
+      <joint name="slider" type="slide" limited="true" axis="1 0 0"
+             range="-1.8 1.8" damping="5e-4"/>
+      <geom name="cart" type="box" size="0.2 0.15 0.1" mass="1"
+            rgba="0.7 0.5 0.3 1"/>
+      <body name="pole_1" childclass="pole">
+        <joint name="hinge_1"/>
+        <geom name="pole_1"/>
+      </body>
+    </body>
+  </worldbody>
+
+  <actuator>
+    <motor name="slide" joint="slider" gear="10" ctrllimited="true"
+           ctrlrange="-1 1"/>
+  </actuator>
+</mujoco>

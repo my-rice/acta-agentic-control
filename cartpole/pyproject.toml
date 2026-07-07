@@ -1,0 +1,13 @@
+[project]
+name = "agentic-control-tuning-cartpole"
+version = "0.1.0"
+description = "Agentic AI for control: autonomous MPPI tuning for cart-pole swing-up in MuJoCo."
+readme = "README.md"
+requires-python = ">=3.10,<3.14"
+dependencies = [
+    "mujoco>=3,<4",
+    "numpy",
+]
+
+[tool.uv]
+package = false
