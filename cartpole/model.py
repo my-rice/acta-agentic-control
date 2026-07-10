@@ -18,7 +18,7 @@ PARAMS = {
     "temperature": 0.5,     # MPPI lambda (softmax temperature)
     "noise_sigma": 1.0,     # exploration std on the (clipped) controls
     "w_angle": 10.0,        # cost weight: pole angle error from upright
-    "w_cart": 1.0,          # cost weight: cart position from centre
+    "w_cart": 3.0,          # cost weight: cart position from centre
     "w_velocity": 0.1,      # cost weight: cart + pole velocities
     "w_control": 0.01,      # cost weight: control effort
 }
