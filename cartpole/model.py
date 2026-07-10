@@ -13,10 +13,10 @@ import prepare
 # ===========================================================================
 
 PARAMS = {
-    "horizon": 60,          # planning horizon [control steps]
+    "horizon": 54,          # planning horizon [control steps]
     "n_samples": 320,       # MPPI rollouts per control step
     "temperature": 0.5,     # MPPI lambda (softmax temperature)
-    "noise_sigma": 1.0,     # exploration std on the (clipped) controls
+    "noise_sigma": 0.7,     # exploration std on the (clipped) controls
     "w_angle": 10.0,        # cost weight: pole angle error from upright
     "w_cart": 3.0,          # cost weight: cart position from centre
     "w_velocity": 0.3,      # cost weight: cart + pole velocities
