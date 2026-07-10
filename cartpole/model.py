@@ -13,7 +13,7 @@ import prepare
 # ===========================================================================
 
 PARAMS = {
-    "horizon": 54,          # planning horizon [control steps]
+    "horizon": 50,          # planning horizon [control steps]
     "n_samples": 320,       # MPPI rollouts per control step
     "temperature": 0.5,     # MPPI lambda (softmax temperature)
     "noise_sigma": 0.7,     # exploration std on the (clipped) controls
