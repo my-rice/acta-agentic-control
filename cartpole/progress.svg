@@ -1,0 +1,104 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="660" viewBox="0 0 940 660" font-family="-apple-system,Segoe UI,Roboto,sans-serif">
+<rect width="940" height="660" fill="white"/>
+<text x="70" y="24" font-size="17" font-weight="700" fill="#1f2933">Cartpole tuning progress — 21 iterations</text>
+<text x="70" y="32" font-size="13" font-weight="600" fill="#1f2933">success_rate per iteration (best-so-far in blue)</text>
+<line x1="70" y1="290.0" x2="740" y2="290.0" stroke="#e3e6ea"/>
+<text x="62" y="294.0" font-size="11" text-anchor="end" fill="#9aa5b1">0.00</text>
+<line x1="70" y1="228.7" x2="740" y2="228.7" stroke="#e3e6ea"/>
+<text x="62" y="232.7" font-size="11" text-anchor="end" fill="#9aa5b1">0.25</text>
+<line x1="70" y1="167.5" x2="740" y2="167.5" stroke="#e3e6ea"/>
+<text x="62" y="171.5" font-size="11" text-anchor="end" fill="#9aa5b1">0.50</text>
+<line x1="70" y1="106.2" x2="740" y2="106.2" stroke="#e3e6ea"/>
+<text x="62" y="110.2" font-size="11" text-anchor="end" fill="#9aa5b1">0.75</text>
+<line x1="70" y1="44.9" x2="740" y2="44.9" stroke="#e3e6ea"/>
+<text x="62" y="48.9" font-size="11" text-anchor="end" fill="#9aa5b1">1.00</text>
+<path d="M 86.0 179.7 H 117.9 V 155.2 H 149.8 V 155.2 H 181.7 V 155.2 H 213.6 V 106.2 H 245.5 V 69.4 H 277.4 V 69.4 H 309.3 V 69.4 H 341.2 V 69.4 H 373.1 V 69.4 H 405.0 V 69.4 H 436.9 V 69.4 H 468.8 V 69.4 H 500.7 V 44.9 H 532.6 V 44.9 H 564.5 V 44.9 H 596.4 V 44.9 H 628.3 V 44.9 H 660.2 V 44.9 H 692.1 V 44.9 H 724.0 V 44.9" fill="none" stroke="#2f6fed" stroke-width="2.5"/>
+<circle cx="86.0" cy="179.7" r="5" fill="#2ca25f"/>
+<circle cx="117.9" cy="155.2" r="5" fill="#2ca25f"/>
+<circle cx="149.8" cy="265.5" r="5" fill="white" stroke="#d64550" stroke-width="2"/>
+<path d="M 177.7 249.2 l 8 8 M 185.7 249.2 l -8 8" stroke="#e8820c" stroke-width="2"/>
+<circle cx="213.6" cy="106.2" r="5" fill="#2ca25f"/>
+<circle cx="245.5" cy="69.4" r="5" fill="#2ca25f"/>
+<path d="M 273.4 102.2 l 8 8 M 281.4 102.2 l -8 8" stroke="#e8820c" stroke-width="2"/>
+<path d="M 305.3 126.7 l 8 8 M 313.3 126.7 l -8 8" stroke="#e8820c" stroke-width="2"/>
+<circle cx="341.2" cy="69.4" r="5" fill="#2ca25f"/>
+<path d="M 369.1 65.4 l 8 8 M 377.1 65.4 l -8 8" stroke="#e8820c" stroke-width="2"/>
+<path d="M 401.0 102.2 l 8 8 M 409.0 102.2 l -8 8" stroke="#e8820c" stroke-width="2"/>
+<circle cx="436.9" cy="57.2" r="5" fill="white" stroke="#d64550" stroke-width="2"/>
+<path d="M 464.8 65.4 l 8 8 M 472.8 65.4 l -8 8" stroke="#e8820c" stroke-width="2"/>
+<circle cx="500.7" cy="44.9" r="5" fill="#2ca25f"/>
+<circle cx="532.6" cy="44.9" r="5" fill="#2ca25f"/>
+<circle cx="564.5" cy="44.9" r="5" fill="#2ca25f"/>
+<circle cx="596.4" cy="44.9" r="5" fill="#2ca25f"/>
+<path d="M 624.3 151.2 l 8 8 M 632.3 151.2 l -8 8" stroke="#e8820c" stroke-width="2"/>
+<path d="M 656.2 53.2 l 8 8 M 664.2 53.2 l -8 8" stroke="#e8820c" stroke-width="2"/>
+<path d="M 688.1 40.9 l 8 8 M 696.1 40.9 l -8 8" stroke="#e8820c" stroke-width="2"/>
+<path d="M 720.0 40.9 l 8 8 M 728.0 40.9 l -8 8" stroke="#e8820c" stroke-width="2"/>
+<text x="70" y="342.0" font-size="13" font-weight="600" fill="#1f2933">best-so-far mean_cost (tie-break 1, lower is better)</text>
+<line x1="70" y1="571.2" x2="740" y2="571.2" stroke="#e3e6ea"/>
+<text x="62" y="575.2" font-size="11" text-anchor="end" fill="#9aa5b1">8.15</text>
+<line x1="70" y1="475.0" x2="740" y2="475.0" stroke="#e3e6ea"/>
+<text x="62" y="479.0" font-size="11" text-anchor="end" fill="#9aa5b1">10.96</text>
+<line x1="70" y1="378.8" x2="740" y2="378.8" stroke="#e3e6ea"/>
+<text x="62" y="382.8" font-size="11" text-anchor="end" fill="#9aa5b1">13.78</text>
+<path d="M 86.0 378.8 H 117.9 V 540.9 H 149.8 V 540.9 H 181.7 V 540.9 H 213.6 V 565.0 H 245.5 V 562.2 H 277.4 V 562.2 H 309.3 V 562.2 H 341.2 V 571.2 H 373.1 V 571.2 H 405.0 V 571.2 H 436.9 V 571.2 H 468.8 V 571.2 H 500.7 V 531.8 H 532.6 V 542.1 H 564.5 V 554.3 H 596.4 V 554.4 H 628.3 V 554.4 H 660.2 V 554.4 H 692.1 V 554.4 H 724.0 V 554.4" fill="none" stroke="#2f6fed" stroke-width="2.5"/>
+<circle cx="86.0" cy="378.8" r="3" fill="#2f6fed"/>
+<circle cx="117.9" cy="540.9" r="3" fill="#2f6fed"/>
+<circle cx="149.8" cy="540.9" r="3" fill="#2f6fed"/>
+<circle cx="181.7" cy="540.9" r="3" fill="#2f6fed"/>
+<circle cx="213.6" cy="565.0" r="3" fill="#2f6fed"/>
+<circle cx="245.5" cy="562.2" r="3" fill="#2f6fed"/>
+<circle cx="277.4" cy="562.2" r="3" fill="#2f6fed"/>
+<circle cx="309.3" cy="562.2" r="3" fill="#2f6fed"/>
+<circle cx="341.2" cy="571.2" r="3" fill="#2f6fed"/>
+<circle cx="373.1" cy="571.2" r="3" fill="#2f6fed"/>
+<circle cx="405.0" cy="571.2" r="3" fill="#2f6fed"/>
+<circle cx="436.9" cy="571.2" r="3" fill="#2f6fed"/>
+<circle cx="468.8" cy="571.2" r="3" fill="#2f6fed"/>
+<circle cx="500.7" cy="531.8" r="3" fill="#2f6fed"/>
+<circle cx="532.6" cy="542.1" r="3" fill="#2f6fed"/>
+<circle cx="564.5" cy="554.3" r="3" fill="#2f6fed"/>
+<circle cx="596.4" cy="554.4" r="3" fill="#2f6fed"/>
+<circle cx="628.3" cy="554.4" r="3" fill="#2f6fed"/>
+<circle cx="660.2" cy="554.4" r="3" fill="#2f6fed"/>
+<circle cx="692.1" cy="554.4" r="3" fill="#2f6fed"/>
+<circle cx="724.0" cy="554.4" r="3" fill="#2f6fed"/>
+<line x1="70" y1="290.0" x2="740" y2="290.0" stroke="#9aa5b1"/>
+<line x1="70" y1="600.0" x2="740" y2="600.0" stroke="#9aa5b1"/>
+<text x="86.0" y="618.0" font-size="10" text-anchor="middle" fill="#9aa5b1">0</text>
+<text x="117.9" y="618.0" font-size="10" text-anchor="middle" fill="#9aa5b1">1</text>
+<text x="149.8" y="618.0" font-size="10" text-anchor="middle" fill="#9aa5b1">2</text>
+<text x="181.7" y="618.0" font-size="10" text-anchor="middle" fill="#9aa5b1">3</text>
+<text x="213.6" y="618.0" font-size="10" text-anchor="middle" fill="#9aa5b1">4</text>
+<text x="245.5" y="618.0" font-size="10" text-anchor="middle" fill="#9aa5b1">5</text>
+<text x="277.4" y="618.0" font-size="10" text-anchor="middle" fill="#9aa5b1">6</text>
+<text x="309.3" y="618.0" font-size="10" text-anchor="middle" fill="#9aa5b1">7</text>
+<text x="341.2" y="618.0" font-size="10" text-anchor="middle" fill="#9aa5b1">8</text>
+<text x="373.1" y="618.0" font-size="10" text-anchor="middle" fill="#9aa5b1">9</text>
+<text x="405.0" y="618.0" font-size="10" text-anchor="middle" fill="#9aa5b1">10</text>
+<text x="436.9" y="618.0" font-size="10" text-anchor="middle" fill="#9aa5b1">11</text>
+<text x="468.8" y="618.0" font-size="10" text-anchor="middle" fill="#9aa5b1">12</text>
+<text x="500.7" y="618.0" font-size="10" text-anchor="middle" fill="#9aa5b1">13</text>
+<text x="532.6" y="618.0" font-size="10" text-anchor="middle" fill="#9aa5b1">14</text>
+<text x="564.5" y="618.0" font-size="10" text-anchor="middle" fill="#9aa5b1">15</text>
+<text x="596.4" y="618.0" font-size="10" text-anchor="middle" fill="#9aa5b1">16</text>
+<text x="628.3" y="618.0" font-size="10" text-anchor="middle" fill="#9aa5b1">17</text>
+<text x="660.2" y="618.0" font-size="10" text-anchor="middle" fill="#9aa5b1">18</text>
+<text x="692.1" y="618.0" font-size="10" text-anchor="middle" fill="#9aa5b1">19</text>
+<text x="724.0" y="618.0" font-size="10" text-anchor="middle" fill="#9aa5b1">20</text>
+<text x="405.0" y="650" font-size="12" text-anchor="middle" fill="#1f2933">iteration</text>
+<circle cx="770" cy="46" r="5" fill="#2ca25f"/>
+<text x="784" y="50" font-size="11" fill="#1f2933">kept (new best)</text>
+<path d="M 766 66 l 8 8 M 774 66 l -8 8" stroke="#e8820c" stroke-width="2"/>
+<text x="784" y="74" font-size="11" fill="#1f2933">discarded (feasible)</text>
+<circle cx="770" cy="94" r="5" fill="white" stroke="#d64550" stroke-width="2"/>
+<text x="784" y="98" font-size="11" fill="#1f2933">infeasible → discard</text>
+<line x1="764" y1="118" x2="776" y2="118" stroke="#2f6fed" stroke-width="2.5"/>
+<text x="784" y="122" font-size="11" fill="#1f2933">best-so-far</text>
+<text x="764" y="150" font-size="11" font-weight="700" fill="#1f2933">Final best:</text>
+<text x="764" y="166" font-size="11" font-weight="400" fill="#1f2933">  b49ff13</text>
+<text x="764" y="182" font-size="11" font-weight="400" fill="#1f2933">  success 1.00</text>
+<text x="764" y="198" font-size="11" font-weight="400" fill="#1f2933">  cost 8.638</text>
+<text x="764" y="214" font-size="11" font-weight="400" fill="#1f2933">  ttu 3.369s</text>
+<text x="764" y="230" font-size="11" font-weight="400" fill="#1f2933">  plan 13.7ms</text>
+</svg>
