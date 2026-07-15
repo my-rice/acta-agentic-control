@@ -1,10 +1,10 @@
-"""FROZEN task + evaluation harness for the OrcaHand joint-tracking benchmark.
+"""FROZEN task + evaluation harness for the Orcahand joint-tracking benchmark.
 
 This file is the ground truth of the benchmark and MUST NOT be modified during
 experiments (it is the analogue of ASIA's read-only `prepare.py`). It defines a
 CONTACT-FREE dexterous-hand control task:
 
-  * the robot (fixed-base OrcaHand, loaded from the vendored MJCF bundle) with
+  * the robot (fixed-base Orcahand, loaded from the vendored MJCF bundle) with
     contacts globally DISABLED, so the dynamics are a pure articulated tree +
     gravity + torque-limited position servos (smooth, deterministic, cheap);
   * a set of named target hand configurations (open, power-grasp, pinch, point,
@@ -338,7 +338,7 @@ class JointTrackingCommandCfg(CommandTermCfg):
 # ---------------------------------------------------------------------------
 
 def get_hand_spec() -> mujoco.MjSpec:
-    """Fixed-base OrcaHand (right) MjSpec, from the vendored MJCF bundle."""
+    """Fixed-base Orcahand (right) MjSpec, from the vendored MJCF bundle."""
     return mujoco.MjSpec.from_file(str(HAND_XML))
 
 
@@ -593,7 +593,7 @@ def _launch_viewer() -> None:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Prepare / validate the OrcaHand tracking benchmark.")
+    parser = argparse.ArgumentParser(description="Prepare / validate the Orcahand tracking benchmark.")
     parser.add_argument("--viewer", action="store_true", help="Launch the hand viewer.")
     args = parser.parse_args()
 

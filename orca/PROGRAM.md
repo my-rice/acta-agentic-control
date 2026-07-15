@@ -1,8 +1,8 @@
-# OrcaHand Joint-Tracking Task
+# Orcahand Joint-Tracking Task
 
-This folder contains the material used to run automated controller tuning on the OrcaHand contact-free joint-tracking task. The goal of the project is to tune a reinforcement-learning controller (PPO) that makes a fixed-base dexterous hand track a time-varying joint-space reference sweeping through a set of named hand poses, minimizing the whole-trajectory tracking error.
+This folder contains the material used to run automated controller tuning on the Orcahand contact-free joint-tracking task. The goal of the project is to tune a reinforcement-learning controller (PPO) that makes a fixed-base dexterous hand track a time-varying joint-space reference sweeping through a set of named hand poses, minimizing the whole-trajectory tracking error.
 
-An accurate description is provided in [OrcaHand_description.md](./OrcaHand_description.md).
+An accurate description is provided in [Orcahand_description.md](./Orcahand_description.md).
 
 ## Objective
 
@@ -29,7 +29,7 @@ Below is the role of each file.
 
 The file `prepare.py` is responsible for:
 
-- compiling the frozen OrcaHand MuJoCo model from the vendored MJCF bundle in
+- compiling the frozen Orcahand MuJoCo model from the vendored MJCF bundle in
   `assets/orcahand/`, with contacts globally disabled;
 - defining the fixed task-setting constants: the simulation/control timing
   (`SIM_TIMESTEP`, `DECIMATION`), the named target poses and the reference

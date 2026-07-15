@@ -1,4 +1,4 @@
-"""MODIFIABLE single-run trainer for the OrcaHand grasp-regulation benchmark.
+"""MODIFIABLE single-run trainer for the Orcahand grasp-regulation benchmark.
 
 Analogue of ASIA's `train.py`: a *single* budgeted training run (NOT a search
 loop — the agent is the loop). Edit `config_pars` below to tune the PPO

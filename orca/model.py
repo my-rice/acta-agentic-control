@@ -1,4 +1,4 @@
-"""MODIFIABLE controller for the OrcaHand joint-tracking benchmark.
+"""MODIFIABLE controller for the Orcahand joint-tracking benchmark.
 
 This is the analogue of ASIA's `model.py`: the place to change the *controller*.
 `build_controller()` returns the tunable pieces that `prepare.build_env_cfg`

@@ -1,11 +1,11 @@
-# OrcaHand Joint-Tracking Benchmark
+# Orcahand Joint-Tracking Benchmark
 
 ## 1. System Description
 
-The benchmark is a **fixed-base dexterous hand** performing a **contact-free
-joint-space tracking** task in the MuJoCo simulator (via the `mjlab` framework):
+The benchmark is a fixed-base dexterous hand performing a contact-free
+joint-space tracking task in the MuJoCo simulator (via the `mjlab` framework):
 
-- **Plant**: the right **OrcaHand** — 17 actuated revolute joints (1 wrist +
+- **Plant**: the right Orcahand — 17 actuated revolute joints (1 wrist +
   4 thumb joints + 3 joints on each of the four fingers), each driven by a
   MuJoCo position (PD) servo. The hand is welded at the wrist; there is no arm,
   no floating base, and no object. **Contacts are globally disabled**, so the
