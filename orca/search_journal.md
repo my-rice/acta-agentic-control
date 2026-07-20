@@ -176,3 +176,58 @@ action_rate −0.05 → score ≈0.116. Prior best is not on this branch, so it 
 - **STOP CONDITION MET: 5 consecutive discards (iters 7–11) with no new best.** The iter-6
   config is the converged optimum. Halting the exploration loop and running the CONFIRM_SEEDS
   variance guard on the best before the convergence summary.
+
+## Variance guard — CONFIRM_SEEDS on the best (commit f034b85)
+Re-trained the exact iter-6 config (L1 −24, KP8, KD0.1, action_rate −0.10, init_std0.5,
+epochs5) at the two extra training seeds; eval unchanged (EVAL_SEED 777). Temporary seed edit
+in `train.py`, reverted afterward so the committed trainer stays at `prepare.SEED`.
+
+| training seed | track_score | track_rmse | hold_vel_rmse | success |
+|---|---|---|---|---|
+| 3742 (default) | 0.111090 | 0.088694 | 1.493 | 1.000 |
+| 101 | 0.110128 | 0.087578 | 1.503 | 1.000 |
+| 202 | 0.130826 | 0.088581 | 2.816 | 1.000 |
+| **mean** | **0.117348** | 0.088 | 1.94 | 1.000 |
+
+Position tracking is essentially seed-invariant (rmse ≈0.088, success 1.0 everywhere); the only
+seed variance is in the hold-window smoothness (hold_vel 1.49–2.82). The improvement over the
+baseline survives all seeds by a wide margin → **confirmed final keep**.
+
+## Convergence summary
+
+**Best controller (commit f034b85), confirmed:** `HAND_KP=8`, `HAND_KD=0.1`,
+`HAND_ACTION_SCALE=1.0`; rewards = track_pos Gaussian (w 1.0, std 0.15) + `track_reach` **L1 at
+−24** + `action_rate` **−0.10** (track_vel off); PPO unchanged from baseline (lr1e-3 adaptive,
+init_std0.5, entropy0.005, epochs5, hidden (512,256,128)).
+
+**Result:** validation `track_score` **0.111090** (single-seed) / **0.117348** (3-seed mean),
+down from the baseline **0.661181** — a **−82%** reduction, with success 0.143 → 1.000 and
+settle time 0.314 s → 0.016 s.
+
+**What worked (in order of impact):**
+1. **`track_reach` L1 penalty** (iters 1, 6): the dominant lever. The baseline Gaussian kernel
+   saturates to zero gradient on the far, high-amplitude finger joints so the policy never
+   reaches them; the constant-gradient L1 term keeps pulling. 0→−16 gave the biggest single
+   drop (0.661→0.248) and −16→−24 a further −14% (to 0.111); the term plateaued by −32.
+2. **`HAND_KP` 2→8** (iter 2): servo bandwidth to reach/hold the poses in the 0.24 s windows
+   (0.248→0.188). Beyond 8 it only adds chatter (KP12 regressed).
+3. **`action_rate` −0.001→−0.10** (iters 3, 4): the smoothness lever; damped the hold-window
+   chatter that the composite metric penalizes (0.188→0.130), and improved reaching as a side
+   effect (success→1.0, settle→0.016 s). Near its optimum at −0.10.
+
+**What failed (all discarded):** higher damping `HAND_KD` 0.4 (over-damped, tracking
+collapsed); L1 −32 (plateaued); `HAND_KP` 12 (hold error is not stiffness-limited droop — it is
+a floor; only added chatter); `init_std` 1.0 (rmse floor is not exploration-bound); `track_vel`
+Gaussian reward (dilutes the L1 reach lever and raised hold_vel); `num_learning_epochs` 8
+(over-updates per rollout → chatter).
+
+**Where the remaining error lives:** whole-trajectory rmse sits at a ~0.088 rad floor that
+resisted every reward/gain/optimization change, and `hold_rmse` (~0.10) exceeds it — the moves
+track well but the holds carry a small steady residual that is neither stiffness- nor
+exploration-limited. The residual composite budget is split between that position floor (~0.088)
+and hold-window smoothness (~0.015·1.9 ≈ 0.03, the only seed-variable part). Consistent with the
+prior finding that this fully-actuated, contact-free hand is a shallow control problem whose main
+levers are reward shaping (reaching) and smoothness, not PD-gain tuning.
+
+**Loop halted** by the 5-consecutive-discards stop condition after 11 logged iterations; the
+best is committed (f034b85) and confirmed across `prepare.CONFIRM_SEEDS`.
