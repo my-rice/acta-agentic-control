@@ -50,7 +50,7 @@ def build_env_and_policy(num_envs: int, checkpoint: str | None, device: str):
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--num-envs", type=int, default=4, help="hands shown in the scene")
+    ap.add_argument("--num-envs", type=int, default=1, help="hands shown in the scene")
     ap.add_argument("--checkpoint", default=None, help="override checkpoint path")
     ap.add_argument("--device", default=prepare.DEVICE, help="torch device")
     ap.add_argument("--viewer", choices=["auto", "native", "viser"], default="auto")
