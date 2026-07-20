@@ -90,3 +90,16 @@ action_rate −0.05 → score ≈0.116. Prior best is not on this branch, so it 
 - Next: keep KD at 0.1. Explore the reaching lever's strength — sweep the `track_reach` L1
   weight −16 → −24 (stronger constant-gradient pull may push rmse lower now that the hand
   reaches all poses). action_rate −0.10, KP8, KD0.1.
+
+## Iteration 6 — strengthen track_reach L1 −16 → −24 (commit f034b85) — NEW BEST
+- Change: `track_reach` L1 weight −16.0 → −24.0. KP8, KD0.1, action_rate −0.10 kept.
+- Hypothesis: a stronger constant-gradient reach penalty pulls the far joints in harder and
+  recovers the reaching that the −0.10 action_rate penalty had cost (iter 4 lost a pose).
+- Result: **track_score 0.111090** (rmse 0.088694, hold_rmse 0.100162, hold_vel_rmse 1.493078,
+  settle 0.015589, success 1.000000). −14% vs iter 4 best; already below the ≈0.116 seen in
+  earlier calibration.
+- Read: exactly as hoped — rmse fell 0.107 → 0.089, success back to 1.0, settle collapsed to
+  0.016 s, and hold_vel held at 1.49. The reaching and smoothness levers now co-exist well.
+- Status: **keep** (new best 0.111090).
+- Next: push L1 further, −24 → −32, to find the reaching turnover (−32 was the turnover in a
+  prior, differently-scaled setup, so it may over-penalize here — informative either way).
