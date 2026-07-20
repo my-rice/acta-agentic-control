@@ -70,6 +70,15 @@ At the top there is a `config_pars` dictionary with the learning setup: the PPO 
 
 The file `test.py` evaluates the most recent checkpoint on a held-out batch and prints the `test_*` metrics. It is for final reporting only and must never be used to decide which controller to keep. Leave it as-is.
 
+## Utilities (optional)
+
+Two optional scripts help visualize the task. They are for human debugging and are **not** part of the experiment loop:
+
+- `view_reference.py`: plays the target pose sweep (the reference trajectory) in a viewer, with no policy involved;
+- `view_policy.py`: loads the most recent trained checkpoint and plays the learned policy driving the hand.
+
+Both open a viewer and need a display. The tuning agent does not need to run them.
+
 ## Running an Experiment
 
 Launch a run and log the metric to `run.log` with:
