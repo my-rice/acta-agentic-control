@@ -47,3 +47,17 @@ action_rate −0.05 → score ≈0.116. Prior best is not on this branch, so it 
 - Status: **keep** (new best 0.188203).
 - Next: raise the `action_rate` penalty −0.001 → −0.05 to damp the hold chatter (target from
   prior calibration: hold_vel ≈1.9, score ≈0.116). L1 −16, KP8 kept.
+
+## Iteration 3 — raise action_rate penalty to −0.05 (commit f0c376c) — NEW BEST
+- Change: `action_rate` weight −0.001 → −0.05. L1 −16, KP8 kept.
+- Hypothesis: penalizing action changes damps the hold-window chatter, cutting hold_vel_rmse
+  and the composite; smoother action should also stabilize tracking.
+- Result: **track_score 0.139462** (rmse 0.087365, hold_rmse 0.100981, hold_vel_rmse 3.473107,
+  settle 0.017268, success 1.000000). −26% vs iter 2. Every metric improved: success 0.72 → 1.0,
+  settle 0.33 → 0.017 s, rmse 0.117 → 0.087, hold_vel 4.73 → 3.47.
+- Read: strong win. Smoothness penalty both cut chatter and (via steadier control) sharpened
+  tracking and reaching. hold_vel_rmse is still 3.47 (≈0.052 of the score) vs the ≈1.9 seen in
+  earlier calibration, so more smoothness headroom likely remains.
+- Status: **keep** (new best 0.139462).
+- Next: push `action_rate` further, −0.05 → −0.10, to cut the remaining hold chatter. Watch for
+  a tracking-vs-smoothness tradeoff turnover.
