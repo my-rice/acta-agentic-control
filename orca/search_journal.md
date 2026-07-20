@@ -120,3 +120,18 @@ action_rate −0.05 → score ≈0.116. Prior best is not on this branch, so it 
 - Next: raise `HAND_KP` 8 → 12 to cut the steady-state hold droop (torque 2.5 N·m is ample, so
   more stiffness is affordable). Watch hold_vel for added chatter. L1 −24, KD0.1, action_rate
   −0.10.
+
+## Iteration 8 — raise HAND_KP 8 → 12 (commit 7125a95) — DISCARD
+- Change: `HAND_KP` 8.0 → 12.0. L1 −24, KD0.1, action_rate −0.10 kept.
+- Hypothesis: more stiffness cuts the steady-state hold position error (assumed gravity droop).
+- Result: **track_score 0.156944** (rmse 0.088323, hold_rmse 0.100994, hold_vel_rmse 4.574734,
+  settle 0.017514, success 1.000000). Worse than best 0.111090.
+- Read: the droop hypothesis was WRONG. rmse (0.088) and hold_rmse (0.101) were essentially
+  unchanged from best — the hold error is not stiffness-limited (the policy already feedforwards
+  gravity). But the stiffer servo amplified chatter: hold_vel_rmse blew up 1.49 → 4.57. Net
+  regression. KP8 is near-optimal; the ~0.10 hold_rmse is a floor that gains cannot move.
+- Status: **discard**. Reset to best kept commit d9c3b5b.
+- Next: switch to an EXPLORATION lever — rmse has been pinned at ~0.088 across iters 6–8
+  regardless of reward/gain, i.e. a training-regime floor. Raise `init_std` 0.5 → 1.0 in
+  `train.py` (wider initial action distribution → more exploration to escape that floor). Best
+  controller config (L1 −24, KP8, KD0.1, action_rate −0.10) kept.
