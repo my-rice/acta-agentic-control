@@ -33,3 +33,17 @@ action_rate −0.05 → score ≈0.116. Prior best is not on this branch, so it 
 - Status: **keep** (new best 0.248420).
 - Next: raise `HAND_KP` 2 → 8 (more servo bandwidth to reach and hold the far poses), L1 kept
   at −16.
+
+## Iteration 2 — raise HAND_KP 2 → 8 (commit dea3c4a) — NEW BEST
+- Change: `HAND_KP` 2.0 → 8.0. L1 −16 kept; nothing else changed.
+- Hypothesis: a stiffer position servo has the bandwidth to reach and hold the far
+  high-amplitude poses within the short move windows.
+- Result: **track_score 0.188203** (rmse 0.117191, hold_rmse 0.130937, hold_vel_rmse 4.734130,
+  settle 0.329816, success 0.720285). −24% vs iter 1; position RMSE nearly halved (0.223 →
+  0.117), success 0.55 → 0.72.
+- Read: bandwidth lever confirmed. But `hold_vel_rmse` blew up to 4.73 — the stiff servo plus
+  ample torque lets the policy chatter around the reference at holds. That chatter now
+  contributes 0.015·4.73 ≈ 0.071 of the 0.188 score: the smoothness lever is the next big win.
+- Status: **keep** (new best 0.188203).
+- Next: raise the `action_rate` penalty −0.001 → −0.05 to damp the hold chatter (target from
+  prior calibration: hold_vel ≈1.9, score ≈0.116). L1 −16, KP8 kept.
