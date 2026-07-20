@@ -8,3 +8,4 @@ cc63531	0.222231	0.200047	0.234030	1.478958	0.346934	0.571429	NA	discard	raise H
 f034b85	0.111090	0.088694	0.100162	1.493078	0.015589	1.000000	NA	keep	strengthen track_reach L1 -16->-24 (recovers reaching lost to smoothness penalty); KP8 KD0.1 action_rate-0.10
 bc6900c	0.111251	0.088582	0.100043	1.511285	0.016320	1.000000	NA	discard	push track_reach L1 -24->-32: flat/within-noise (0.11125 vs 0.11109), L1 plateaued at -24
 7125a95	0.156944	0.088323	0.100994	4.574734	0.017514	1.000000	NA	discard	raise HAND_KP 8->12: rmse/hold_rmse unchanged (hold error not droop) but hold_vel exploded 1.49->4.57
+aea7fc6	0.112288	0.089896	0.099792	1.492827	0.014883	1.000000	NA	discard	raise init_std 0.5->1.0: flat/within-noise (0.11229 vs 0.11109), rmse floor not exploration-limited

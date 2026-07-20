@@ -135,3 +135,15 @@ action_rate −0.05 → score ≈0.116. Prior best is not on this branch, so it 
   regardless of reward/gain, i.e. a training-regime floor. Raise `init_std` 0.5 → 1.0 in
   `train.py` (wider initial action distribution → more exploration to escape that floor). Best
   controller config (L1 −24, KP8, KD0.1, action_rate −0.10) kept.
+
+## Iteration 9 — raise init_std 0.5 → 1.0 (commit aea7fc6) — DISCARD
+- Change: `init_std` 0.5 → 1.0 in `train.py`. Best controller config kept.
+- Hypothesis: wider initial exploration escapes the ~0.088 rmse floor.
+- Result: **track_score 0.112288** (rmse 0.089896, hold_rmse 0.099792, hold_vel_rmse 1.492827,
+  settle 0.014883, success 1.000000). Flat/within-noise vs best 0.111090 (+0.0012).
+- Read: exploration is not the limiter — the rmse floor holds at init_std 0.5 and 1.0 alike.
+- Status: **discard**. Reset to best kept commit 1c44c4a.
+- Next: attack the OTHER score component. hold_vel_rmse (1.49) contributes ~0.022 of the 0.111.
+  Enable the `track_vel` Gaussian reward at a positive weight (0.5): it rewards matching the
+  reference velocity (=0 at holds → stillness) WITHOUT penalizing the useful position
+  corrections that action_rate suppresses. Best controller config otherwise kept.
