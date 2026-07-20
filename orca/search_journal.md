@@ -147,3 +147,19 @@ action_rate −0.05 → score ≈0.116. Prior best is not on this branch, so it 
   Enable the `track_vel` Gaussian reward at a positive weight (0.5): it rewards matching the
   reference velocity (=0 at holds → stillness) WITHOUT penalizing the useful position
   corrections that action_rate suppresses. Best controller config otherwise kept.
+
+## Iteration 10 — enable track_vel Gaussian at 0.5 (commit e011d87) — DISCARD
+- Change: `track_vel` weight 0.0 → 0.5 (std 1.0). Best config otherwise kept.
+- Hypothesis: velocity-matching reward drives stillness at holds and cuts hold_vel_rmse.
+- Result: **track_score 0.187556** (rmse 0.137781, hold_rmse 0.161782, hold_vel_rmse 3.318356,
+  settle 0.198714, success 0.857143). Worse than best 0.111090 on every axis.
+- Read: it backfired — the velocity reward competed with the L1 position-reach term, so
+  reaching degraded (rmse 0.089 → 0.138, a pose lost) AND hold_vel actually ROSE (1.49 → 3.32).
+  Confirms the prior "track_vel dilutes the L1 reach lever" finding; the position-space L1 +
+  action_rate combination is the right structure.
+- Status: **discard**. Reset to best kept commit ccb3478. (4th consecutive discard — config
+  from iter 6 is well-tuned.)
+- Next: one materially-different shot at the ~0.088 rmse floor via optimization dynamics —
+  raise `num_learning_epochs` 5 → 8 in `train.py` (more gradient passes per rollout → tighter
+  PPO convergence). If it also fails, run the CONFIRM_SEEDS variance guard on the best (iter 6)
+  and wrap up.
