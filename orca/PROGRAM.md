@@ -142,7 +142,7 @@ Before starting, read the main files involved in the experiment:
 
 ### 4. Initialize `results.tsv`
 
-At the beginning, create a file called `results.tsv` containing only the header row. At the same time, `search_journal.md` must also be reset for the new experiment: it should either not exist yet or contain no iteration entries from previous experiments, and its iteration count must start again from `0` for the new branch, just like `results.tsv` starts fresh.
+At the beginning, create a file called `results.tsv` containing only the header row. At the same time, `search_journal.md` must also be reset for the new experiment: it should either not exist yet or contain no iteration entries from previous experiments, and its iteration count must start again from `0` for the new branch, just like `results.tsv` starts fresh. If a `best_model/` directory carried over from a previous experiment, clear it too, so it only ever holds the current experiment's best (see **Preserving the Best Model**).
 
 The baseline result is recorded after the first run.
 
@@ -154,7 +154,8 @@ Before launching the first run, confirm that:
 - the branch `orca_tracking_tuning/<tag>` has been created;
 - the relevant files have been read;
 - `results.tsv` has been initialized;
-- `search_journal.md` has been reset for the new experiment and will start again from iteration `0`.
+- `search_journal.md` has been reset for the new experiment and will start again from iteration `0`;
+- any `best_model/` from a previous experiment has been cleared.
 
 Once the setup is confirmed, experimentation can begin.
 
@@ -257,8 +258,9 @@ Experiments are expected to run on a dedicated branch, for example `orca_trackin
 7. Optionally run `test.py` to monitor `test_track_rmse` and record it — never to decide.
 8. Append a row to `results.tsv` and an entry to `search_journal.md`.
 9. Before promoting a candidate to a **final keep** re-train the exact same config at the extra seeds in `prepare.CONFIRM_SEEDS`, then average `val_track_score` across all seeds. Keep the candidate only if its improvement over the current best survives that average; otherwise discard it (see the Variance Guard section).
-10. If the run is marked `discard`, reset the repository to the current best kept commit before starting the next candidate.
-11. Continue with the next experiment unless a real blocker requires a decision from the user.
+10. When a candidate becomes the **new confirmed best**, copy its final checkpoint into the tracked `best_model/` directory and commit it (see **Preserving the Best Model**), so the trained policy is preserved with the branch.
+11. If the run is marked `discard`, reset the repository to the current best kept commit before starting the next candidate.
+12. Continue with the next experiment unless a real blocker requires a decision from the user.
 
 ## Commit Rules
 
@@ -267,6 +269,14 @@ Each non-baseline experiment should be committed after the code change has been 
 If a run is marked `discard`, the search must not continue from that discarded code state. Before starting the next candidate, reset the repository to the best kept commit currently known for the branch.
 
 The commit message should be short and descriptive, for example `raise HAND_KP to 8` or `widen tracking-kernel std`. The baseline run may remain uncommitted if it corresponds exactly to the starting state of the branch.
+
+## Preserving the Best Model
+
+Checkpoints live under `logs/`/`checkpoints/`, which are git-ignored — so the trained network isn't saved by default. To keep the final policy, mirror the best one into the tracked `best_model/` directory (not git-ignored):
+
+- On each **new confirmed best**, copy that run's final `model_<n>.pt` (the checkpoint the scorer evaluated; path in `checkpoints/last_run.json`, default-`SEED` run) into `best_model/`, overwriting the old one, and commit it on the kept commit. Keep only the current best.
+- Refresh `best_model/MODEL_CARD.md` with the commit hash, config, and validation metrics.
+- At convergence, ensure `best_model/` is committed before halting.
 
 ## Search Journal Rules
 
@@ -294,6 +304,7 @@ If an AI agent is launched to run the experiment loop, it should follow these ru
 - update `search_journal.md` after each completed run;
 - create Git commits for non-baseline experiments;
 - ensure every kept non-baseline run corresponds to a Git commit;
+- after a new confirmed best, copy its final checkpoint into the tracked `best_model/` directory and commit it, so the final policy survives the experiment (`logs/` and `checkpoints/` are git-ignored);
 - after every discarded run, reset back to the best kept commit before continuing;
 - continue autonomously unless a real blocker requires user input.
 
@@ -303,7 +314,7 @@ To avoid stopping on every action, the agent must be granted the permissions bel
 
 ### Permissions the loop requires
 
-- **Edit** these files freely: `model.py`, `train.py`, `results.tsv`, `search_journal.md`.
+- **Edit** these files freely: `model.py`, `train.py`, `results.tsv`, `search_journal.md`, and the `best_model/` directory.
 - **Never edit** — these are frozen (the task and metric live here): `prepare.py`, everything under `assets/`, and `test.py`. If the harness supports deny rules, denying edits to these is recommended as a hard safety guard.
 - **Run shell commands**: the training command (`uv run python train.py > run.log 2>&1`), reading the log (`grep`, `tail` on `run.log`), and git (`add`, `commit`, `checkout`, `reset`, `status`, `log`).
 - **No network access or package installation is needed**: the environment is fully provisioned.
