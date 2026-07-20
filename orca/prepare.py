@@ -1,38 +1,3 @@
-"""FROZEN task + evaluation harness for the Orcahand joint-tracking benchmark.
-
-This file is the ground truth of the benchmark and MUST NOT be modified during
-experiments (it is the analogue of ASIA's read-only `prepare.py`). It defines a
-CONTACT-FREE dexterous-hand control task:
-
-  * the robot (fixed-base Orcahand, loaded from the vendored MJCF bundle) with
-    contacts globally DISABLED, so the dynamics are a pure articulated tree +
-    gravity + torque-limited position servos (smooth, deterministic, cheap);
-  * a set of named target hand configurations (open, power-grasp, pinch, point,
-    spread, tripod) as 17-D joint-angle vectors;
-  * the frozen `JointTrackingCommand`, which each episode builds a smooth
-    (min-jerk) reference trajectory that sweeps through a seeded-random
-    permutation of those poses, exposes it to the policy, and reports the
-    physical joint tracking error read straight off the simulator;
-  * all fixed constants (seeds, compute budget, sim settings, episode schedule,
-    success threshold, and the actuator HARDWARE limits: torque + armature);
-  * `build_env_cfg(controller)` which splices the agent's controller
-    (from `model.py`) onto this frozen task,
-  * `train_once(...)` a single budgeted headless PPO run, and
-  * `score_checkpoint(...)` THE untouchable scorer: a deterministic, seeded,
-    many-env rollout that returns the mean whole-trajectory joint tracking RMSE.
-
-The selection metric is `track_rmse` (MINIMIZE): the RMS joint-position tracking
-error (radians) accumulated over the whole evaluation trajectory. It is a
-physical quantity read straight off the simulator, so it is independent of the
-reward the agent edits and cannot be reward-hacked.
-
-WHY the difficulty is real even though the hand is fully actuated: the reference
-moves fast under a FROZEN torque limit and a FROZEN armature (rotor inertia), so
-a naive fixed-gain PD lags and overshoots on the transitions. The torque limit
-and armature live here (they are hardware, not tuning knobs) precisely so the
-agent cannot make tracking trivial by handing itself more actuator authority.
-"""
-
 from __future__ import annotations
 
 import argparse
@@ -74,46 +39,31 @@ RUN_POINTER = SCRIPT_DIR / "checkpoints" / "last_run.json"
 
 DEVICE = "cuda:0" if torch.cuda.is_available() else "cpu"
 
-# ---------------------------------------------------------------------------
-# FROZEN constants (the benchmark protocol). DO NOT CHANGE during experiments.
-# ---------------------------------------------------------------------------
-
-# Seeds. The training seed is fixed so that runs differ only by the agent's
-# controller / hyperparameter changes. Extra seeds confirm a candidate before a
-# final `keep` (see PROGRAM.md).
+# Seeds
 SEED = 3742
 CONFIRM_SEEDS = (101, 202)
 
-# Compute budget (fixed, like ASIA's fold_time_budget). The agent tunes the
-# learning hyperparameters, NOT the amount of compute. Contact-free dynamics are
-# cheap, so runs are fast and this batch fits comfortably on an 11 GiB GPU.
+# Compute budget
 TRAIN_NUM_ENVS = 2048
 NUM_STEPS_PER_ENV = 32
-MAX_ITERATIONS = 400  # TEMP calibration value (final TBD after runs).
+MAX_ITERATIONS = 400
 
-# Deterministic evaluation batch used by the scorer (the "validation set").
 EVAL_SEED = 777
 EVAL_NUM_ENVS = 1024
 
-# Held-out evaluation used only by test.py (never for keep/discard decisions).
 TEST_SEED = 24601
 TEST_NUM_ENVS = 2048
 
-# ---- Simulation / control timing (FROZEN). --------------------------------
+# Simulation and control timing
 SIM_TIMESTEP = 0.004
 DECIMATION = 5  # -> 50 Hz control (step_dt = 0.02 s).
 STEP_DT = SIM_TIMESTEP * DECIMATION
 
-# ---- Reference-trajectory schedule (FROZEN; the "reference speed" here IS the
-# difficulty knob: shorter MOVE_STEPS => faster reference => harder tracking). --
 HOLD_STEPS = 18   # 0.36 s held at each pose (steady-state / settling window).
 MOVE_STEPS = 12   # 0.24 s min-jerk transition between consecutive poses.
 MOVE_TIME = MOVE_STEPS * STEP_DT
 
-# ---- Actuator HARDWARE (FROZEN — motor torque limit + rotor inertia). ------
-# These are deliberately NOT in model.py: they bound what any gain choice can
-# achieve, so the agent cannot tune the difficulty away. Calibrated so fast
-# transitions partially saturate the torque and the armature limits bandwidth.
+# Actuator parameters
 HAND_EFFORT_LIMIT = 0.5   # max actuator torque [N.m].
 HAND_ARMATURE = 0.005     # reflected rotor inertia [kg.m^2] (adds sluggishness).
 HAND_FRICTIONLOSS = 0.001
@@ -127,7 +77,7 @@ SUCCESS_THRESHOLD = 0.05  # rad.
 
 VALIDATION_METRIC = "track_rmse"  # minimize.
 
-# Hand hardware: the actuated joints (frozen — this is the robot, not a knob).
+# Hand hardware
 HAND_ACTUATOR_TARGETS = (
     "right_wrist",
     "right_t-.*",
@@ -137,27 +87,44 @@ HAND_ACTUATOR_TARGETS = (
     "right_p-.*",
 )
 
-# Home posture (all hand joints at zero == flat/open hand). Frozen task setup.
+# Home posture (all hand joints at zero == flat/open hand)
 INIT_JOINT_POS = {".*": 0.0}
 
 
 # ---------------------------------------------------------------------------
-# Named target hand configurations (FROZEN). 17-D joint-angle vectors given as
-# {joint_name: angle_rad}; any joint omitted defaults to 0.0. All values are
-# inside the joint limits. Contacts are disabled, so poses whose fingertips
-# would overlap (fist, pinch) are perfectly valid reference targets.
-# ---------------------------------------------------------------------------
-
+# Named target hand configurations
 _FINGERS = ("i", "m", "r", "p")
 
+# Full-amplitude angles for a flexed finger and the two thumb configurations.
+_CURL_MCP, _CURL_PIP = 1.4, 1.5
+_THUMB_TUCK = {
+    "right_t-cmc": 0.3, "right_t-abd": 0.3, "right_t-mcp": 1.0, "right_t-pip": 0.8,
+}
+_THUMB_OUT = {"right_t-cmc": -0.3, "right_t-abd": 0.8}  # thumb splayed out.
 
-def _flex_all(mcp: float, pip: float, abd: float = 0.0) -> dict[str, float]:
+
+def _flex_all(mcp: float, pip: float) -> dict[str, float]:
     """Same flexion applied to every non-thumb finger."""
     out: dict[str, float] = {}
     for f in _FINGERS:
         out[f"right_{f}-mcp"] = mcp
         out[f"right_{f}-pip"] = pip
-        out[f"right_{f}-abd"] = abd
+    return out
+
+
+def _count(up: tuple[str, ...], thumb_out: bool = False) -> dict[str, float]:
+    """Finger-count gesture: fingers in `up` extended (0), the rest fully curled.
+
+    The thumb is tucked across the palm unless `thumb_out` (used for the full
+    open-hand 'five'). Counting poses need only finger flexion — no thumb-tip /
+    finger-tip opposition — so they read clearly in the contact-free model.
+    """
+    out: dict[str, float] = {}
+    for f in _FINGERS:
+        if f not in up:
+            out[f"right_{f}-mcp"] = _CURL_MCP
+            out[f"right_{f}-pip"] = _CURL_PIP
+    out.update(_THUMB_OUT if thumb_out else _THUMB_TUCK)
     return out
 
 
@@ -166,37 +133,15 @@ POSES: dict[str, dict[str, float]] = {
     "open": {},
     # Power grasp: all fingers curled, thumb wrapped over.
     "fist": {
-        **_flex_all(mcp=1.2, pip=1.4),
+        **_flex_all(_CURL_MCP, _CURL_PIP),
         "right_t-cmc": 0.4, "right_t-abd": 0.3, "right_t-mcp": 1.0, "right_t-pip": 0.9,
     },
-    # Precision pinch: thumb opposed to index tip, other fingers loosely curled.
-    "pinch": {
-        "right_t-cmc": 0.3, "right_t-abd": 0.7, "right_t-mcp": 0.7, "right_t-pip": 0.5,
-        "right_i-mcp": 0.6, "right_i-pip": 0.5,
-        "right_m-mcp": 0.6, "right_m-pip": 0.6,
-        "right_r-mcp": 0.7, "right_r-pip": 0.7,
-        "right_p-mcp": 0.8, "right_p-pip": 0.8,
-    },
-    # Index point: index extended, the rest fully curled, thumb across.
-    "point": {
-        "right_m-mcp": 1.4, "right_m-pip": 1.5,
-        "right_r-mcp": 1.4, "right_r-pip": 1.5,
-        "right_p-mcp": 1.4, "right_p-pip": 1.5,
-        "right_t-cmc": 0.3, "right_t-abd": 0.5, "right_t-mcp": 1.0, "right_t-pip": 0.6,
-    },
-    # Splayed hand: fingers straight and maximally abducted, thumb out.
-    "spread": {
-        "right_i-abd": 0.5, "right_m-abd": 0.45, "right_r-abd": 0.45, "right_p-abd": 0.5,
-        "right_t-cmc": -0.4, "right_t-abd": 0.9,
-    },
-    # Tripod: thumb + index + middle pinch, ring & pinky curled away.
-    "tripod": {
-        "right_t-cmc": 0.3, "right_t-abd": 0.7, "right_t-mcp": 0.6, "right_t-pip": 0.4,
-        "right_i-mcp": 0.5, "right_i-pip": 0.4,
-        "right_m-mcp": 0.5, "right_m-pip": 0.4,
-        "right_r-mcp": 1.2, "right_r-pip": 1.3,
-        "right_p-mcp": 1.2, "right_p-pip": 1.3,
-    },
+    # Finger-count one .. five (index-first). Each raises one more finger.
+    "point": _count(("i",)),                 # index only == "one".
+    "two":   _count(("i", "m")),
+    "three": _count(("i", "m", "r")),
+    "four":  _count(("i", "m", "r", "p")),   # all four fingers up, thumb tucked.
+    "five":  _count(("i", "m", "r", "p"), thumb_out=True),  # + thumb splayed.
 }
 POSE_NAMES = tuple(POSES.keys())
 N_POSES = len(POSE_NAMES)
@@ -249,11 +194,6 @@ def _build_schedule() -> dict[str, torch.Tensor]:
         "sdot": torch.tensor(seg_sdot, dtype=torch.float32),
         "is_hold": torch.tensor(is_hold, dtype=torch.bool),
     }
-
-
-# ---------------------------------------------------------------------------
-# THE frozen command term: time-varying joint-space reference + tracking metric.
-# ---------------------------------------------------------------------------
 
 class JointTrackingCommand(CommandTerm):
     """Smooth joint-space reference sweeping a random permutation of the poses.
@@ -334,7 +274,7 @@ class JointTrackingCommandCfg(CommandTermCfg):
 
 
 # ---------------------------------------------------------------------------
-# Scene spec.
+# Scene spec
 # ---------------------------------------------------------------------------
 
 def get_hand_spec() -> mujoco.MjSpec:
@@ -343,7 +283,7 @@ def get_hand_spec() -> mujoco.MjSpec:
 
 
 # ---------------------------------------------------------------------------
-# Environment assembly: frozen task + agent controller.
+# Environment assembly
 # ---------------------------------------------------------------------------
 
 def _robot_cfg(controller: dict) -> EntityCfg:
@@ -362,10 +302,10 @@ def _robot_cfg(controller: dict) -> EntityCfg:
 
 
 def build_env_cfg(controller: dict) -> ManagerBasedRlEnvCfg:
-    """Assemble the frozen contact-free tracking task with the agent's controller.
+    """Assemble the contact-free tracking task with the agent's controller.
 
     `controller` (from `model.build_controller()`) provides the tunable pieces:
-    ``actuators`` (PD gains + action authority within the frozen torque limit),
+    ``actuators`` (PD gains + action authority within the torque limit),
     ``actions`` and ``observations`` and ``rewards``. Everything else is frozen.
     """
     cfg = make_lift_cube_env_cfg()
@@ -380,7 +320,7 @@ def build_env_cfg(controller: dict) -> ManagerBasedRlEnvCfg:
     cfg.observations = controller["observations"]
     cfg.rewards = controller["rewards"]
 
-    # FROZEN command = the reference generator AND the metric provider.
+    # command
     cfg.commands = {
         "joint_ref": JointTrackingCommandCfg(
             resampling_time_range=(EPISODE_LENGTH_S, EPISODE_LENGTH_S),
@@ -388,13 +328,13 @@ def build_env_cfg(controller: dict) -> ManagerBasedRlEnvCfg:
         )
     }
 
-    # FROZEN terminations: only time-out (+ NaN guard). No contact/drop term.
+    # terminations: only time-out (+ NaN guard)
     cfg.terminations = {
         "time_out": TerminationTermCfg(func=velocity_mdp.time_out, time_out=True),
         "nan_detection": TerminationTermCfg(func=env_mdp.nan_detection),
     }
 
-    # FROZEN events: each episode reset the hand to a random pose near home.
+    # events: each episode reset the hand to a random pose near home
     cfg.events = {
         "reset_robot_joints": EventTermCfg(
             func=velocity_mdp.reset_joints_by_offset,
@@ -407,7 +347,7 @@ def build_env_cfg(controller: dict) -> ManagerBasedRlEnvCfg:
         ),
     }
 
-    # FROZEN sim / timing. Contacts are DISABLED globally: the task is a smooth
+    # sim / timing. Contacts are DISABLED globally: the task is a smooth
     # articulated-tracking problem (joint limits and gravity stay active).
     cfg.sim = SimulationCfg(
         nconmax=10,
@@ -445,7 +385,7 @@ def train_once(env_cfg: ManagerBasedRlEnvCfg, agent_cfg, log_dir: str | Path) ->
     env_cfg = copy.deepcopy(env_cfg)
     agent_cfg = copy.deepcopy(agent_cfg)
 
-    # Enforce the frozen budget + reproducible seed + local logging.
+    # Enforce the budget + reproducible seed + local logging.
     env_cfg.seed = SEED
     env_cfg.scene.num_envs = TRAIN_NUM_ENVS
     agent_cfg.seed = SEED
@@ -476,7 +416,7 @@ def train_once(env_cfg: ManagerBasedRlEnvCfg, agent_cfg, log_dir: str | Path) ->
 
 
 # ---------------------------------------------------------------------------
-# THE frozen scorer.
+# The scorer.
 # ---------------------------------------------------------------------------
 
 @torch.inference_mode()
