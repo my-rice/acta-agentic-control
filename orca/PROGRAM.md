@@ -51,12 +51,10 @@ The current set is: measured joint positions (`joint_pos`) and velocities (`join
 
 **Rewards**: the terms, their weights, and their functional forms. The baseline `rewards` dict contains four terms:
 
-- `track_pos` = `joint_tracking_reward` (**active**): Gaussian kernel on the position tracking error, with a tunable kernel width `std`;
-- `action_rate` = `action_rate_l2` (**active**): a penalty on the action rate (smoothness);
-- `track_reach` = `joint_tracking_l1` (**inactive, `weight=0.0`**): an L1 position-error penalty whose gradient never vanishes (a "reach drive"); enable it with a **negative** weight;
-- `track_vel` = `joint_vel_tracking_reward` (**inactive, `weight=0.0`**): Gaussian kernel on the velocity tracking error, with its own `std`; enable it with a **positive** weight.
-
-The two inactive levers are pre-wired at `weight=0.0`, so the agent turns them on simply by changing the weight (and tuning their params) — no new term needs to be added.
+- `track_pos` = `joint_tracking_reward`: Gaussian kernel on the position tracking error, with a tunable kernel width `std`;
+- `action_rate` = `action_rate_l2`: a penalty on the action rate (smoothness);
+- `track_reach` = `joint_tracking_l1` (this term is currently inactive, that is `weight=0.0`): an L1 position-error penalty. The agent can decide to enable it with a **negative** weight;
+- `track_vel` = `joint_vel_tracking_reward` (this term is currently inactive, that is `weight=0.0`): Gaussian kernel on the velocity tracking error, with its own `std`. The agent can decide to enable it with a **positive** weight.
 
 **Action distribution**: the numeric parameters of the policy's exploration distribution class `ClampedLogStdGaussian` (`init_std`, `log_std_min`, `log_std_max`).
 
