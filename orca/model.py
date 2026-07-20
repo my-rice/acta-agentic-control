@@ -27,7 +27,7 @@ if TYPE_CHECKING:
 # Tunable low-level controller (PD position servos).
 # ===========================================================================
 
-HAND_KP = 2.0   # PD proportional gain (stiffness).
+HAND_KP = 8.0   # PD proportional gain (stiffness).
 HAND_KD = 0.1   # PD derivative gain (damping).
 
 # The 17 actuated hand joints (hardware — keep this covering all of them).

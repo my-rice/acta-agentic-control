@@ -1,0 +1,35 @@
+# Search Journal — orca_tracking_tuning/exp02
+
+Task: minimize `val_track_score = val_track_rmse + 0.015 * val_hold_vel_rmse` on the
+full-amplitude contact-free OrcaHand joint-tracking task (POSE_SCALE=1.0, torque 2.5 N·m,
+MAX_ITERATIONS=400). Two known levers (from prior work): the `track_reach` L1 penalty to
+beat the reaching/exploration wall, and the `action_rate` smoothness penalty to cut the
+hold-velocity chatter. Best-known smooth config from earlier calibration: KP8 + L1 −16 +
+action_rate −0.05 → score ≈0.116. Prior best is not on this branch, so it must be re-earned.
+
+## Iteration 0 — baseline (commit 378db73, kept as reference)
+- Change: none. `model.py`/`train.py` exactly as the branch starts (kp2/kd0.1, action_scale
+  1.0, track_pos Gaussian std0.15 weight 1.0, action_rate −0.001, track_reach L1 off,
+  track_vel off; PPO lr1e-3 adaptive, init_std0.5, entropy0.005, hidden (512,256,128)).
+- Result: **track_score 0.661181** (rmse 0.650790, hold_rmse 0.674911, hold_vel_rmse 0.692763,
+  settle 0.313764, success 0.142857).
+- Read: the policy is stuck at the reaching wall — with only a saturating Gaussian kernel it
+  never reaches the far high-amplitude fingers of the full-amplitude poses, so both position
+  RMSE and hold-velocity are large. This is the expected walled starting point.
+- Status: baseline reference.
+- Next: enable the dominant lever — the `track_reach` L1 penalty (constant gradient, does not
+  saturate on far joints) — at weight −16.0, everything else held at baseline, to isolate its
+  effect on reaching.
+
+## Iteration 1 — enable track_reach L1 at −16 (commit b67a1f7) — NEW BEST
+- Change: `track_reach` L1 penalty weight 0.0 → −16.0 in `model.py`. Nothing else changed.
+- Hypothesis: the Gaussian kernel saturates to zero gradient on far high-amplitude joints, so
+  the policy never learns to reach them; a constant-gradient L1 penalty keeps pulling.
+- Result: **track_score 0.248420** (rmse 0.222851, hold_rmse 0.257021, hold_vel_rmse 1.704594,
+  settle 0.355, success 0.549944). A −62% drop from baseline; success 0.14 → 0.55.
+- Read: lever confirmed as dominant. Position RMSE collapsed. hold_vel_rmse rose (0.69 → 1.70)
+  because the hand now actually moves and chatters at holds, but the composite improved hugely
+  since position error dominates it.
+- Status: **keep** (new best 0.248420).
+- Next: raise `HAND_KP` 2 → 8 (more servo bandwidth to reach and hold the far poses), L1 kept
+  at −16.

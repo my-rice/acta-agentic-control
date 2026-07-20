@@ -1,1 +1,3 @@
 commit	track_score	track_rmse	hold_rmse	hold_vel_rmse	settle_time	success_rate	test_track_rmse	status	description
+378db73	0.661181	0.650790	0.674911	0.692763	0.313764	0.142857	NA	baseline	baseline: kp2/kd0.1, track_pos Gaussian std0.15 only, action_rate -0.001, L1+track_vel off
+b67a1f7	0.248420	0.222851	0.257021	1.704594	0.355000	0.549944	NA	keep	enable track_reach L1 penalty at -16 (dominant reaching lever); rest at baseline
