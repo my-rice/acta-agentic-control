@@ -6,3 +6,4 @@ f0c376c	0.139462	0.087365	0.100981	3.473107	0.017268	1.000000	NA	keep	raise acti
 d68be4e	0.129882	0.107385	0.122947	1.499828	0.274068	0.857143	NA	keep	raise action_rate penalty -0.05->-0.10 (further damp chatter); L1 -16, KP8 kept
 cc63531	0.222231	0.200047	0.234030	1.478958	0.346934	0.571429	NA	discard	raise HAND_KD 0.1->0.4: over-damped, tracking collapsed (rmse 0.20, success 0.57), no hold_vel gain
 f034b85	0.111090	0.088694	0.100162	1.493078	0.015589	1.000000	NA	keep	strengthen track_reach L1 -16->-24 (recovers reaching lost to smoothness penalty); KP8 KD0.1 action_rate-0.10
+bc6900c	0.111251	0.088582	0.100043	1.511285	0.016320	1.000000	NA	discard	push track_reach L1 -24->-32: flat/within-noise (0.11125 vs 0.11109), L1 plateaued at -24

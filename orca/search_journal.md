@@ -103,3 +103,20 @@ action_rate −0.05 → score ≈0.116. Prior best is not on this branch, so it 
 - Status: **keep** (new best 0.111090).
 - Next: push L1 further, −24 → −32, to find the reaching turnover (−32 was the turnover in a
   prior, differently-scaled setup, so it may over-penalize here — informative either way).
+
+## Iteration 7 — push track_reach L1 −24 → −32 (commit bc6900c) — DISCARD
+- Change: `track_reach` L1 weight −24.0 → −32.0. Everything else at best config.
+- Hypothesis: even stronger reach pull might squeeze rmse further.
+- Result: **track_score 0.111251** (rmse 0.088582, hold_rmse 0.100043, hold_vel_rmse 1.511285,
+  settle 0.016320, success 1.000000). Flat vs best 0.111090 (+0.00016 — within seed noise:
+  rmse marginally lower, hold_vel marginally higher).
+- Read: the L1 weight has plateaued between −24 and −32; −24 is the sweet spot. No further
+  reaching gain to extract from this knob.
+- Status: **discard**. Reset to best kept commit db9a150.
+- Observation for next step: `hold_rmse` (0.100) is HIGHER than the whole-trajectory `rmse`
+  (0.089), while settle time is tiny (0.016 s). So the moves are tracked well but the HOLDS
+  carry a steady-state position bias — gravity droop that the integrator-free PD servo can't
+  fully cancel. Steady-state droop ∝ 1/KP.
+- Next: raise `HAND_KP` 8 → 12 to cut the steady-state hold droop (torque 2.5 N·m is ample, so
+  more stiffness is affordable). Watch hold_vel for added chatter. L1 −24, KD0.1, action_rate
+  −0.10.
