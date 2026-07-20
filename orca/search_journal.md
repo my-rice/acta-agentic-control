@@ -163,3 +163,16 @@ action_rate −0.05 → score ≈0.116. Prior best is not on this branch, so it 
   raise `num_learning_epochs` 5 → 8 in `train.py` (more gradient passes per rollout → tighter
   PPO convergence). If it also fails, run the CONFIRM_SEEDS variance guard on the best (iter 6)
   and wrap up.
+
+## Iteration 11 — raise num_learning_epochs 5 → 8 (commit 46ca50c) — DISCARD
+- Change: `num_learning_epochs` 5 → 8 in `train.py`. Best controller config kept.
+- Hypothesis: more gradient passes per rollout tighten PPO convergence and lower the rmse floor.
+- Result: **track_score 0.141062** (rmse 0.094490, hold_rmse 0.109381, hold_vel_rmse 3.104795,
+  settle 0.147118, success 0.978237). Worse than best 0.111090.
+- Read: over-updating per rollout hurt — rmse rose slightly (0.089 → 0.094) and hold_vel jumped
+  (1.49 → 3.10), i.e. the extra epochs pushed the policy to a chattier solution. 5 epochs is
+  the right setting.
+- Status: **discard**. Reset to best kept commit 971a374.
+- **STOP CONDITION MET: 5 consecutive discards (iters 7–11) with no new best.** The iter-6
+  config is the converged optimum. Halting the exploration loop and running the CONFIRM_SEEDS
+  variance guard on the best before the convergence summary.

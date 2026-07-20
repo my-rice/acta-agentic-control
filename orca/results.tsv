@@ -10,3 +10,4 @@ bc6900c	0.111251	0.088582	0.100043	1.511285	0.016320	1.000000	NA	discard	push tr
 7125a95	0.156944	0.088323	0.100994	4.574734	0.017514	1.000000	NA	discard	raise HAND_KP 8->12: rmse/hold_rmse unchanged (hold error not droop) but hold_vel exploded 1.49->4.57
 aea7fc6	0.112288	0.089896	0.099792	1.492827	0.014883	1.000000	NA	discard	raise init_std 0.5->1.0: flat/within-noise (0.11229 vs 0.11109), rmse floor not exploration-limited
 e011d87	0.187556	0.137781	0.161782	3.318356	0.198714	0.857143	NA	discard	enable track_vel Gaussian 0.5: diluted L1 reach (rmse 0.14) and RAISED hold_vel to 3.32; worse
+46ca50c	0.141062	0.094490	0.109381	3.104795	0.147118	0.978237	NA	discard	raise num_learning_epochs 5->8: over-updates per rollout, rmse 0.094 + hold_vel 3.10, worse
