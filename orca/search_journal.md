@@ -75,3 +75,18 @@ action_rate −0.05 → score ≈0.116. Prior best is not on this branch, so it 
 - Next: switch levers — attack hold velocity physically with PD damping. Raise `HAND_KD`
   0.1 → 0.4 (more damping kills joint velocity at holds without the action penalty's tracking
   cost). action_rate −0.10, L1 −16, KP8 kept.
+
+## Iteration 5 — raise HAND_KD 0.1 → 0.4 (commit cc63531) — DISCARD
+- Change: `HAND_KD` 0.1 → 0.4. action_rate −0.10, L1 −16, KP8 kept.
+- Hypothesis: PD damping physically kills joint velocity, cutting hold_vel_rmse without the
+  action penalty's tracking cost.
+- Result: **track_score 0.222231** (rmse 0.200047, hold_rmse 0.234030, hold_vel_rmse 1.478958,
+  settle 0.346934, success 0.571429). Worse than best 0.129882.
+- Read: over-damped. The high KD slows the servo so it cannot follow the fast 0.24 s moves —
+  rmse jumped 0.107 → 0.200 and success fell 0.857 → 0.571. And it did NOT help hold_vel
+  (1.50 → 1.48, unchanged) because action_rate already handles the hold chatter. Damping is the
+  wrong lever here.
+- Status: **discard**. Reset repo to best kept commit 8ece583.
+- Next: keep KD at 0.1. Explore the reaching lever's strength — sweep the `track_reach` L1
+  weight −16 → −24 (stronger constant-gradient pull may push rmse lower now that the hand
+  reaches all poses). action_rate −0.10, KP8, KD0.1.
