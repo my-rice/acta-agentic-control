@@ -61,3 +61,17 @@ action_rate −0.05 → score ≈0.116. Prior best is not on this branch, so it 
 - Status: **keep** (new best 0.139462).
 - Next: push `action_rate` further, −0.05 → −0.10, to cut the remaining hold chatter. Watch for
   a tracking-vs-smoothness tradeoff turnover.
+
+## Iteration 4 — raise action_rate penalty to −0.10 (commit d68be4e) — NEW BEST
+- Change: `action_rate` weight −0.05 → −0.10. L1 −16, KP8 kept.
+- Hypothesis: more smoothness penalty cuts the remaining hold chatter further.
+- Result: **track_score 0.129882** (rmse 0.107385, hold_rmse 0.122947, hold_vel_rmse 1.499828,
+  settle 0.274068, success 0.857143). −7% vs iter 3.
+- Read: the tradeoff turned on. hold_vel_rmse dropped a lot (3.47 → 1.50, term 0.052 → 0.022)
+  but rmse rose (0.087 → 0.107), success fell 1.0 → 0.857 and settle rose. Net composite still
+  improved because the hold-velocity saving outweighed the rmse cost — but only by 0.010, so
+  the action_rate term is near its optimum; pushing to −0.15 would likely regress.
+- Status: **keep** (new best 0.129882).
+- Next: switch levers — attack hold velocity physically with PD damping. Raise `HAND_KD`
+  0.1 → 0.4 (more damping kills joint velocity at holds without the action penalty's tracking
+  cost). action_rate −0.10, L1 −16, KP8 kept.
