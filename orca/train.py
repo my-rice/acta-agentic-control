@@ -112,10 +112,12 @@ def main() -> dict:
 
     print("")
     print("Cross-validation summary (frozen eval set)")
-    print(f"val_track_rmse : {result['track_rmse']:.6f}")   # <- selection metric (minimize)
-    print(f"val_hold_rmse  : {result['hold_rmse']:.6f}")
-    print(f"val_settle_time: {result['settle_time']:.6f}")
-    print(f"val_success    : {result['success_rate']:.6f}")
+    print(f"val_track_score : {result['track_score']:.6f}")   # <- selection metric (minimize)
+    print(f"val_track_rmse  : {result['track_rmse']:.6f}")
+    print(f"val_hold_rmse   : {result['hold_rmse']:.6f}")
+    print(f"val_hold_vel_rmse: {result['hold_vel_rmse']:.6f}")
+    print(f"val_settle_time : {result['settle_time']:.6f}")
+    print(f"val_success     : {result['success_rate']:.6f}")
     return result
 
 

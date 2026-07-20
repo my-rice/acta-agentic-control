@@ -5,6 +5,3 @@ logs/
 checkpoints/
 plots/
 run.log
-# Local experiment logs are kept untracked (reset per experiment).
-results.tsv
-search_journal.md

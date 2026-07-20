@@ -38,7 +38,7 @@ The agent may tune three levels:
 
 Each candidate is evaluated by rolling out the trained policy deterministically on a fixed-seed batch of episodes.
 
-The primary metric is **`track_rmse`** (to be minimized): the whole-trajectory RMS joint tracking error, in radians, over every control step. It is read straight from the simulator the measured joint positions against the reference, so it does not depend on the training reward.
+The primary metric is **`track_score`** (to be minimized) = `track_rmse + lambda * hold_vel_rmse`: the whole-trajectory RMS joint tracking error (`track_rmse`, radians, over every control step) plus a steady-state smoothness penalty (`hold_vel_rmse`, the RMS joint velocity during the holds, rad/s, where the reference is static so any motion is unwanted). Both are read straight from the simulator (measured joint positions and velocities against the reference) so the metric does not depend on the training reward.
 
 Three further quantities are only reported for context but not evaluated for selection:
 

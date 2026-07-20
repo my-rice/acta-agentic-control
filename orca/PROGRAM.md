@@ -7,11 +7,14 @@ An accurate description is provided in [Orcahand_description.md](./Orcahand_desc
 
 ## Objective
 
-The reference metric to minimize is the validation tracking error `val_track_rmse`: the whole-trajectory RMS joint-position tracking error (radians), accumulated over every control step of the validation batch.
+The reference metric to minimize is the composite validation score `val_track_score = val_track_rmse + lambda * val_hold_vel_rmse`, where lambda = `prepare.HOLD_VEL_LAMBDA` (= 0.015). Its two components are:
+
+- `val_track_rmse`: the whole-trajectory RMS joint-position tracking error (radians), accumulated over every control step of the validation batch;
+- `val_hold_vel_rmse`: a steady-state smoothness term, the RMS joint velocity (rad/s) during the hold windows. At a hold the reference is static, so any joint motion is unwanted; this term penalizes the oscillation/chatter that a pure position RMSE does not capture.
 
 To provide more context just for reporting but not for selection, three secondary metrics are reported: `val_hold_rmse`, that is the tracking RMSE restricted to the hold windows, `val_settle_time`, that is the mean seconds after a transition until the error first drops below the success threshold, and `val_success`, that is the fraction of held poses reached within the threshold.
 
-The metric is computed by `prepare.score_checkpoint`, which reads the physical joint positions straight off the simulator and compares them against the reference. 
+The metric is computed by `prepare.score_checkpoint`, which reads the physical joint positions and velocities straight off the simulator and compares them against the reference. 
 It is independent of the reward you edit in `model.py`, so reshaping the reward cannot inflate it.
 
 ## Folder Structure
@@ -90,7 +93,7 @@ uv run python train.py > run.log 2>&1
 Then read the metric back out (do **not** stream the training log into your context):
 
 ```bash
-grep -E "val_track_rmse|val_success" run.log
+grep -E "val_track_score|val_track_rmse|val_success" run.log
 ```
 
 If the grep is empty, the run crashed, log the run as a crash, and move on.
@@ -109,7 +112,7 @@ To use this folder correctly, the recommended workflow is:
 2. Read `prepare.py`, `model.py`, and `train.py` to understand the task and the controller implementation.
 3. Modify `model.py` and/or `train.py` with **one** experimental idea per run.
 4. Run `train.py` and read the metric out of `run.log`.
-5. Decide whether to keep or discard the candidate on `val_track_rmse`.
+5. Decide whether to keep or discard the candidate on `val_track_score`.
 6. Do not run `test.py` during the experiment loop. It is reserved for final evaluation by the user only.
 
 ## Setting Up a New Experiment
@@ -163,7 +166,7 @@ The run is launched as:
 uv run python train.py > run.log 2>&1
 ```
 
-In this project, the main objective is to minimize the **validation tracking error** `val_track_rmse`.
+In this project, the main objective is to minimize the **composite validation score** `val_track_score` (tracking error + smoothness penalty).
 
 ### What You Can Modify
 
@@ -190,16 +193,16 @@ One run trains for the frozen budget (`prepare.MAX_ITERATIONS` iterations over `
 ### Determinism and Variance
 
 The evaluation is deterministic given its seed (contacts disabled, no observation noise at eval, mean-action policy). 
-However, RL **training** carries seed-to-seed variance: two controllers can differ in `val_track_rmse` partly by training luck. This motivates the variance guard below.
+However, RL **training** carries seed-to-seed variance: two controllers can differ in `val_track_score` partly by training luck. This motivates the variance guard below.
 
 ### Target Metric
 
-The goal is simple: obtain the lowest possible `val_track_rmse`. The held-out test metric must not be used to decide which controller to keep.
+The goal is simple: obtain the lowest possible `val_track_score`. The held-out test metric must not be used to decide which controller to keep.
 
 ## Variance Guard (RL-specific)
 
 RL results vary across training seeds. 
-Before promoting a candidate to a final **keep** that you will build further work on, **confirm** it by re-scoring at the extra seeds in `prepare.CONFIRM_SEEDS` (train with each and average `val_track_rmse`).
+Before promoting a candidate to a final **keep** that you will build further work on, **confirm** it by re-scoring at the extra seeds in `prepare.CONFIRM_SEEDS` (train with each and average `val_track_score`).
 Only keep candidates whose improvement survives the extra seeds.
 
 ## Tuning Strategy
@@ -220,24 +223,26 @@ The first run of a new experiment should always be the baseline run: `train.py` 
 
 ## Logging Results
 
-When an experiment is completed, record it in `results.tsv`. This file should be tab-separated (not comma-separated) and remain untracked by Git. It contains a header row and the following columns:
+When an experiment is completed, record it in `results.tsv`. This file should be tab-separated (not comma-separated) and is tracked by Git (committed alongside the code change for each experiment). It contains a header row and the following columns:
 
 ```text
-commit	track_rmse	hold_rmse	settle_time	success_rate	test_track_rmse	status	description
+commit	track_score	track_rmse	hold_rmse	hold_vel_rmse	settle_time	success_rate	test_track_rmse	status	description
 ```
 
 The columns mean:
 
 1. `commit`: the short Git commit hash, typically 7 characters;
-2. `track_rmse`: the validation selection metric (radians, minimize);
-3. `hold_rmse`: steady-state tracking RMSE at the holds (report);
-4. `settle_time`: mean seconds to settle below the threshold after a move (report);
-5. `success_rate`: fraction of held poses reached within the threshold (report);
-6. `test_track_rmse`: from `test.py` if run, otherwise `NA`;
-7. `status`: typically `keep` or `discard`;
-8. `description`: a short explanation of what the experiment changed.
+2. `track_score`: the validation selection metric (minimize) = `track_rmse + lambda * hold_vel_rmse`;
+3. `track_rmse`: the whole-trajectory position-tracking RMSE component (radians);
+4. `hold_rmse`: steady-state tracking RMSE at the holds (report);
+5. `hold_vel_rmse`: steady-state smoothness component (RMS joint velocity at the holds, rad/s);
+6. `settle_time`: mean seconds to settle below the threshold after a move (report);
+7. `success_rate`: fraction of held poses reached within the threshold (report);
+8. `test_track_rmse`: from `test.py` if run, otherwise `NA`;
+9. `status`: typically `keep` or `discard`;
+10. `description`: a short explanation of what the experiment changed.
 
-If a run crashes and no valid result is produced, record `track_rmse=inf`, `test_track_rmse=NA`, `status=discard`, and a short crash description.
+If a run crashes and no valid result is produced, record `track_score=inf`, `track_rmse=inf`, `test_track_rmse=NA`, `status=discard`, and a short crash description.
 
 ## Experiment Loop
 
@@ -248,10 +253,10 @@ Experiments are expected to run on a dedicated branch, for example `orca_trackin
 3. For every later run, make **one** experimental change to `model.py` and/or `train.py`.
 4. Create a Git commit for that change (non-baseline runs must be committed before they are logged).
 5. Run the experiment with `uv run python train.py > run.log 2>&1` and read the metric out of `run.log`.
-6. Decide whether to mark the run `keep` or `discard`: keep only if `val_track_rmse` improved (decreased) versus the current best.
+6. Decide whether to mark the run `keep` or `discard`: keep only if `val_track_score` improved (decreased) versus the current best.
 7. Optionally run `test.py` to monitor `test_track_rmse` and record it — never to decide.
 8. Append a row to `results.tsv` and an entry to `search_journal.md`.
-9. Before promoting a candidate to a **final keep** re-train the exact same config at the extra seeds in `prepare.CONFIRM_SEEDS`, then average `val_track_rmse` across all seeds. Keep the candidate only if its improvement over the current best survives that average; otherwise discard it (see the Variance Guard section).
+9. Before promoting a candidate to a **final keep** re-train the exact same config at the extra seeds in `prepare.CONFIRM_SEEDS`, then average `val_track_score` across all seeds. Keep the candidate only if its improvement over the current best survives that average; otherwise discard it (see the Variance Guard section).
 10. If the run is marked `discard`, reset the repository to the current best kept commit before starting the next candidate.
 11. Continue with the next experiment unless a real blocker requires a decision from the user.
 
@@ -283,7 +288,7 @@ If an AI agent is launched to run the experiment loop, it should follow these ru
 - treat `prepare.py` and everything under `assets/` as read-only;
 - modify only `model.py` and `train.py`; keep `train.py` a single-run trainer and do not create loop scripts inside the repository;
 - do not add dependencies or change the metric, the compute budget, or the actuator hardware;
-- use `val_track_rmse` (not the test metric) to decide keep/discard;
+- use `val_track_score` (not the test metric) to decide keep/discard;
 - confirm a candidate at `prepare.CONFIRM_SEEDS` before a final keep;
 - update `results.tsv` after each completed run;
 - update `search_journal.md` after each completed run;

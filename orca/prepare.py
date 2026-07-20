@@ -64,8 +64,8 @@ MOVE_STEPS = 12   # 0.24 s min-jerk transition between consecutive poses.
 MOVE_TIME = MOVE_STEPS * STEP_DT
 
 # Actuator parameters
-HAND_EFFORT_LIMIT = 0.5   # max actuator torque [N.m].
-HAND_ARMATURE = 0.005     # reflected rotor inertia [kg.m^2] (adds sluggishness).
+HAND_EFFORT_LIMIT = 2.5   # max actuator torque [N.m]
+HAND_ARMATURE = 0.005     # reflected rotor inertia [kg.m^2]
 HAND_FRICTIONLOSS = 0.001
 
 # Random initial hand pose each episode: a bounded uniform offset from home, so
@@ -75,7 +75,10 @@ INIT_POSE_NOISE = 0.15  # rad (per joint, +-).
 # A hold's per-joint RMSE below this counts as "reached" (for success_rate).
 SUCCESS_THRESHOLD = 0.05  # rad.
 
-VALIDATION_METRIC = "track_rmse"  # minimize.
+# Selection metric: a composite of tracking accuracy and steady-state smoothness.
+# `hold_vel_rmse` (RMS joint velocity during the holds, rad/s)
+HOLD_VEL_LAMBDA = 0.015  # weight on hold_vel_rmse [s/rad] in track_score.
+VALIDATION_METRIC = "track_score"  # = track_rmse + HOLD_VEL_LAMBDA * hold_vel_rmse
 
 # Hand hardware
 HAND_ACTUATOR_TARGETS = (
@@ -153,7 +156,7 @@ TRAJ_STEPS = N_WAYPOINTS * HOLD_STEPS + (N_WAYPOINTS - 1) * MOVE_STEPS
 EPISODE_LENGTH_S = TRAJ_STEPS * STEP_DT
 
 
-POSE_SCALE = 0.4  # TEMP calibration: shrink pose amplitudes toward home.
+POSE_SCALE = 1.0  # global pose-amplitude scale; 1.0 = full amplitude
 
 
 def _build_pose_matrix(joint_names: tuple[str, ...]) -> torch.Tensor:
@@ -430,10 +433,14 @@ def score_checkpoint(
     """Deterministic, seeded, many-env rollout scorer (the ground-truth metric).
 
     Returns:
-      * ``track_rmse``  -- whole-trajectory RMS joint tracking error (rad),
-                           the SELECTION metric (minimize);
+      * ``track_score`` -- the SELECTION metric (minimize):
+                           ``track_rmse + HOLD_VEL_LAMBDA * hold_vel_rmse``;
+      * ``track_rmse``  -- whole-trajectory RMS joint tracking error (rad);
       * ``hold_rmse``   -- RMS joint error restricted to the hold windows
                            (steady-state accuracy);
+      * ``hold_vel_rmse``-- RMS joint velocity (rad/s) restricted to the hold
+                           windows (steady-state smoothness: the reference is
+                           static at a hold, so nonzero velocity == oscillation);
       * ``settle_time`` -- mean time (s) after a transition until the max joint
                            error first drops below SUCCESS_THRESHOLD;
       * ``success_rate``-- fraction of (env, hold) pairs whose end-of-hold
@@ -463,6 +470,7 @@ def score_checkpoint(
     # Per-step, per-env error records (indexed by the reference clock t=0..T-1).
     sq_err = torch.zeros(TRAJ_STEPS, num_envs, device=DEVICE)   # mean sq over joints
     max_err = torch.zeros(TRAJ_STEPS, num_envs, device=DEVICE)  # max abs over joints
+    sq_vel = torch.zeros(TRAJ_STEPS, num_envs, device=DEVICE)   # mean sq joint vel
     filled = torch.zeros(TRAJ_STEPS, dtype=torch.bool, device=DEVICE)
 
     obs, _ = env.reset()
@@ -472,6 +480,7 @@ def score_checkpoint(
         err = command.joint_ref - robot.data.joint_pos
         sq_err[t] = err.square().mean(dim=-1)
         max_err[t] = err.abs().amax(dim=-1)
+        sq_vel[t] = robot.data.joint_vel.square().mean(dim=-1)
         filled[t] = True
 
     env.close()
@@ -479,11 +488,15 @@ def score_checkpoint(
     valid = filled.nonzero().flatten()
     sq_err = sq_err[valid]
     max_err = max_err[valid]
+    sq_vel = sq_vel[valid]
     is_hold = command.is_hold_schedule[valid]
 
     track_rmse = float(sq_err.mean().sqrt().item())
     hold_rmse = (
         float(sq_err[is_hold].mean().sqrt().item()) if bool(is_hold.any()) else float("nan")
+    )
+    hold_vel_rmse = (
+        float(sq_vel[is_hold].mean().sqrt().item()) if bool(is_hold.any()) else float("nan")
     )
 
     # Per-hold-segment settling time and end-of-hold success, from the schedule.
@@ -509,9 +522,13 @@ def score_checkpoint(
             successes.append(float((end_rmse < thr).float().mean().item()))
             seg_start = None
 
+    track_score = track_rmse + HOLD_VEL_LAMBDA * hold_vel_rmse
+
     return {
+        "track_score": track_score,
         "track_rmse": track_rmse,
         "hold_rmse": hold_rmse,
+        "hold_vel_rmse": hold_vel_rmse,
         "settle_time": float(sum(settle_times) / len(settle_times)) if settle_times else float("nan"),
         "success_rate": float(sum(successes) / len(successes)) if successes else float("nan"),
     }
