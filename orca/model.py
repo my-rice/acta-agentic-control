@@ -192,7 +192,7 @@ def build_controller() -> dict:
             weight=1.0,
             params={"command_name": _COMMAND, "std": 0.15},
         ),
-        "action_rate": RewardTermCfg(func=env_mdp.action_rate_l2, weight=-0.05),
+        "action_rate": RewardTermCfg(func=env_mdp.action_rate_l2, weight=-0.10),
         # Optional reward terms: weights are currently set to 0.0
         "track_reach": RewardTermCfg(
             func=joint_tracking_l1, weight=-16.0, params={"command_name": _COMMAND}
