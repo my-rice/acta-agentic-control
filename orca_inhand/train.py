@@ -25,7 +25,7 @@ config_pars = {
     "max_grad_norm": 1.0,
     "value_loss_coef": 1.0,
     # Actor / critic network.
-    "hidden_dims": (512, 256, 128),
+    "hidden_dims": (512, 512, 256),
     "activation": "elu",
     "obs_normalization": True,
     # Action distribution of model.ClampedLogStdGaussian
