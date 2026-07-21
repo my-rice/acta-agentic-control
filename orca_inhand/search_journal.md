@@ -56,3 +56,30 @@ pausing for a real human) so the full loop can be exercised end-to-end for 10+ i
   reorient reward shape. Attack drops directly: raise the keep_held weight so the policy
   is rewarded more for cradling the cube while it turns it."
 - **Next step:** iter 3 — raise `keep_held` weight 0.5 → 1.0.
+
+## Iteration 3 — raise keep_held weight 0.5 -> 1.0
+
+- **Change:** `keep_held` reward weight 0.5 → 1.0 in `model.py`. Commit `f3b687b`.
+- **Hypothesis:** rewarding cradling the cube more strongly cuts the drop rate (which the
+  two reorient-pressure changes had raised) without hurting reorientation.
+- **Result (primary seed 3742):** reorient_score=0.208934 (rmse=0.191356, hold_err=0.157404,
+  drop_rate=0.017578, success=0.836914, settle=0.104766). BETTER than baseline 0.230753 on
+  every axis; drop_rate nearly halved (0.0176 vs 0.0352).
+- **Decision:** new best on the primary seed → running the VARIANCE GUARD at
+  CONFIRM_SEEDS (101, 202) before a final keep.
+- **Behavior note:** as hypothesized, the stronger hold reward stabilizes the grasp so the
+  cube is dropped far less, and reorientation did not regress.
+- **Self-feedback (acting as the human):** "This is the right direction — the balance was
+  the bottleneck. Confirm it across seeds, and if it holds, next try nudging keep_held a
+  bit further or adding mild exploration to see if we can push the hold error down too."
+- **Variance guard:** FAILED. Trained the same code at seeds 101 and 202 and scored on the
+  frozen eval batch: seed101=0.257019 (drop 0.0518), seed202=0.269142 (drop 0.0557).
+  3-seed mean = 0.245032, WORSE than baseline 0.230753; both confirm seeds are individually
+  worse than baseline too. The primary-seed 0.2089 was seed luck.
+- **Final decision:** DISCARD. Best stays baseline (0.230753). Reverting `model.py`.
+- **Self-feedback (acting as the human):** "Good that the guard caught this — the win didn't
+  survive reseeding. This task's seed noise is large (~0.03-0.06 in the score), so tiny or
+  lucky gains are untrustworthy. From here I need changes with an effect clearly bigger than
+  that noise floor, and I should keep confirming across seeds. Next, try a learning-side lever
+  (more exploration) rather than another small reward tweak."
+- **Next step:** iter 4 — raise PPO `entropy_coef` 0.005 → 0.015 for more exploration.
