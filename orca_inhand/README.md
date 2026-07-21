@@ -1,0 +1,72 @@
+# Orcahand In-Hand Reorientation with PPO (Human-in-the-Loop)
+
+An application of the "agentic AI research loop" framework to reinforcement-learning robot control — with a **human in the loop**.
+
+## Task
+
+The right **Orcahand** (17 joints, welded at the wrist, mounted **palm-up**) holds a free **cube** in its fingers and must **reorient it about the vertical axis** to a sequence of target yaw angles, holding briefly on each, **without dropping it**. Contacts are enabled — this is a contact-rich manipulation task. The policy is trained with PPO via the [`mjlab`](https://github.com/mujocolab/mjlab) framework. Full description in [Orcahand_description.md](./Orcahand_description.md).
+
+Because the hand is fully actuated but the object is only held by contact, the difficulty is turning the cube accurately while keeping it cradled — the controller must be tuned (gains, reward shaping, learning) to reorient without slipping or dropping.
+
+**Metric.** Minimize `val_reorient_score = val_orient_rmse + lambda * val_drop_rate`: a composite of the whole-trajectory RMS yaw error (`val_orient_rmse`, radians, folded by the cube's 90° symmetry) and a heavy penalty on dropping the cube (`val_drop_rate`, the fraction of episodes that lose the object). Both are read straight off the simulator (independent of the reward).
+Reported alongside: `val_orient_rmse`, `val_hold_err` (steady-state accuracy at the holds), `val_drop_rate`, `val_success` (goals reached within threshold and not dropped), and `val_settle_time`.
+
+## Human-in-the-loop
+
+This project is **not** an autonomous loop. After each training iteration the agent:
+
+1. reports the current best model's config and metrics plus a short note on its behavior;
+2. renders an offline video of the best policy (`view_policy.py --render`) for you to watch;
+3. **stops and waits** for your one-line feedback, which steers the next change.
+
+Because in-hand manipulation is high-variance, this keeps a human judging progress and directing the search each step. The protocol is in [PROGRAM.md](./PROGRAM.md).
+
+## Files
+
+| File | Role | Editable by the agent |
+|---|---|---|
+| [prepare.py](./prepare.py) | Frozen task: palm-up hand, cube, goal generator + metric, fixed constants, training driver, and the ground-truth scorer | No |
+| [assets/orcahand/](./assets/orcahand/) | Vendored Orcahand MJCF + meshes | No |
+| [model.py](./model.py) | The controller: PD gains, action scale, observations, rewards | Yes |
+| [train.py](./train.py) | Single-run PPO trainer + hyperparameters (`config_pars`) | Yes |
+| [test.py](./test.py) | Held-out final evaluation (never used to decide) | No |
+| [view_policy.py](./view_policy.py) | Interactive viewer / offline video of a trained policy | — (utility) |
+| [PROGRAM.md](./PROGRAM.md) | The human-in-the-loop protocol the agent follows | — |
+
+The experiment records (`results.tsv`, `search_journal.md`) and the current `best_model/` (checkpoint + card + video) are tracked by Git and committed with each experiment. The heavy runtime artefacts (`logs/`, `checkpoints/`, `run.log`) stay git-untracked.
+
+## Setup
+
+Requires a CUDA GPU. Dependencies (`mjlab`, `torch`+CUDA, `rsl_rl`, `mujoco`) are resolved by `uv`:
+
+```bash
+uv sync
+```
+
+Validate the task and the full wiring (compiles the palm-up hand + cube, builds the env, runs a zero-action rollout, and checks the cube stays cradled):
+
+```bash
+uv run python prepare.py
+```
+
+Inspect the hand + cube in a MuJoCo viewer (needs a display):
+
+```bash
+uv run python prepare.py --viewer
+```
+
+## Run
+
+```bash
+# One training run + evaluation on the frozen validation batch:
+uv run python train.py > run.log 2>&1
+grep -E "val_reorient_score|val_orient_rmse|val_drop_rate|val_success" run.log
+
+# Render the current best policy to a video (headless):
+MUJOCO_GL=egl uv run python view_policy.py --render best_model/policy.mp4 --checkpoint best_model/model.pt
+
+# Held-out evaluation of the most recent run's checkpoint (reporting only):
+uv run python test.py
+```
+
+One run trains for the frozen budget and takes roughly 7 minutes on a laptop RTX GPU.
