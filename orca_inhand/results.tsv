@@ -1,1 +1,2 @@
 commit	reorient_score	orient_rmse	hold_err	drop_rate	success_rate	settle_time	test_orient_rmse	status	description
+8d820c1	0.230753	0.195596	0.166938	0.035156	0.827393	0.094521	NA	keep	baseline (iter 0): unchanged model.py/train.py; reference
