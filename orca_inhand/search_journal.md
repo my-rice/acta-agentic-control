@@ -83,3 +83,19 @@ pausing for a real human) so the full loop can be exercised end-to-end for 10+ i
   that noise floor, and I should keep confirming across seeds. Next, try a learning-side lever
   (more exploration) rather than another small reward tweak."
 - **Next step:** iter 4 — raise PPO `entropy_coef` 0.005 → 0.015 for more exploration.
+
+## Iteration 4 — raise entropy_coef 0.005 -> 0.015
+
+- **Change:** PPO `entropy_coef` 0.005 → 0.015 in `train.py`. Commit `1d451f4`.
+- **Hypothesis:** more exploration finds a more robust reorientation policy (gains bigger
+  than the seed-noise floor).
+- **Result:** reorient_score=0.252740 (rmse=0.225396, hold_err=0.198071, drop_rate=0.027344,
+  success=0.746826, settle=0.195518). WORSE than baseline: accuracy dropped (success 0.747
+  vs 0.827) and settle time roughly doubled.
+- **Decision:** DISCARD (0.2527 > 0.2308). Reverting `train.py`.
+- **Behavior note:** the noisier policy wanders more — it keeps the cube (drop 0.027) but is
+  slower and less precise at hitting the target yaw.
+- **Self-feedback (acting as the human):** "Over-exploration backfired. Reward and
+  exploration nudges are all inside the noise. Try a capacity lever next — a bigger
+  actor/critic net might learn a more precise controller and give a win above the noise."
+- **Next step:** iter 5 — enlarge the network (512,256,128) → (512,512,256).
