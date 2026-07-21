@@ -1,2 +1,3 @@
 commit	reorient_score	orient_rmse	hold_err	drop_rate	success_rate	settle_time	test_orient_rmse	status	description
 8d820c1	0.230753	0.195596	0.166938	0.035156	0.827393	0.094521	NA	keep	baseline (iter 0): unchanged model.py/train.py; reference
+49594bc	0.261919	0.204302	0.180147	0.057617	0.802246	0.102744	NA	discard	iter1: reorient_reach L1=-1.0; worse (both rmse and drops up), lever too aggressive

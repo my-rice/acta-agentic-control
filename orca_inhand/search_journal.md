@@ -18,3 +18,23 @@ pausing for a real human) so the full loop can be exercised end-to-end for 10+ i
   focus on pushing the yaw error down — most error is at the holds. Try the L1 reorient
   lever to keep pulling to target where the Gaussian saturates."
 - **Next step:** iter 1 — enable `reorient_reach` L1 penalty at a small negative weight.
+
+## Iteration 1 — enable reorient_reach L1 at -1.0
+
+- **Change:** set `reorient_reach` (folded-yaw-error L1) weight 0.0 → -1.0 in `model.py`.
+  Commit `49594bc`.
+- **Hypothesis:** a constant-gradient penalty keeps pulling the cube to target where the
+  Gaussian kernel has saturated, lowering steady-state hold error.
+- **Result:** reorient_score=0.261919 (rmse=0.204302, hold_err=0.180147,
+  drop_rate=0.057617, success=0.802246, settle=0.102744). WORSE than baseline on every
+  axis. During training reorient_reach sat around -0.27 and `dropped` was elevated.
+- **Decision:** DISCARD (0.2619 > best 0.2308). Reverting `model.py` to the best kept
+  code before the next candidate.
+- **Behavior note (from metrics):** the L1 push made the policy manipulate more
+  aggressively, raising both yaw error and the drop rate — the anti-drop/reorient balance
+  tipped the wrong way.
+- **Self-feedback (acting as the human):** "That lever backfired — it destabilized the
+  grasp. Drop the L1 and instead sharpen the existing Gaussian reorient kernel (smaller
+  std) so the reward gradient is strongest right near the target, without adding a term
+  that encourages shoving the cube."
+- **Next step:** iter 2 — narrow the reorient Gaussian kernel std 0.25 → 0.15.
