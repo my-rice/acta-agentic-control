@@ -2,9 +2,9 @@
 
 ### Model
 
-- **Platform:** Orcahand v2 (right hand): a fixed-base dexterous hand simulated in MuJoCo (via the `mjlab` framework).
-- **Nominal physical model:** 17 actuated revolute joints (1 wrist + 4 thumb + 3 on each of the four fingers), each driven by a MuJoCo position (PD) servo. The hand is welded at the wrist and mounted **palm-up**, so gravity cradles a manipulated object in the fingers. **Contacts are enabled** — this is a contact-rich manipulation task.
-- **Object:** a single free-floating rigid **cube** (3.6 cm edge) resting in the palm. It has 4-fold rotational symmetry about the vertical axis.
+- **Platform:** the Orcahand v2 (right hand), a fixed-base dexterous hand simulated in MuJoCo (via the `mjlab` framework).
+- **Nominal physical model:** 17 actuated revolute joints (1 wrist + 4 thumb + 3 on each of the four fingers), each driven by a MuJoCo position (PD) servo. The hand is welded at the wrist and mounted palm-up, so gravity cradles a manipulated object in the fingers.
+- **Object:** a single free-floating rigid red cube resting in the palm.
 - **State:** joint positions/velocities of the 17 joints, plus the cube's pose (position + orientation) and velocity.
 - **Inputs:** joint-position targets (offsets from a cupping grasp pose) for the 17 joints, applied at 50 Hz.
 - **Outputs:** the cube's measured orientation, scored against the goal.
@@ -13,10 +13,10 @@
 
 ### Task
 
-- **Type:** contact-rich **in-hand reorientation** — rotate the held cube about the vertical (palm-normal) axis to a target yaw, without dropping it.
-- **Goal:** each episode the cube is respawned in the palm at a random yaw, and the policy is given a schedule of target yaw angles (piecewise-constant) it must rotate the cube to and hold. Because the cube is symmetric every 90°, the yaw error is folded modulo 90° (so the error magnitude is at most 45°); target yaws are sampled within about ±34°.
+- **Type:** contact-rich **in-hand reorientation**: rotate the held cube about the vertical (palm-normal) axis to a target yaw, without dropping it.
+- **Goal:** each episode the cube is respawned in the palm at a random yaw, and the policy is given a schedule of target yaw angles (piecewise-constant) it must rotate the cube to and hold. Because the cube is symmetric every 90 degrees, the yaw error is folded modulo 90 degrees (so the error magnitude is at most 45 degrees); target yaws are sampled within about ±34 degrees.
 - **Initial condition:** the hand starts each episode in a fixed cupping **grasp pose** (a small random jitter), holding the settled cube.
-- **Physical setup:** simulation timestep `0.005 s`, control decimation `4` → **50 Hz** control; each episode is a short settle window followed by a sequence of reorientation goals.
+- **Physical setup:** simulation timestep `0.005 s`, control decimation `4`, that corresponds to **50 Hz** control; each episode is a short settle window followed by a sequence of reorientation goals.
 
 ---
 
@@ -24,13 +24,12 @@
 
 A reinforcement-learning policy (PPO) outputs joint-position target offsets on top of the low-level PD servos (a zero action holds the grasp).
 
-The agent may tune three levels:
+The agent may tune two levels:
 
-1. **Low-level control**: the PD gains (stiffness `HAND_KP`, damping `HAND_KD`) and the action scale (how much joint motion one unit of policy output commands).
-2. **Reward and observations**: the reward terms that drive training (reorientation, keeping the object held, smoothness) and what the policy observes (joint state, cube pose/velocity, target and yaw error).
-3. **Learning**: the PPO hyperparameters, the actor/critic network, and the exploration (action-distribution) parameters.
+1. **Reward and observations**: the reward terms that drive training (reorientation, keeping the object held, smoothness) and what the policy observes (joint state, cube pose/velocity, target and yaw error).
+2. **Learning**: the PPO hyperparameters, the actor/critic network, and the exploration (action-distribution) parameters.
 
-The actuator torque limit, armature, friction loss, the palm-up mounting, the cube, and the grasp pose are frozen hardware/task settings the agent cannot change.
+The actuator gains, torque limits, armature, friction loss, the palm-up mounting, the cube, and the grasp pose of the task settings cannot be changed by the agent.
 
 ---
 
@@ -38,7 +37,7 @@ The actuator torque limit, armature, friction loss, the palm-up mounting, the cu
 
 Each candidate is evaluated by rolling out the trained policy deterministically on a fixed-seed batch of episodes.
 
-The primary metric is **`reorient_score`** (to be minimized) = `orient_rmse + lambda * drop_rate`:
+The primary metric to minimize is **`reorient_score`** = `orient_rmse + lambda * drop_rate`:
 
 - **`orient_rmse`**: the RMS folded yaw error (radians) between the cube and its target, over every scored control step;
 - **`drop_rate`**: the fraction of episodes in which the cube fell out of the hand (dropped below the palm) at any point.

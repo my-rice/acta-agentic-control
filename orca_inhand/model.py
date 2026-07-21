@@ -23,21 +23,20 @@ if TYPE_CHECKING:
 
 
 # ===========================================================================
-# Tunable low-level controller (PD position servos).
+# Low-level controller (PD position servos). FROZEN, imported from prepare:
+# the PD gains and the action scale are NOT tunable on this task (see prepare).
+# The agent tunes only the observations, the rewards, and the PPO/learning
+# setup in train.py. Do not shadow these with new values here.
 # ===========================================================================
 
-HAND_KP = 3.0   # PD proportional gain (stiffness).
-HAND_KD = 0.2   # PD derivative gain (damping).
+HAND_KP = prepare.HAND_KP
+HAND_KD = prepare.HAND_KD
+HAND_ACTION_SCALE = prepare.HAND_ACTION_SCALE
 
-# The 17 actuated hand joints (hardware — keep this covering all of them).
+# The 17 actuated hand joints (keep this covering all of them).
 HAND_ACTUATOR_TARGETS = prepare.HAND_ACTUATOR_TARGETS
 
-# Action = joint-target offset from the grasp pose, in radians. The scaled
-# policy output is added to the default (grasp) posture, so a zero action simply
-# holds the grasp; the policy learns finger motions that reorient the cube.
-HAND_ACTION_SCALE = 0.5
-
-# FROZEN hardware (imported from prepare — do not shadow these with new values).
+# FROZEN hardware, imported from prepare.
 HAND_EFFORT_LIMIT = prepare.HAND_EFFORT_LIMIT
 HAND_ARMATURE = prepare.HAND_ARMATURE
 HAND_FRICTIONLOSS = prepare.HAND_FRICTIONLOSS

@@ -70,6 +70,14 @@ HAND_EFFORT_LIMIT = 2.5   # max actuator torque [N.m]
 HAND_ARMATURE = 0.005     # reflected rotor inertia [kg.m^2]
 HAND_FRICTIONLOSS = 0.001
 
+# Low-level control. FROZEN: on a task this hard, leaving the PD gains and the
+# action scale open just widens the search over settings that destabilize the
+# grasp, so they are fixed here and the tuning agent tunes only rewards,
+# observations, and the PPO/learning setup.
+HAND_KP = 3.0             # PD proportional gain (servo stiffness).
+HAND_KD = 0.2             # PD derivative gain (servo damping).
+HAND_ACTION_SCALE = 0.5   # policy-output offset scale added to the grasp pose.
+
 # The hand is mounted PALM-UP so gravity cradles the object. This quaternion
 # (180 deg about the y-axis) rotates the vendored hand's root so the palm faces
 # +z; it was verified to make the cube settle stably in the fingers.
