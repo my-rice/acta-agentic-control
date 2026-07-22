@@ -22,3 +22,19 @@ machinery works end to end.
   as the residual gap. Start by pushing reorientation accuracy: enable the constant-gradient
   L1 reach lever, which keeps pulling the cube in even where the Gaussian kernel saturates.
 - **Next:** iter1 — enable `reorient_reach` (L1 yaw penalty) at weight -4.0.
+
+## iter1 — enable reorient_reach L1 @ -4.0 (DISCARD) — commit 108178e
+
+- **Change:** `reorient_reach` reward weight 0.0 → -4.0 (constant-gradient L1 penalty on folded yaw error).
+- **Hypothesis:** an L1 term keeps pulling the cube toward the target where the Gaussian kernel
+  has flattened, so it should lower `orient_rmse`/`hold_err`.
+- **Result:** `reorient_score=0.379335` (WORSE than best 0.352327). `orient_rmse` barely moved
+  (0.2309 vs 0.2356), but `drop_rate` rose (0.109 vs 0.085) and `action_slew` rose (0.130 vs
+  0.106). The strong L1 pressure made the policy push harder on the cube, squeezing it out more
+  and moving less smoothly — the anti-drop/smoothness cost outweighed the tiny accuracy gain.
+- **Decision:** DISCARD; reset to best commit 22eb2ec.
+- **Feedback (self):** direct yaw-error pressure trades against holding. Instead of penalizing
+  error harder, try making the *reward kernel* sharper so accuracy near the target is rewarded
+  without adding a global pull that destabilizes the grasp.
+- **Next:** iter2 — narrow `reorient_reward` kernel std 0.25 → 0.15 (baseline reward set, no L1).
+
