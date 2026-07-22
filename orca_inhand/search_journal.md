@@ -87,6 +87,23 @@ machinery works end to end.
   kernel. Try a bigger actor/critic network.
 - **Next:** iter5 — enlarge network hidden_dims (512,256,128) → (1024,512,256) in train.py.
 
+## iter5 — enlarge network to (1024,512,256) (KEEP, new confirmed best) — commit 6fafb3b
+
+- **Change:** `train.py` actor/critic `hidden_dims` (512,256,128) → (1024,512,256), on the iter2
+  kernel-0.15 base.
+- **Hypothesis:** reward tuning had saturated inside the noise; more capacity should let the
+  policy better exploit the sharper reorient kernel and the rich cube-pose observation.
+- **Result (default seed):** `reorient_score=0.299657` (drop 0.054, success 0.810, slew 0.096 —
+  also the smoothest so far).
+- **Variance guard:** seeds 3742/101/202 = 0.2997/0.3159/0.2704, **mean 0.2953**. Every seed beats
+  the corresponding iter2 seed (0.3179/0.3423/0.3061) and the baseline. Clearly robust.
+- **Decision:** KEEP; new confirmed best, promoted to `best_model/` (checkpoint + card + video).
+- **Feedback (self):** capacity was the binding constraint, not reward shape. With a bigger net,
+  the PPO update may now be limited by how much data each update sees / how aggressively it steps.
+  Try loosening the KL target so the larger policy can move faster per update.
+- **Next:** iter6 — raise `desired_kl` 0.01 → 0.02 (adaptive LR schedule) in train.py.
+
+
 
 
 
