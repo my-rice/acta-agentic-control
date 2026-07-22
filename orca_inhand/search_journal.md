@@ -117,6 +117,23 @@ machinery works end to end.
   capacity but may be under-exploring. Raise the entropy coefficient a bit.
 - **Next:** iter7 — raise `entropy_coef` 0.005 → 0.01 in train.py (on iter5 base).
 
+## iter7 — raise entropy_coef 0.005 → 0.01 (DISCARD) — commit c4bbb10
+
+- **Change:** `train.py` `entropy_coef` 0.005 → 0.01 on the iter5 best base.
+- **Hypothesis:** the larger net has spare capacity; more exploration pressure might find a
+  better policy.
+- **Result:** `reorient_score=0.331335` — WORSE than iter5 0.2997 by ~0.03 (outside noise).
+  hold_err 0.200 and drop_rate 0.076 both up; the extra stochasticity keeps the deterministic
+  policy from tightening onto the hold.
+- **Decision:** DISCARD; reset code to best iter5 (6fafb3b). Exploration was not the constraint;
+  if anything the policy needs LESS noise at convergence.
+- **Feedback (self):** both trust-region and exploration nudges hurt — the iter5 optimizer
+  settings are already well matched. Stop poking PPO knobs one at a time. Go back to the
+  observation set, which hasn't been touched: give the policy the cube LINEAR velocity (it
+  already sees angular velocity), a cheap, informative signal for anticipating slip/drop.
+- **Next:** iter8 — add a `cube_lin_vel` observation term (on iter5 base).
+
+
 
 
 
