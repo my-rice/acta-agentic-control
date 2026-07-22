@@ -1,18 +1,3 @@
-"""Visualize an UNTRAINED policy on the in-hand reorientation task.
-
-No checkpoint required — this is a wiring / physics sanity check: does the cube
-sit in the palm, do the fingers move, does the scene look right? Actions are
-either all-zero (holds the grasp) or uniform random.
-
-Two modes, same as view_policy.py:
-
-  * Interactive viewer (needs a display):
-        uv run python view_untrained.py --policy zero
-        uv run python view_untrained.py --policy random
-  * Headless offline video (works on a server):
-        MUJOCO_GL=egl uv run python view_untrained.py --policy random --render untrained.mp4
-"""
-
 from __future__ import annotations
 
 import argparse

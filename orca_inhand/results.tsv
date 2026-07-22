@@ -1,6 +1,8 @@
-commit	reorient_score	orient_rmse	hold_err	drop_rate	success_rate	settle_time	test_orient_rmse	status	description
-8d820c1	0.230753	0.195596	0.166938	0.035156	0.827393	0.094521	NA	keep	baseline (iter 0): unchanged model.py/train.py; reference
-49594bc	0.261919	0.204302	0.180147	0.057617	0.802246	0.102744	NA	discard	iter1: reorient_reach L1=-1.0; worse (both rmse and drops up), lever too aggressive
-ff9fb31	0.264927	0.207310	0.177094	0.057617	0.831055	0.091797	NA	discard	iter2: reorient std 0.25->0.15; worse (rmse+drops up though end-of-hold success up)
-f3b687b	0.208934	0.191356	0.157404	0.017578	0.836914	0.104766	NA	discard	iter3: keep_held w=1.0; primary 0.2089 but variance guard mean(3742,101,202)=0.2450 (0.257,0.269) > baseline 0.2308; seed luck, not robust
-1d451f4	0.252740	0.225396	0.198071	0.027344	0.746826	0.195518	NA	discard	iter4: entropy_coef 0.005->0.015; worse (rmse+settle up, success down): over-exploration hurt accuracy
+commit	reorient_score	orient_rmse	hold_err	drop_rate	success_rate	settle_time	action_slew	test_orient_rmse	status	description
+8d820c1	0.230753	0.195596	0.166938	0.035156	0.827393	0.094521	NA	NA	keep	baseline (iter 0): unchanged model.py/train.py; reference. [OLD metric = rmse+drop only]
+49594bc	0.261919	0.204302	0.180147	0.057617	0.802246	0.102744	NA	NA	discard	iter1: reorient_reach L1=-1.0; worse (both rmse and drops up), lever too aggressive [OLD metric]
+ff9fb31	0.264927	0.207310	0.177094	0.057617	0.831055	0.091797	NA	NA	discard	iter2: reorient std 0.25->0.15; worse (rmse+drops up though end-of-hold success up) [OLD metric]
+f3b687b	0.208934	0.191356	0.157404	0.017578	0.836914	0.104766	NA	NA	discard	iter3: keep_held w=1.0; primary 0.2089 but variance guard mean(3742,101,202)=0.2450 (0.257,0.269) > baseline 0.2308; seed luck, not robust [OLD metric]
+1d451f4	0.252740	0.225396	0.198071	0.027344	0.746826	0.195518	NA	NA	discard	iter4: entropy_coef 0.005->0.015; worse (rmse+settle up, success down): over-exploration hurt accuracy [OLD metric]
+acdd751	0.312693	0.221872	0.199880	0.090820	0.772461	0.115454	NA	NA	discard	iter5: net (512,256,128)->(512,512,256); worse, rmse+drops+settle all up. Loop stopped before reverting -> best_model unloadable; reverted train.py net [OLD metric]
+uncommitted	0.300732	0.206532	0.175779	0.064453	0.819580	0.105649	0.099156	NA	keep	iter6: action_rate_l2 -0.001->-0.05 AND metric redefined to reorient_score=rmse+drop+0.3*action_slew. Fixes finger vibration: slew 0.323->0.099 (8.08->2.42 rad/s), reversal 0.61->0.29, robust across seeds 3742/101/202. Task cost small (rmse+drop). Baseline re-scored under NEW metric ~0.322 -> this 0.28-0.30 wins on the stable 0.068 smoothness margin. NOTE eval nondeterminism ~+-0.02-0.03 in drop_rate. [NEW metric; rows above are OLD metric, not comparable]

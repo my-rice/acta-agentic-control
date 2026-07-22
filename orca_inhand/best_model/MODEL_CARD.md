@@ -1,32 +1,42 @@
 # Best Model — orca_inhand test01
 
-**Commit:** `8d820c1` (baseline, iteration 0)
-**Checkpoint:** `best_model/model.pt` (from `model_399.pt`, default SEED=3742 run)
+**Iteration:** 6 (smoothness). **Train seed:** 3742.
+**Checkpoint:** `best_model/model.pt` (from `logs/smooth_ar-0.05_s3742/.../model_399.pt`).
 **Video:** `best_model/policy.mp4`
 
-## Validation metrics (frozen eval set, EVAL_SEED=777, 1024 envs)
+## Change vs baseline
+- `action_rate_l2` reward weight **-0.001 → -0.05** in `model.py` (only change).
+- **Metric redefined** this iteration (see below): `reorient_score` now includes a
+  smoothness penalty, so it prefers this human-like controller over the chattering
+  baseline that the accuracy-only metric had ranked first.
 
-| metric | value |
-|---|---|
-| reorient_score (selection) | 0.230753 |
-| orient_rmse | 0.195596 |
-| hold_err | 0.166938 |
-| drop_rate | 0.035156 |
-| success_rate | 0.827393 |
-| settle_time | 0.094521 |
+## Validation metrics (frozen eval, EVAL_SEED=777, 1024 envs)
 
-## Config (relative to baseline)
+| metric | this model (ar=-0.05) | baseline (ar=-0.001) |
+|---|---|---|
+| **reorient_score (NEW metric)** | **~0.28–0.30** | ~0.32 |
+| orient_rmse | 0.207 | 0.191 |
+| hold_err | 0.176 | 0.167 |
+| drop_rate | 0.064 | 0.033 |
+| success_rate | 0.820 | 0.825 |
+| settle_time | 0.106 | 0.095 |
+| **action_slew** | **0.099 (2.42 rad/s)** | 0.323 (8.08 rad/s) |
 
-Baseline, unchanged `model.py` and `train.py`.
+Smoothness verified across 3 train seeds (slew 2.43 / 2.60 / 2.46 rad/s — tight).
+NOTE: the eval has ~±0.02–0.03 run-to-run nondeterminism (GPU contact solver), mostly
+in `drop_rate`; `action_slew` is stable. The win rests on the stable ~0.068 smoothness
+advantage, which exceeds the noisy ~0.01–0.03 task cost.
 
-- Rewards: reorient (Gaussian, std=0.25, w=1.0), keep_held (Gaussian, std=0.04, w=0.5),
-  action_rate_l2 (w=-0.001), reorient_reach L1 (w=0.0, disabled).
-- Observations: joint_pos/vel, cube_pos_rel, cube_quat, cube_ang_vel, target_yaw, yaw_err, last_action.
-- PPO: lr=1e-3 adaptive, gamma=0.99, lam=0.95, entropy=0.005, kl=0.01, clip=0.2,
-  5 epochs, 4 minibatches, net (512,256,128) elu, init_std=0.5, clamped log-std [-4,1].
+## New selection metric (frozen from iter6)
+```
+reorient_score = orient_rmse + DROP_LAMBDA*drop_rate + SMOOTH_LAMBDA*action_slew
+                 (DROP_LAMBDA=1.0, SMOOTH_LAMBDA=0.3)
+```
+`action_slew` = mean per-step |Δaction| of the deterministic policy. Earlier
+`results.tsv` rows (iters 0–5) are under the OLD metric and are not directly comparable.
 
 ## Behavior note
-
-Reorients well: 82.7% of goals reached within 0.15 rad, drops only 3.5% of episodes,
-settles fast (~0.09 s). Whole-trajectory RMS yaw error ~0.20 rad (~11 deg); steady-state
-hold error ~0.17 rad, i.e. most residual error is at the holds rather than in transit.
+Reorients correctly (success ~0.82, big lift over the ~0.16 do-nothing floor) but now
+with **smooth, non-vibrating fingers**: per-step action change and direction-reversal
+rate roughly halved vs the baseline bang-bang controller. Residual error is still
+concentrated in the steady-state holds (hold_err ~0.176).

@@ -25,7 +25,7 @@ config_pars = {
     "max_grad_norm": 1.0,
     "value_loss_coef": 1.0,
     # Actor / critic network.
-    "hidden_dims": (512, 512, 256),
+    "hidden_dims": (512, 256, 128),
     "activation": "elu",
     "obs_normalization": True,
     # Action distribution of model.ClampedLogStdGaussian
@@ -118,6 +118,7 @@ def main() -> dict:
     print(f"val_drop_rate      : {result['drop_rate']:.6f}")
     print(f"val_success        : {result['success_rate']:.6f}")
     print(f"val_settle_time    : {result['settle_time']:.6f}")
+    print(f"val_action_slew    : {result['action_slew']:.6f}  ({result['action_slew_rad_s']:.3f} rad/s)")
     return result
 
 

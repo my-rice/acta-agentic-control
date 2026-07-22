@@ -99,3 +99,66 @@ pausing for a real human) so the full loop can be exercised end-to-end for 10+ i
   exploration nudges are all inside the noise. Try a capacity lever next — a bigger
   actor/critic net might learn a more precise controller and give a win above the noise."
 - **Next step:** iter 5 — enlarge the network (512,256,128) → (512,512,256).
+
+## Iteration 5 — enlarge network (512,256,128) -> (512,512,256)
+
+- **Change:** actor/critic `hidden_dims` (512,256,128) → (512,512,256) in `train.py`.
+  Commit `acdd751`.
+- **Hypothesis:** more capacity learns a more precise controller and gives a win above
+  the seed-noise floor.
+- **Result:** reorient_score=0.312693 (rmse=0.221872, hold_err=0.199880, drop_rate=0.090820,
+  success=0.772461, settle=0.115454). WORSE than baseline 0.230753 on every axis; drop_rate
+  nearly tripled (0.091 vs 0.035).
+- **Decision:** DISCARD (0.3127 > best 0.2308). The bigger net did not help within the frozen
+  400-iter budget — more likely it needs more data to fit, so at fixed budget it underfit/
+  destabilized (drops up).
+- **NOTE (loop interruption):** the run stopped after committing+scoring iter5 but BEFORE
+  journaling the discard and reverting `train.py`. This left HEAD's net at (512,512,256)
+  while `best_model/model.pt` is the baseline (512,256,128), so `view_policy.py` (which
+  rebuilds the net from the current `train.py`) could no longer load best_model. Fixed by
+  reverting `hidden_dims` back to (512,256,128); render verified working again.
+- **Self-feedback (acting as the human):** "Capacity didn't beat the noise floor either — four
+  straight discards. Every lever tried (reward shape, exploration, capacity) is inside the
+  ~0.03-0.06 seed noise. Stop nibbling: the render also revealed the HITL video is a single
+  lucky num_envs=1 draw, so my qualitative reads have been unreliable. Next: (a) make the
+  render representative (hard/multi-env), and (b) attack the real residual, hold-window drift,
+  with a lever big enough to clear the noise, confirmed across seeds."
+- **Best stays:** baseline (0.230753), commit `8d820c1`.
+
+## Iteration 6 — smoothness: action_rate -0.001 -> -0.05 + metric redefinition
+
+- **Motivation (real human feedback this time):** after confirming the baseline actually
+  solves the task, the user observed the fingers VIBRATE ("far from human-like, probably
+  huge actions"). Probe (`probe_actions.py`) on the deterministic policy confirmed a
+  bang-bang controller: direction-reversal 0.61/step, |action| p95=1.39 (saturating the
+  ±5 clip), slew 8.08 rad/s. Root cause: smoothness essentially unpenalized
+  (action_rate_l2 weight only -0.001) and training action-std saturated at 1.0.
+- **Change:** `action_rate_l2` reward weight -0.001 -> -0.05 in `model.py`.
+- **Sweep (`tune_smoothness.py`, train+eval+chatter):**
+  - w=-0.02 @3742: score 0.301, slew 3.24, reversal 0.35.
+  - w=-0.05 @3742: score 0.259, slew 2.43, reversal 0.295  <- dominates -0.02 on both.
+  - w=-0.10 @3742: score 0.276, slew 2.00, reversal 0.242  (1 seed; diminishing returns).
+  - Variance guard, 3-seed means {3742,101,202}: baseline score 0.244 / slew 7.46 /
+    reversal 0.60  vs  -0.05 score 0.277 / slew 2.50 / reversal 0.29. Smoothness win is
+    ROBUST and tight (slew 2.43/2.60/2.46); task cost ~+0.033 (mostly drop 4.3%->6.4%).
+- **Key point:** the OLD metric (rmse+drop) could not see smoothness, so it would DISCARD
+  -0.05 as a regression. Per the user's decision, the metric was redefined to VALUE
+  smoothness.
+- **Metric change (frozen from here):** `reorient_score = orient_rmse + DROP_LAMBDA*drop_rate
+  + SMOOTH_LAMBDA*action_slew`, SMOOTH_LAMBDA=0.3, where `action_slew` = mean per-step
+  |Δaction| of the deterministic policy (measured in `score_checkpoint`). Calibrated so a
+  baseline buzz (slew~0.32) costs ~0.10 and a smooth policy (~0.10) costs ~0.03.
+- **Under the NEW metric (eval 777):** baseline ~0.322 (rmse .191 + drop .033 + .3*.323),
+  -0.05 ~0.28-0.30 (rmse .207 + drop .064 + .3*.099). -0.05 WINS on the stable ~0.068
+  smoothness margin.
+- **Decision:** KEEP. New best = ar-0.05 @ seed 3742. Promoted to `best_model/` (model.pt +
+  policy.mp4 re-rendered). MODEL_CARD updated.
+- **Follow-up flagged:** the frozen eval has ~±0.02-0.03 run-to-run NONDETERMINISM (GPU
+  contact solver), concentrated in drop_rate — scoring the same ckpt twice gave 0.277 then
+  0.301. `action_slew` is stable. Consider averaging N eval rollouts (or seeding the sim
+  RNG) to shrink this noise, since it is comparable to the task-lever effect sizes and has
+  been making single-seed reorient_score reads unreliable throughout the search.
+- **Self-feedback (acting as the human):** "First iteration that produced a clearly
+  worthwhile, visible behavior change. The metric now matches what I actually want. Next,
+  either push smoothness a touch more (-0.1, confirm across seeds) or de-noise the eval so
+  future accuracy tweaks are trustworthy."
