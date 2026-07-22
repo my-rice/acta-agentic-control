@@ -5,3 +5,4 @@ c882c31	0.352327	0.235619	0.212177	0.084961	0.743652	0.128096	0.105824	NA	keep	b
 6b13f86	0.287044	0.210816	0.174254	0.044922	0.840820	0.107451	0.104353	NA	discard	reorient kernel std 0.10: lucky default seed (0.287) but seed-fragile; mean 0.3289 (3742/101/202=0.287/0.377/0.322) > iter2 0.3221
 8c677ee	0.309872	0.212514	0.175776	0.066406	0.824219	0.112070	0.103172	NA	discard	keep_held weight 1.0: only 0.008 below iter2 single (0.3179), inside ~0.03 noise; not a clear win
 6fafb3b	0.299657	0.217081	0.186086	0.053711	0.810303	0.112314	0.096219	NA	keep	bigger net (1024,512,256): confirmed best, seeds 3742/101/202=0.2997/0.3159/0.2704 mean 0.2953 < iter2 0.3221
+76dd2d6	0.395856	0.248537	0.221609	0.109375	0.729248	0.127666	0.126480	NA	discard	desired_kl 0.02: too-aggressive updates destabilize (drop 0.109, slew up); far worse than iter5

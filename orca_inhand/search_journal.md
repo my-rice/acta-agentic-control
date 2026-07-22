@@ -103,6 +103,21 @@ machinery works end to end.
   Try loosening the KL target so the larger policy can move faster per update.
 - **Next:** iter6 — raise `desired_kl` 0.01 → 0.02 (adaptive LR schedule) in train.py.
 
+## iter6 — raise desired_kl 0.01 → 0.02 (DISCARD) — commit 76dd2d6
+
+- **Change:** `train.py` `desired_kl` 0.01 → 0.02 on the iter5 best base.
+- **Hypothesis:** with the bigger net, a looser KL target lets the adaptive LR step faster and
+  reach a better policy within the fixed 400 iters.
+- **Result:** `reorient_score=0.395856` — much WORSE than iter5 0.2997. drop_rate 0.109,
+  action_slew 0.126, success down to 0.729. Far outside the noise floor, so no confirm needed.
+- **Decision:** DISCARD; reset code to best iter5 (commit 6fafb3b). Larger per-update steps
+  destabilize this contact-rich policy — the bigger network wants the *tighter* trust region.
+- **Feedback (self):** wrong direction on the trust region. Rather than move KL the other way
+  (a tiny nudge, likely within noise), spend the lever on exploration instead: the net has
+  capacity but may be under-exploring. Raise the entropy coefficient a bit.
+- **Next:** iter7 — raise `entropy_coef` 0.005 → 0.01 in train.py (on iter5 base).
+
+
 
 
 
