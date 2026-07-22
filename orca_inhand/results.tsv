@@ -1,1 +1,2 @@
 commit	reorient_score	orient_rmse	hold_err	drop_rate	success_rate	settle_time	action_slew	test_orient_rmse	status	description
+c882c31	0.352327	0.235619	0.212177	0.084961	0.743652	0.128096	0.105824	NA	keep	baseline (unchanged model.py/train.py) — first reference/best
