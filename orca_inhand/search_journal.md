@@ -133,6 +133,25 @@ machinery works end to end.
   already sees angular velocity), a cheap, informative signal for anticipating slip/drop.
 - **Next:** iter8 — add a `cube_lin_vel` observation term (on iter5 base).
 
+## iter8 — add cube_lin_vel observation (DISCARD) — commit 4d0c5d0
+
+- **Change:** add `cube_lin_vel` (world-frame cube linear velocity) to actor + critic obs on the
+  iter5 base.
+- **Hypothesis:** an explicit slip/drop velocity signal helps the policy react before the cube
+  leaves the palm, lowering drop_rate.
+- **Result:** `reorient_score=0.345918` — WORSE than iter5 0.2997 (~0.05). drop_rate actually rose
+  to 0.094. The cube barely translates while held (it mostly yaws), so this channel is near-zero
+  most of the time and just adds input dimensionality/noise the fixed-budget run must fit around.
+- **Decision:** DISCARD; reset code to best iter5 (6fafb3b). The observation set was already
+  sufficient; adding low-information inputs hurts under a fixed compute budget.
+- **Feedback (self):** stop adding inputs. The iter5 config (kernel 0.15 + big net) is a strong,
+  confirmed optimum and several independent levers around it (KL, entropy, extra obs, keep_held,
+  tighter kernel) have all failed to beat it — good evidence it is a genuine local best. For the
+  last smoke-test iteration, re-confirm robustness by nudging a value-side knob that shouldn't
+  hurt: raise `num_learning_epochs` 5 → 6 for slightly better sample reuse.
+- **Next:** iter9 — raise `num_learning_epochs` 5 → 6 in train.py (on iter5 base).
+
+
 
 
 
