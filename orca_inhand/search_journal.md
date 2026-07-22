@@ -56,4 +56,21 @@ machinery works end to end.
   peaky to learn; (b) reduce the residual hold drift by strengthening `keep_held`. Try (a) first.
 - **Next:** iter3 — narrow `reorient_reward` kernel std 0.15 → 0.10.
 
+## iter3 — narrow reorient kernel std 0.15 → 0.10 (DISCARD, seed-fragile) — commit 6b13f86
+
+- **Change:** `reorient_reward` kernel `std` 0.15 → 0.10 (push the iter2 win further).
+- **Hypothesis:** an even sharper kernel keeps improving fine alignment.
+- **Result (default seed):** `reorient_score=0.287044` — best single number so far (drop 0.045,
+  success 0.841). BUT the variance guard exposed it: seeds 3742/101/202 = 0.2870/0.3775/0.3222,
+  **mean 0.3289**, which is WORSE than iter2's confirmed 0.3221. Seed 101 in particular jumped to
+  0.3775 (drop_rate 0.115). The tight kernel gives almost no gradient once the cube is a few
+  degrees off, so on unlucky inits the policy stops correcting and occasionally loses the grasp.
+- **Decision:** DISCARD; reset code to best iter2 (commit 52f2d76 / kernel 0.15). Textbook case
+  of the variance guard catching a lucky single-seed gain.
+- **Feedback (self):** 0.15 is the sweet spot for the kernel width; going tighter is fragile.
+  Stop tuning the kernel. Shift to the other main lever from the notes: the residual hold drift
+  (hold_err ~0.19 at best). Strengthen `keep_held` to seat the cube more firmly during holds.
+- **Next:** iter4 — raise `keep_held` weight 0.5 → 1.0 (on the iter2 kernel-0.15 base).
+
+
 
