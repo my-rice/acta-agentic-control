@@ -38,3 +38,22 @@ machinery works end to end.
   without adding a global pull that destabilizes the grasp.
 - **Next:** iter2 — narrow `reorient_reward` kernel std 0.25 → 0.15 (baseline reward set, no L1).
 
+## iter2 — narrow reorient kernel std 0.25 → 0.15 (KEEP, new confirmed best) — commit 184e388
+
+- **Change:** `reorient_reward` Gaussian kernel `std` 0.25 → 0.15. Sharper reward that peaks
+  more tightly on the target, without adding a global error-pull (unlike the iter1 L1).
+- **Hypothesis:** a tighter kernel rewards fine alignment near the goal, improving hold_err /
+  orient_rmse, while leaving the anti-drop/grasp behaviour intact.
+- **Result (default seed):** `reorient_score=0.317950` (BETTER than best 0.352327). Every
+  component improved: orient_rmse 0.2206 (was 0.2356), hold_err 0.1879 (was 0.2122), drop_rate
+  0.0645 (was 0.0850), success 0.804 (was 0.744); action_slew ~flat (0.1096).
+- **Variance guard:** trained at seeds 101 and 202 (frozen eval 777): 0.3423 and 0.3061.
+  Across 3742/101/202 the scores are 0.3179/0.3423/0.3061, **mean 0.3221**, and every single
+  seed beats baseline 0.3523. Improvement is robust, not seed luck.
+- **Decision:** KEEP; new confirmed best, promoted to `best_model/` (checkpoint + card + video).
+- **Feedback (self):** the sharper kernel clearly helped. Two natural follow-ups: (a) push the
+  kernel a bit further (std 0.10) to see if accuracy keeps improving or the reward gets too
+  peaky to learn; (b) reduce the residual hold drift by strengthening `keep_held`. Try (a) first.
+- **Next:** iter3 — narrow `reorient_reward` kernel std 0.15 → 0.10.
+
+
