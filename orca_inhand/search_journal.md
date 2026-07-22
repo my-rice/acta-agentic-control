@@ -72,5 +72,21 @@ machinery works end to end.
   (hold_err ~0.19 at best). Strengthen `keep_held` to seat the cube more firmly during holds.
 - **Next:** iter4 — raise `keep_held` weight 0.5 → 1.0 (on the iter2 kernel-0.15 base).
 
+## iter4 — raise keep_held weight 0.5 → 1.0 (DISCARD, within noise) — commit 8c677ee
+
+- **Change:** `keep_held` reward weight 0.5 → 1.0 on the iter2 base.
+- **Hypothesis:** rewarding a firmly-seated cube more heavily reduces hold drift (hold_err) and drops.
+- **Result (default seed):** `reorient_score=0.309872`. Nominally the lowest single number vs
+  iter2's default seed (0.3179), but only by 0.008 — deep inside the measured ~0.03 seed-noise
+  floor, and above iter2's confirmed mean 0.3221. hold_err/drop barely moved (0.176/0.066).
+- **Decision:** DISCARD without spending a confirm sweep: a 0.008 single-seed delta is not a
+  clear improvement over the confirmed best, and the strategy says avoid tiny within-noise
+  nudges. Reset code to best iter2.
+- **Feedback (self):** small reward re-weightings are saturating inside the noise. Change the
+  *kind* of lever, not just magnitudes: give the policy more capacity to exploit the sharper
+  kernel. Try a bigger actor/critic network.
+- **Next:** iter5 — enlarge network hidden_dims (512,256,128) → (1024,512,256) in train.py.
+
+
 
 
