@@ -151,6 +151,36 @@ machinery works end to end.
   hurt: raise `num_learning_epochs` 5 → 6 for slightly better sample reuse.
 - **Next:** iter9 — raise `num_learning_epochs` 5 → 6 in train.py (on iter5 base).
 
+## iter9 — raise num_learning_epochs 5 → 6 (DISCARD) — commit c0546ba
+
+- **Change:** `train.py` `num_learning_epochs` 5 → 6 on the iter5 best base.
+- **Hypothesis:** one more pass over each rollout batch improves sample efficiency at fixed budget.
+- **Result:** `reorient_score=0.337055` — WORSE than iter5 0.2997 (~0.04). Extra epochs push PPO
+  further off-policy per batch, so the update overfits stale data; hold_err 0.200, drop 0.080.
+- **Decision:** DISCARD; reset code to best iter5 (6fafb3b).
+- **Feedback (self):** confirms the iter5 optimizer settings are well-tuned. This closes the
+  10-iteration smoke test.
+
+---
+
+## Smoke-test summary (iters 0-9)
+
+The full human-in-the-loop machinery works end to end: train -> read metric -> one change ->
+commit -> log (results.tsv + journal) -> keep/discard on val_reorient_score -> variance guard at
+CONFIRM_SEEDS -> promote best_model (checkpoint + card + video) -> reset-to-best after discards.
+
+- **Confirmed best: iter5** (commit 6fafb3b) = reorient kernel std **0.15** (iter2) + net
+  **(1024,512,256)** (iter5). Validation `reorient_score=0.2997` (single), **0.2953 (mean over
+  seeds 3742/101/202)**; orient_rmse 0.217, hold_err 0.186, drop 0.054, success 0.810, slew 0.096.
+  Down from the baseline 0.3523 — a robust ~16% reduction confirmed across 3 seeds.
+- **Two levers moved the metric beyond the ~0.03 seed-noise floor:** a sharper reorient kernel
+  (0.25->0.15) and more network capacity. Both were seed-confirmed keeps.
+- **Everything else stayed inside/below the noise:** L1 reach (iter1), tighter kernel 0.10
+  (iter3, seed-fragile), keep_held 1.0 (iter4), looser KL (iter6), higher entropy (iter7), extra
+  obs (iter8), more epochs (iter9). The variance guard specifically caught iter3, whose lucky
+  single-seed 0.287 dissolved to a 0.329 mean.
+
+
 
 
 

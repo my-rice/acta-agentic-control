@@ -8,3 +8,4 @@ c882c31	0.352327	0.235619	0.212177	0.084961	0.743652	0.128096	0.105824	NA	keep	b
 76dd2d6	0.395856	0.248537	0.221609	0.109375	0.729248	0.127666	0.126480	NA	discard	desired_kl 0.02: too-aggressive updates destabilize (drop 0.109, slew up); far worse than iter5
 c4bbb10	0.331335	0.225308	0.199915	0.076172	0.777832	0.132529	0.099518	NA	discard	entropy_coef 0.01: over-explores, hold_err+drop up; ~0.03 worse than iter5
 4d0c5d0	0.345918	0.221821	0.197017	0.093750	0.787354	0.105649	0.101156	NA	discard	add cube_lin_vel obs: no benefit, drop up to 0.094; ~0.05 worse than iter5
+c0546ba	0.337055	0.227170	0.199869	0.080078	0.781250	0.121074	0.099358	NA	discard	num_learning_epochs 6: overfits the batch; ~0.04 worse than iter5
