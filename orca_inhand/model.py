@@ -23,10 +23,7 @@ if TYPE_CHECKING:
 
 
 # ===========================================================================
-# Low-level controller (PD position servos). FROZEN, imported from prepare:
-# the PD gains and the action scale are NOT tunable on this task (see prepare).
-# The agent tunes only the observations, the rewards, and the PPO/learning
-# setup in train.py. Do not shadow these with new values here.
+# Low-level controller (PD position servos)
 # ===========================================================================
 
 HAND_KP = prepare.HAND_KP
@@ -197,7 +194,7 @@ def build_controller() -> dict:
         "keep_held": RewardTermCfg(
             func=keep_held_reward, weight=0.5, params={"std": 0.04}
         ),
-        "action_rate": RewardTermCfg(func=env_mdp.action_rate_l2, weight=-0.001),
+        "action_rate": RewardTermCfg(func=env_mdp.action_rate_l2, weight=-0.05),
         # Optional lever: L1 reorientation penalty (enable with a NEGATIVE weight).
         "reorient_reach": RewardTermCfg(func=reorient_l1, weight=0.0),
     }

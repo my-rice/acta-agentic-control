@@ -118,6 +118,7 @@ def main() -> dict:
     print(f"val_drop_rate      : {result['drop_rate']:.6f}")
     print(f"val_success        : {result['success_rate']:.6f}")
     print(f"val_settle_time    : {result['settle_time']:.6f}")
+    print(f"val_action_slew    : {result['action_slew']:.6f}  ({result['action_slew_rad_s']:.3f} rad/s)")
     return result
 
 

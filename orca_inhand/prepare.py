@@ -145,10 +145,11 @@ HOLD_STEPS = 20         # last part of each goal = steady-state "hold" window.
 # as reached (for success_rate).
 SUCCESS_THRESHOLD = 0.15  # rad (~8.6 deg).
 
-# Selection metric: whole-trajectory reorientation error plus a heavy penalty
-# on dropping the object.
+# Selection metric: whole-trajectory reorientation error, a heavy penalty on
+# dropping the object, and a smoothness that discourages chattering 
 DROP_LAMBDA = 1.0
-VALIDATION_METRIC = "reorient_score"  # = orient_rmse + DROP_LAMBDA * drop_rate
+SMOOTH_LAMBDA = 0.3
+VALIDATION_METRIC = "reorient_score"  # = orient_rmse + DROP_LAMBDA*drop_rate + SMOOTH_LAMBDA*action_slew
 
 TRAJ_STEPS = SETTLE_STEPS + N_GOALS * GOAL_STEPS
 EPISODE_LENGTH_S = TRAJ_STEPS * STEP_DT
@@ -501,7 +502,8 @@ def score_checkpoint(
 
     Returns:
       * ``reorient_score`` -- the SELECTION metric (minimize):
-                              ``orient_rmse + DROP_LAMBDA * drop_rate``;
+                              ``orient_rmse + DROP_LAMBDA*drop_rate
+                                + SMOOTH_LAMBDA*action_slew``;
       * ``orient_rmse``    -- RMS folded yaw error (rad) over all goal steps;
       * ``hold_err``       -- RMS folded yaw error over the steady-state hold
                               windows (report);
@@ -511,7 +513,11 @@ def score_checkpoint(
                               folded error is below SUCCESS_THRESHOLD and whose
                               cube was not dropped;
       * ``settle_time``    -- mean time (s) after a goal switch until the folded
-                              error first drops below SUCCESS_THRESHOLD.
+                              error first drops below SUCCESS_THRESHOLD;
+      * ``action_slew``    -- mean per-step |Delta action| of the deterministic
+                              policy (control smoothness; lower = less chatter);
+      * ``action_slew_rad_s`` -- the same, expressed as joint slew in rad/s
+                              (``action_slew * HAND_ACTION_SCALE / STEP_DT``; report).
     All are read directly from the simulator, independent of the reward.
     """
     env_cfg = copy.deepcopy(env_cfg)
@@ -538,15 +544,23 @@ def score_checkpoint(
     dropped = torch.zeros(TRAJ_STEPS, num_envs, device=DEVICE)  # cube below palm
     filled = torch.zeros(TRAJ_STEPS, dtype=torch.bool, device=DEVICE)
 
+    act_list = []  # deterministic policy actions, per step (for the slew metric).
     obs, _ = env.reset()
     for _ in range(horizon):
-        obs, _, _, _ = env.step(policy(obs))
+        act = policy(obs)
+        act_list.append(act.detach())
+        obs, _, _, _ = env.step(act)
         t = int(command.time_steps[0].item())  # all envs share the clock at eval.
         err[t] = folded_yaw_error(cube.data.root_link_quat_w, command.target_yaw).abs()
         dropped[t] = (cube.data.root_link_pos_w[:, 2] - origins_z < DROP_HEIGHT).float()
         filled[t] = True
 
     env.close()
+
+    # Control smoothness: mean per-step |Delta action| of the (deterministic)
+    # policy over the whole rollout. Cheap chatter proxy; folded into the metric.
+    A = torch.stack(act_list)  # (horizon, num_envs, action_dim)
+    action_slew = float((A[1:] - A[:-1]).abs().mean().item())
 
     valid = filled.nonzero().flatten()
     err = err[valid]
@@ -584,7 +598,7 @@ def score_checkpoint(
         )
         settle_times.append(float((first.float() * STEP_DT).mean().item()))
 
-    reorient_score = orient_rmse + DROP_LAMBDA * drop_rate
+    reorient_score = orient_rmse + DROP_LAMBDA * drop_rate + SMOOTH_LAMBDA * action_slew
 
     return {
         "reorient_score": reorient_score,
@@ -593,6 +607,8 @@ def score_checkpoint(
         "drop_rate": drop_rate,
         "success_rate": float(sum(successes) / len(successes)) if successes else float("nan"),
         "settle_time": float(sum(settle_times) / len(settle_times)) if settle_times else float("nan"),
+        "action_slew": action_slew,
+        "action_slew_rad_s": action_slew * HAND_ACTION_SCALE / STEP_DT,
     }
 
 

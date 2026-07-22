@@ -8,8 +8,8 @@ The right hand of Orcahand (17 joints, welded at the wrist, mounted palm-up) hol
 
 Because the hand is fully actuated but the object is only held by contact, the difficulty is turning the cube accurately while keeping it cradled. The controller must be tuned (reward shaping, observations, learning) to reorient without slipping or dropping.
 
-**Metric.** Minimize `val_reorient_score = val_orient_rmse + lambda * val_drop_rate`: a composite of the whole-trajectory RMS yaw error (`val_orient_rmse`, radians, folded by the cube's 90° symmetry) and a heavy penalty on dropping the cube (`val_drop_rate`, the fraction of episodes that lose the object). Both are read straight off the simulator (independent of the reward).
-Reported alongside: `val_orient_rmse`, `val_hold_err` (steady-state accuracy at the holds), `val_drop_rate`, `val_success` (goals reached within threshold and not dropped), and `val_settle_time`.
+**Metric.** Minimize `val_reorient_score = val_orient_rmse + drop_lambda * val_drop_rate + smooth_lambda * val_action_slew` (`drop_lambda = 1.0`, `smooth_lambda = 0.3`): a composite of the whole-trajectory RMS yaw error (`val_orient_rmse`, radians, folded by the cube's 90° symmetry), a heavy penalty on dropping the cube (`val_drop_rate`, the fraction of episodes that lose the object), and a control-smoothness penalty (`val_action_slew`, the mean per-step change of the deterministic policy's action). All are read straight off the simulator (independent of the reward).
+Reported alongside: `val_orient_rmse`, `val_hold_err` (steady-state accuracy at the holds), `val_drop_rate`, `val_success` (goals reached within threshold and not dropped), `val_settle_time`, and `val_action_slew` (also reported in rad/s).
 
 ## Human-in-the-loop
 
@@ -31,6 +31,10 @@ Because in-hand manipulation is high-variance, this keeps a human judging progre
 | [train.py](./train.py) | Single-run PPO trainer + hyperparameters (`config_pars`) | Yes |
 | [test.py](./test.py) | Held-out final evaluation (never used to decide) | No |
 | [view_policy.py](./view_policy.py) | Interactive viewer / offline video of a trained policy | No (utility) |
+| [view_untrained.py](./view_untrained.py) | Viewer / video of an untrained zero or random policy (task-difficulty sanity check) | No (utility) |
+| [score_untrained.py](./score_untrained.py) | Scores a zero / random policy on the frozen metric — establishes the metric floor | No (utility) |
+| [probe_actions.py](./probe_actions.py) | Measures a policy's control smoothness (action magnitude, slew, direction-reversal rate) | No (utility) |
+| [tune_smoothness.py](./tune_smoothness.py) | Sweeps the action-rate reward: trains, scores, and measures chatter per setting | No (utility) |
 | [PROGRAM.md](./PROGRAM.md) | The human-in-the-loop protocol the agent follows | No |
 
 The experiment records (`results.tsv`, `search_journal.md`) and the current `best_model/` (checkpoint + card + video) are tracked by Git and committed with each experiment. The heavy runtime artefacts (`logs/`, `checkpoints/`, `run.log`) stay git-untracked.

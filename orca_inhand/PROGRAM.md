@@ -7,12 +7,13 @@ An accurate description is provided in [Orcahand_description.md](./Orcahand_desc
 
 ## Objective
 
-The reference metric to minimize is the composite validation score `val_reorient_score = val_orient_rmse + lambda * val_drop_rate`, where lambda = `prepare.DROP_LAMBDA` (= 1.0). Its two components are:
+The reference metric to minimize is the composite validation score `val_reorient_score = val_orient_rmse + drop_lambda * val_drop_rate + smooth_lambda * val_action_slew`, where `drop_lambda = prepare.DROP_LAMBDA` (= 1.0) and `smooth_lambda = prepare.SMOOTH_LAMBDA` (= 0.3). Its three components are:
 
 - `val_orient_rmse`: the whole-trajectory RMS yaw error (radians), folded by the cube's 90 degrees symmetry, accumulated over every scored control step;
-- `val_drop_rate`: the fraction of episodes in which the cube fell out of the hand at any point — dropping the object is catastrophic and heavily penalized.
+- `val_drop_rate`: the fraction of episodes in which the cube fell out of the hand at any point — dropping the object is catastrophic and heavily penalized;
+- `val_action_slew`: the mean per-step change of the deterministic policy's action (control smoothness).
 
-Three secondary metrics are reported for context but not used for selection: `val_hold_err` (yaw error restricted to the steady-state hold windows), `val_success` (fraction of goals reached within the success threshold and not dropped), and `val_settle_time` (mean seconds after a goal switch until the error first drops below the threshold).
+Three secondary metrics are reported for context but not used for selection: `val_hold_err` (yaw error restricted to the steady-state hold windows), `val_success` (fraction of goals reached within the success threshold and not dropped), and `val_settle_time` (mean seconds after a goal switch until the error first drops below the threshold). `val_action_slew` is also reported in rad/s.
 
 The metric is computed by `prepare.score_checkpoint`, which reads the cube's physical pose straight off the simulator and compares it against the target.
 It is independent of the reward you edit in `model.py`, so reshaping the reward cannot inflate it.
@@ -149,19 +150,20 @@ Materially different directions worth trying: reward shaping (reach vs. hold vs.
 When a run is completed, record it in `results.tsv` (tab-separated, Git-tracked, committed alongside the code change). Columns:
 
 ```text
-commit	reorient_score	orient_rmse	hold_err	drop_rate	success_rate	settle_time	test_orient_rmse	status	description
+commit	reorient_score	orient_rmse	hold_err	drop_rate	success_rate	settle_time	action_slew	test_orient_rmse	status	description
 ```
 
 1. `commit`: the short Git commit hash (~7 chars);
-2. `reorient_score`: the validation selection metric = `orient_rmse + lambda * drop_rate`;
+2. `reorient_score`: the validation selection metric = `orient_rmse + drop_lambda * drop_rate + smooth_lambda * action_slew`;
 3. `orient_rmse`: the whole-trajectory folded-yaw-error component (radians);
 4. `hold_err`: steady-state yaw error at the holds;
 5. `drop_rate`: fraction of episodes that dropped the cube;
 6. `success_rate`: fraction of goals reached within the threshold and not dropped;
 7. `settle_time`: mean seconds to reorient below the threshold after a goal switch;
-8. `test_orient_rmse`: from `test.py` if run, otherwise `NA`;
-9. `status`: typically `keep` or `discard`;
-10. `description`: a short explanation of what the experiment changed.
+8. `action_slew`: control-smoothness component;
+9. `test_orient_rmse`: from `test.py` if run, otherwise `NA`;
+10. `status`: typically `keep` or `discard`;
+11. `description`: a short explanation of what the experiment changed.
 
 If a run crashes with no valid result, record `reorient_score=inf`, `orient_rmse=inf`, `test_orient_rmse=NA`, `status=discard`, and a short crash description.
 
