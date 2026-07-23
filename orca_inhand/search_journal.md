@@ -198,3 +198,24 @@ Training completed the full frozen budget (400 iterations, 2048 envs) with no in
 **User feedback:** "lower entropy_coef" (given before this run).
 
 **Next step (present to user):** Exploration should NOT be reduced. If anything the learning side wants MORE capacity/exploration, or a better-conditioned optimizer. Untried directions: a larger actor/critic network (e.g. (512,512,256)), a slightly HIGHER entropy_coef (0.01), or adding an informative observation (cube linear velocity). Await user direction.
+
+## Iteration 9 — Enlarge network, hidden_dims (512,256,128) -> (512,512,256) (commit cd2b1f3)
+
+**Change:** `train.py` — enlarge actor & critic `hidden_dims` from (512,256,128) to (512,512,256). Only change. Built on the iter-3 best.
+
+**Hypothesis:** User feedback: "try a bigger network". More capacity might help capture the contact-rich dynamics and improve reorientation without touching the reward/exploration balance that works.
+
+**Result (val, EVAL_SEED=777, default SEED=3742):**
+- `reorient_score` = 0.305928 (iter-3 best 0.286267 — WORSE by 0.0197)
+- `orient_rmse` = 0.212614 (iter-3 best 0.206737 — worse)
+- `hold_err` = 0.178924 (iter-3 best 0.168674 — worse)
+- `drop_rate` = 0.070312 (iter-3 best 0.057617 — worse)
+- `success_rate` = 0.815430 (iter-3 best 0.838135 — worse)
+- `settle_time` = 0.113364
+- `action_slew` = 0.076673 / 1.917 rad/s (iter-3 best 0.073045 — slightly worse)
+
+**Decision:** DISCARD — worse across the board at the default seed. The larger network is harder to optimize within the frozen compute budget (400 iters), so it under-trains relative to the smaller net; no benefit. Repository reset to best-kept iter-3 code (commit 2e9fda6).
+
+**User feedback:** "try a bigger network" (given before this run).
+
+**Next step (present to user):** Network capacity is not the bottleneck under this budget. Remaining untried, materially-different levers: a slightly HIGHER entropy_coef (0.01) for more exploration, or adding an informative observation such as cube linear velocity (the actor currently sees cube ang_vel but not lin_vel, which is directly relevant to detecting/preventing slip → drops). Await user direction.
