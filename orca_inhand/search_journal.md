@@ -219,3 +219,26 @@ Training completed the full frozen budget (400 iterations, 2048 envs) with no in
 **User feedback:** "try a bigger network" (given before this run).
 
 **Next step (present to user):** Network capacity is not the bottleneck under this budget. Remaining untried, materially-different levers: a slightly HIGHER entropy_coef (0.01) for more exploration, or adding an informative observation such as cube linear velocity (the actor currently sees cube ang_vel but not lin_vel, which is directly relevant to detecting/preventing slip → drops). Await user direction.
+
+## Iteration 10 — Higher entropy_coef, 0.005 -> 0.01 (commit 3b71317)
+
+**Change:** `train.py` — raise PPO `entropy_coef` from 0.005 to 0.01. Only change. Built on the iter-3 best.
+
+**Hypothesis:** User feedback: "higher entropy_coef". Iter 8 showed less exploration hurts; more exploration might find an even better hold+reorient policy (lower drops) on this hard task.
+
+**Result (val, EVAL_SEED=777, default SEED=3742):**
+- `reorient_score` = 0.259997 (iter-3 best 0.286267 — better by 0.026 at the default seed)
+- `orient_rmse` = 0.205331 (≈ iter-3 best 0.206737)
+- `hold_err` = 0.162933 (iter-3 best 0.168674 — slightly better)
+- `drop_rate` = 0.033203 (iter-3 best 0.057617 — much fewer drops)
+- `success_rate` = 0.829102 (iter-3 best 0.838135 — slightly worse)
+- `settle_time` = 0.127173 (slower)
+- `action_slew` = 0.071542 / 1.789 rad/s (≈ iter-3 best)
+
+**Variance guard:** confirm seed 101 → `reorient_score` = **0.312494** (orient_rmse 0.224499, drop 0.065430) — WORSE than the iter-3 best at the same seed (0.260090). Over the two shared seeds (3742, 101): iter 3 mean = 0.2732 vs iter 10 mean = 0.2862. Seed 202 not run: the shared-seed average already favors iter 3.
+
+**Decision:** DISCARD — the default-seed gain does not survive the variance guard. entropy_coef 0.01 has higher seed-to-seed variance (0.260 vs 0.312) and does not beat iter 3 on average; entropy_coef 0.005 remains the better, more stable choice. Repository reset to best-kept iter-3 code (commit 2e9fda6). Iter 3 (action_rate −0.10) remains the confirmed best.
+
+**User feedback:** "higher entropy_coef" (given before this run).
+
+**Next step (present to user):** Both directions on entropy_coef (0.002 worse, 0.01 no robust gain) confirm 0.005 is the sweet spot. Across 10 iterations, iter 3 (action_rate −0.10) is the sole robust win over baseline (0.348 → 0.286). The last clearly-untried, information-adding lever is adding cube linear velocity as an observation (slip cue → drops). Suggest either trying that or accepting iter 3 as the final model. Await user direction.
