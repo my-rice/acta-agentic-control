@@ -83,7 +83,7 @@ Review the two runtime outputs:
 From inside the benchmark folder, give the agent a prompt such as:
 
 > Have a look at `PROGRAM.md` and start a new autonomous experiment cycle. Do the
-> setup first, then keep going autonomously after each completed run: read the
+> setup first, then keep going autonomously following the instructions contained: read the
 > metric from `run.log`, apply one experimental change to `model.py` / `train.py`
 > per run, commit it, log the result to `results.tsv` and `search_journal.md`,
 > and keep or discard based on the validation metric. Keep commentary minimal and
