@@ -135,3 +135,24 @@ Training completed the full frozen budget (400 iterations, 2048 envs) with no in
 **User feedback:** "more smoothness" (given before this run).
 
 **Next step (present to user):** action_rate −0.10 looks like the sweet spot for smoothness — going further (−0.15) doesn't hold up across seeds. To improve the current best robustly, pivot the lever: now that the policy is calm and holds well, sharpen the reorient Gaussian kernel (std 0.25 → 0.18) to tighten reorientation accuracy, or lift `keep_held` slightly to push drops down further — then variance-guard. Await user direction.
+
+## Iteration 6 — Sharpen reorient Gaussian kernel, std 0.25 -> 0.18 (commit c5ff379)
+
+**Change:** `model.py` — narrow the `reorient` reward Gaussian kernel width from std=0.25 to std=0.18. Only change. Built on the iter-3 best.
+
+**Hypothesis:** User feedback: "sharpen the reorient Gaussian kernel". With the policy now calm and holding well, a steeper reward gradient near the target should tighten reorientation accuracy (lower orient_rmse/hold_err) without the L1's drop/chatter cost.
+
+**Result (val, EVAL_SEED=777, default SEED=3742):**
+- `reorient_score` = 0.369070 (iter-3 best 0.286267 — MUCH WORSE; also worse than baseline 0.347636)
+- `orient_rmse` = 0.240112 (iter-3 best 0.206737 — worse)
+- `hold_err` = 0.208069 (iter-3 best 0.168674 — worse)
+- `drop_rate` = 0.101562 (iter-3 best 0.057617 — worse)
+- `success_rate` = 0.756592 (iter-3 best 0.838135 — worse)
+- `settle_time` = 0.131689 (slower)
+- `action_slew` = 0.091318 / 2.283 rad/s (iter-3 best 0.073045 — worse)
+
+**Decision:** DISCARD — worse on every metric. Narrowing the kernel to 0.18 backfired: the reward is near-zero until the cube is very close to the target, so the reorientation signal becomes sparse and uninformative over most of the state space, destabilizing the policy (more drops, more chatter, worse accuracy). Repository reset to best-kept iter-3 code (commit 2e9fda6).
+
+**User feedback:** "Sharpen the reorient Gaussian kernel (std 0.25 -> 0.18)" (given before this run).
+
+**Next step (present to user):** Kernel width should go the OTHER way if at all (a slightly WIDER kernel, e.g. 0.30, gives a denser gradient) — but the more promising untried levers are: raise `keep_held` (0.5 → 0.7) to push the drop rate lower (drops still cost the most in the composite), or add an informative observation / adjust PPO. Await user direction.
