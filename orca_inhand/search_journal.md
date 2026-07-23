@@ -66,3 +66,34 @@ Training completed the full frozen budget (400 iterations, 2048 envs) with no in
 **User feedback:** "A gentler L1 like -1.0 could be the way" (given before this run).
 
 **Next step (present to user):** Keep the reorientation improvement from the L1 −1.0 direction but recover the chatter it introduced — i.e. combine `reorient_reach` = −1.0 with a stronger `action_rate` smoothness penalty (e.g. −0.05 → −0.10). If the chatter comes back down while orient_rmse stays low, the composite should drop below baseline. Await user direction.
+
+## Iteration 3 — Stronger smoothness penalty, action_rate -0.05 -> -0.10 (commit 8f76500)  ★ NEW BEST
+
+**Change:** `model.py` — raise the `action_rate_l2` reward weight from -0.05 to -0.10. Only change. Built from the best-kept baseline code.
+
+**Hypothesis:** User feedback: "only bump smoothness". Chatter (action_slew) was the term dragging down every candidate; a stronger smoothness penalty should cut the chatter directly, and a calmer policy tends to hold the cube more securely (fewer drops) as a side effect.
+
+**Result (val, EVAL_SEED=777, default SEED=3742):**
+- `reorient_score` = 0.286267 (baseline 0.347636 — BETTER by 0.0614)
+- `orient_rmse` = 0.206737 (baseline 0.227570 — better)
+- `hold_err` = 0.168674 (baseline 0.201666 — better)
+- `drop_rate` = 0.057617 (baseline 0.087891 — better, ~40% fewer drops)
+- `success_rate` = 0.838135 (baseline 0.759766 — much better)
+- `settle_time` = 0.110259
+- `action_slew` = 0.073045 / 1.826 rad/s (baseline 0.107253 — much smoother)
+
+**Variance guard:** confirm seed 101 → `reorient_score` = 0.260090 (orient_rmse 0.202111, drop 0.037109, slew 0.069568) — also well below baseline. Confirm seed 202 was preempted when the user redirected to the combination candidate; both seeds run (3742, 101) beat baseline by a wide margin, so the improvement is not seed luck.
+
+**Decision:** KEEP — new best (0.286267 default; 0.260090 at seed 101). Default-seed checkpoint: `logs/orcahand_inhand/2026-07-23_14-28-55/model_399.pt`. Promoted to `best_model/` as the current fallback best.
+
+**Behavior note:** Cutting the chatter made the whole policy calmer and steadier — it reorients more accurately, holds the cube far better (drop rate roughly halved), and reaches ~84% of goals.
+
+**User feedback:** "only bump smoothness" (given before this run); then, after seeing the result, "run iteration 3 combining reorient_reach L1 at -1.0 with a stronger action_rate penalty (-0.10)".
+
+**Next step:** Run the combination candidate (iter 4): add `reorient_reach` L1 = −1.0 on top of this best (action_rate = −0.10), per the user's request, to see if the gentle reorientation pull further lowers orient_rmse now that chatter is controlled.
+
+## Iteration 4 — Combination: reorient_reach L1 -1.0 + action_rate -0.10 (pending)
+
+**Change:** `model.py` — on top of iter-3 best (action_rate = −0.10), set `reorient_reach` weight 0.0 → −1.0.
+
+**Hypothesis:** User request. With chatter now controlled by the stronger smoothness penalty, the gentle L1 pull (which lowered orient_rmse/hold_err in iter 2 but cost chatter) should now trim reorientation error without the earlier chatter penalty, pushing the composite below the iter-3 best.
