@@ -3,3 +3,4 @@ commit	reorient_score	orient_rmse	hold_err	drop_rate	success_rate	settle_time	ac
 7a67f97	0.376918	0.224270	0.202116	0.113281	0.753174	0.109629	0.131224	NA	discard	enable reorient_reach L1 at -4.0 — orient_rmse barely down, drops+chatter up, score worse
 a9b109d	0.348141	0.220205	0.195987	0.092773	0.778320	0.109624	0.117209	NA	discard	reorient_reach L1 at -1.0 — orient_rmse/hold_err down + success up, but chatter up; score tied (+0.0005)
 8f76500	0.286267	0.206737	0.168674	0.057617	0.838135	0.110259	0.073045	NA	keep	action_rate penalty -0.05->-0.10 — big improvement on ALL metrics; new best. Confirm seed101=0.260090 (seed202 preempted by user redirect)
+779190b	0.326261	0.219646	0.192190	0.079102	0.781250	0.116816	0.091712	NA	discard	combine reorient_reach L1 -1.0 + action_rate -0.10 — worse than iter3 best; L1 reintroduced chatter/drops. Still < baseline

@@ -97,3 +97,18 @@ Training completed the full frozen budget (400 iterations, 2048 envs) with no in
 **Change:** `model.py` — on top of iter-3 best (action_rate = −0.10), set `reorient_reach` weight 0.0 → −1.0.
 
 **Hypothesis:** User request. With chatter now controlled by the stronger smoothness penalty, the gentle L1 pull (which lowered orient_rmse/hold_err in iter 2 but cost chatter) should now trim reorientation error without the earlier chatter penalty, pushing the composite below the iter-3 best.
+
+**Result (val, EVAL_SEED=777, default SEED=3742):**
+- `reorient_score` = 0.326261 (iter-3 best 0.286267 — WORSE by 0.040; still < baseline 0.347636)
+- `orient_rmse` = 0.219646 (iter-3 best 0.206737 — worse)
+- `hold_err` = 0.192190 (iter-3 best 0.168674 — worse)
+- `drop_rate` = 0.079102 (iter-3 best 0.057617 — worse)
+- `success_rate` = 0.781250 (iter-3 best 0.838135 — worse)
+- `settle_time` = 0.116816
+- `action_slew` = 0.091712 / 2.293 rad/s (iter-3 best 0.073045 — worse)
+
+**Decision:** DISCARD — worse than the iter-3 best on every metric. Adding the L1 constant-gradient pull reintroduced chatter and drops even with the stronger smoothness penalty, confirming iter 2's lesson that the L1 term fights the hold/smoothness objectives regardless of the smoothing weight. Repository reset to best-kept iter-3 code (commit 2e9fda6).
+
+**User feedback:** "run iteration 3 combining reorient_reach L1 at -1.0 with a stronger action_rate penalty (-0.10)" (given before this run).
+
+**Next step (present to user):** The L1 reach lever is a dead end in this regime — smoothness is what drives the score. Best directions from here: push the smoothness penalty a bit further (e.g. action_rate −0.10 → −0.15) or sharpen the reorient Gaussian kernel (std 0.25 → 0.18) now that the policy is calm, then variance-guard the winner. Await user direction.
