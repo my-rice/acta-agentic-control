@@ -112,3 +112,26 @@ Training completed the full frozen budget (400 iterations, 2048 envs) with no in
 **User feedback:** "run iteration 3 combining reorient_reach L1 at -1.0 with a stronger action_rate penalty (-0.10)" (given before this run).
 
 **Next step (present to user):** The L1 reach lever is a dead end in this regime — smoothness is what drives the score. Best directions from here: push the smoothness penalty a bit further (e.g. action_rate −0.10 → −0.15) or sharpen the reorient Gaussian kernel (std 0.25 → 0.18) now that the policy is calm, then variance-guard the winner. Await user direction.
+
+## Iteration 5 — More smoothness, action_rate -0.10 -> -0.15 (commit 42fdea5)
+
+**Change:** `model.py` — raise `action_rate_l2` weight from -0.10 to -0.15. Only change. Built on the iter-3 best.
+
+**Hypothesis:** User feedback: "more smoothness". Iter 3 showed calmer-is-better; pushing the smoothness penalty one more notch might lower chatter/drops further and improve the composite.
+
+**Result (val, EVAL_SEED=777, default SEED=3742):**
+- `reorient_score` = 0.272533 (iter-3 best 0.286267 — better by 0.0137 at the default seed)
+- `orient_rmse` = 0.207551 (≈ iter-3 best)
+- `hold_err` = 0.166946 (≈ iter-3 best)
+- `drop_rate` = 0.041992 (iter-3 best 0.057617 — fewer drops)
+- `success_rate` = 0.848877 (iter-3 best 0.838135 — slightly better)
+- `settle_time` = 0.120181 (slightly slower)
+- `action_slew` = 0.076632 / 1.916 rad/s (≈ iter-3 best 0.073045; note slew did NOT drop despite the stronger penalty)
+
+**Variance guard:** confirm seed 101 → `reorient_score` = **0.363046** (orient_rmse 0.240752, drop_rate 0.101562) — dramatically WORSE than the iter-3 best at the same seed (0.260090). Averaged over the two shared seeds, iter5 ≈ 0.318 vs iter3 ≈ 0.273. Seed 202 not run: the independent seed already disproves the improvement.
+
+**Decision:** DISCARD — the default-seed gain does not survive the variance guard; it was training luck (a high-variance, contact-rich task). action_rate −0.15 is not robustly better than −0.10. Repository reset to best-kept iter-3 code (commit 2e9fda6). Iter 3 (action_rate −0.10, reorient_score 0.286 / seed101 0.260) remains the confirmed best.
+
+**User feedback:** "more smoothness" (given before this run).
+
+**Next step (present to user):** action_rate −0.10 looks like the sweet spot for smoothness — going further (−0.15) doesn't hold up across seeds. To improve the current best robustly, pivot the lever: now that the policy is calm and holds well, sharpen the reorient Gaussian kernel (std 0.25 → 0.18) to tighten reorientation accuracy, or lift `keep_held` slightly to push drops down further — then variance-guard. Await user direction.

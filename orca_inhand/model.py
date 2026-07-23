@@ -194,7 +194,7 @@ def build_controller() -> dict:
         "keep_held": RewardTermCfg(
             func=keep_held_reward, weight=0.5, params={"std": 0.04}
         ),
-        "action_rate": RewardTermCfg(func=env_mdp.action_rate_l2, weight=-0.15),
+        "action_rate": RewardTermCfg(func=env_mdp.action_rate_l2, weight=-0.10),
         # Optional lever: L1 reorientation penalty (enable with a NEGATIVE weight).
         "reorient_reach": RewardTermCfg(func=reorient_l1, weight=0.0),
     }
