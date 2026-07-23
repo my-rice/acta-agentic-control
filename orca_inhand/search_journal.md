@@ -156,3 +156,24 @@ Training completed the full frozen budget (400 iterations, 2048 envs) with no in
 **User feedback:** "Sharpen the reorient Gaussian kernel (std 0.25 -> 0.18)" (given before this run).
 
 **Next step (present to user):** Kernel width should go the OTHER way if at all (a slightly WIDER kernel, e.g. 0.30, gives a denser gradient) — but the more promising untried levers are: raise `keep_held` (0.5 → 0.7) to push the drop rate lower (drops still cost the most in the composite), or add an informative observation / adjust PPO. Await user direction.
+
+## Iteration 7 — Raise keep_held weight, 0.5 -> 0.7 (commit 710bffd)
+
+**Change:** `model.py` — raise the `keep_held` reward weight from 0.5 to 0.7. Only change. Built on the iter-3 best.
+
+**Hypothesis:** User feedback: "raise keep_held weight from 0.5 to 0.7". Drops (0.058) are still the largest addressable cost in the composite; a stronger hold incentive should push the drop rate lower while staying in the calm/secure regime.
+
+**Result (val, EVAL_SEED=777, default SEED=3742):**
+- `reorient_score` = 0.302858 (iter-3 best 0.286267 — WORSE by 0.0166)
+- `orient_rmse` = 0.217807 (iter-3 best 0.206737 — worse)
+- `hold_err` = 0.179187 (iter-3 best 0.168674 — worse)
+- `drop_rate` = 0.061523 (iter-3 best 0.057617 — slightly worse; did NOT help drops)
+- `success_rate` = 0.821777 (iter-3 best 0.838135 — worse)
+- `settle_time` = 0.131909 (iter-3 best 0.110259 — slower)
+- `action_slew` = 0.078427 / 1.961 rad/s (iter-3 best 0.073045 — slightly worse)
+
+**Decision:** DISCARD — worse across the board at the default seed. The stronger hold weight biased the policy toward holding conservatively at the expense of reorienting (higher orient_rmse, lower success, slower settle) and, counter-intuitively, did not reduce the drop rate. keep_held=0.5 is already well-balanced against the reorient term. Repository reset to best-kept iter-3 code (commit 2e9fda6).
+
+**User feedback:** "raise keep_held weight from 0.5 to 0.7" (given before this run).
+
+**Next step (present to user):** Reward-shaping levers around the iter-3 best are largely exhausted (L1 reach, kernel width both directions, keep_held, smoothness beyond -0.10 all fail). The unexplored, materially-different directions now are the LEARNING side: PPO hyperparameters (e.g. lower entropy_coef for less exploration noise / steadier policy, or larger network), the action-distribution init_std, or adding an informative observation (e.g. cube linear velocity). Suggest a learning-side tweak next. Await user direction.
