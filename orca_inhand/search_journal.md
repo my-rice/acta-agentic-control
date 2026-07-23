@@ -45,3 +45,24 @@ Training completed the full frozen budget (400 iterations, 2048 envs) with no in
 **User feedback:** "push the reorientation error down" (given before this run).
 
 **Next step (present to user):** The L1 lever at this magnitude backfires. To push error down without the drop/chatter cost, prefer sharpening the existing reorient signal — narrow the Gaussian kernel width (std 0.25 → ~0.15) so the reward gradient is steeper near the target — rather than adding a competing constant-gradient penalty. Await user direction.
+
+## Iteration 2 — Gentler reorient_reach L1 at -1.0 (commit a9b109d)
+
+**Change:** `model.py` — set `reorient_reach` (folded-yaw-error L1) reward weight from 0.0 to -1.0 (a 4× gentler version of iter 1's -4.0). Only change. Built from the best-kept baseline code.
+
+**Hypothesis:** User feedback: "a gentler L1 like -1.0 could be the way". A weaker constant-gradient pull should still trim the reorientation error where the Gaussian kernel saturates, but without dominating the hold objective and driving the drops/chatter that the -4.0 version caused.
+
+**Result (val, EVAL_SEED=777, default SEED=3742):**
+- `reorient_score` = 0.348141 (baseline 0.347636 — essentially TIED, +0.0005, within seed noise)
+- `orient_rmse` = 0.220205 (baseline 0.227570 — better by 0.0074)
+- `hold_err` = 0.195987 (baseline 0.201666 — better)
+- `drop_rate` = 0.092773 (baseline 0.087891 — slightly worse)
+- `success_rate` = 0.778320 (baseline 0.759766 — better)
+- `settle_time` = 0.109624
+- `action_slew` = 0.117209 / 2.930 rad/s (baseline 0.107253 — worse)
+
+**Decision:** DISCARD — the composite `reorient_score` did not improve on the current best (tied, marginally worse), so it cannot be promoted. Repository reset to best-kept baseline code before the next candidate. BUT this is a promising direction: the gentle L1 delivered exactly the reorientation gain the user asked for (orient_rmse and hold_err both down, success up); the only reason the composite stayed flat is a rise in action chatter (slew 0.107→0.117).
+
+**User feedback:** "A gentler L1 like -1.0 could be the way" (given before this run).
+
+**Next step (present to user):** Keep the reorientation improvement from the L1 −1.0 direction but recover the chatter it introduced — i.e. combine `reorient_reach` = −1.0 with a stronger `action_rate` smoothness penalty (e.g. −0.05 → −0.10). If the chatter comes back down while orient_rmse stays low, the composite should drop below baseline. Await user direction.

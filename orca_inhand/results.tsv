@@ -1,3 +1,4 @@
 commit	reorient_score	orient_rmse	hold_err	drop_rate	success_rate	settle_time	action_slew	test_orient_rmse	status	description
 1b96eb3	0.347636	0.227570	0.201666	0.087891	0.759766	0.118608	0.107253	NA	keep	baseline (unchanged model.py/train.py) — reference, single default seed
 7a67f97	0.376918	0.224270	0.202116	0.113281	0.753174	0.109629	0.131224	NA	discard	enable reorient_reach L1 at -4.0 — orient_rmse barely down, drops+chatter up, score worse
+a9b109d	0.348141	0.220205	0.195987	0.092773	0.778320	0.109624	0.117209	NA	discard	reorient_reach L1 at -1.0 — orient_rmse/hold_err down + success up, but chatter up; score tied (+0.0005)
