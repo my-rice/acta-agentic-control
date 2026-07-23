@@ -2,9 +2,11 @@
 
 An **agentic AI framework for controller tuning**: an LLM coding agent (e.g.
 Claude Code / Codex) is given a plain-English description of the control problem, evaluation protocol, and a
-fixed metric, it autonomously searches for a better controller. The agent edits
+fixed metric, and it searches for a better controller. The agent edits
 the code, runs training, reads the metric, records the result, commits, and
-decides to keep or discard, repeating on its own.
+decides to keep or discard, repeating. Each benchmark's `PROGRAM.md` defines the
+exact loop, including whether the agent runs fully autonomously or pauses for
+human feedback at each iteration, and is authoritative over this README.
 
 This applies the idea behind
 [Andrej Karpathy's autoresearch](https://github.com/karpathy/autoresearch) and
@@ -61,9 +63,14 @@ uv run python train.py
 
 Specify your autonomous experimentation loop in plain English in the the folder's local `PROGRAM.md`.
 
-Use your AI agent (e.g. Claude Code or Codex) from inside the selected benchmark folder, with permissions disabled so it can run autonomously. Then start the loop
-with the (suggested) prompt in [How to Call the AI Agent](#how-to-call-the-ai-agent),
-modifying it if necessary for the specific problem.
+Use your AI agent (e.g. Claude Code or Codex) from inside the selected benchmark
+folder. Read that folder's `PROGRAM.md` first: it is authoritative and defines the
+loop, including whether the agent runs autonomously or **pauses for your feedback
+at each iteration** (some benchmarks, such as `orca_inhand`, are human-in-the-loop
+and must stop after every iteration). Set the agent's permissions accordingly.
+Then start it with the (suggested) prompt in
+[How to Call the AI Agent](#how-to-call-the-ai-agent), modifying it if necessary
+for the specific problem.
 
 When the loop is finished, evaluate on the held-out test set:
 
@@ -82,12 +89,17 @@ Review the two runtime outputs:
 
 From inside the benchmark folder, give the agent a prompt such as:
 
-> Have a look at `PROGRAM.md` and start a new autonomous experiment cycle. Do the
-> setup first, then keep going autonomously following the instructions contained: read the
-> metric from `run.log`, apply one experimental change to `model.py` / `train.py`
-> per run, commit it, log the result to `results.tsv` and `search_journal.md`,
-> and keep or discard based on the validation metric. Keep commentary minimal and
-> do not create any loop script — `train.py` must remain a single-run trainer.
+> Read `PROGRAM.md` and start a new experiment cycle, following its loop exactly.
+> Follow the instructions contained in `PROGRAM.md`. Do the setup first, then per run 
+> apply one experimental change to `model.py` / `train.py`, run training, read the metric
+> from `run.log`, commit the change, log the result to `results.tsv` and
+> `search_journal.md`, and keep or discard based on the validation metric.
+> Keep commentary minimal and do not create any loop script: `train.py` must remain a
+> single-run trainer.
+
+For a human-in-the-loop benchmark, the agent should complete the setup, run the
+baseline, present the result, and then **stop and wait** for the user feedback before
+choosing and running the next change.
 
 ## Notes
 
