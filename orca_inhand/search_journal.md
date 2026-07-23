@@ -177,3 +177,24 @@ Training completed the full frozen budget (400 iterations, 2048 envs) with no in
 **User feedback:** "raise keep_held weight from 0.5 to 0.7" (given before this run).
 
 **Next step (present to user):** Reward-shaping levers around the iter-3 best are largely exhausted (L1 reach, kernel width both directions, keep_held, smoothness beyond -0.10 all fail). The unexplored, materially-different directions now are the LEARNING side: PPO hyperparameters (e.g. lower entropy_coef for less exploration noise / steadier policy, or larger network), the action-distribution init_std, or adding an informative observation (e.g. cube linear velocity). Suggest a learning-side tweak next. Await user direction.
+
+## Iteration 8 — Lower entropy_coef, 0.005 -> 0.002 (commit 49bdb1d)
+
+**Change:** `train.py` — lower PPO `entropy_coef` from 0.005 to 0.002. Only change. Built on the iter-3 best (model.py = action_rate -0.10).
+
+**Hypothesis:** User feedback: "lower entropy_coef". Less exploration noise should yield a steadier deterministic policy, fitting the calm regime that works and possibly cutting residual chatter/drops.
+
+**Result (val, EVAL_SEED=777, default SEED=3742):**
+- `reorient_score` = 0.374210 (iter-3 best 0.286267 — MUCH WORSE; also worse than baseline 0.347636)
+- `orient_rmse` = 0.236769 (iter-3 best 0.206737 — worse)
+- `hold_err` = 0.206306 (iter-3 best 0.168674 — worse)
+- `drop_rate` = 0.113281 (iter-3 best 0.057617 — much worse, ~2x)
+- `success_rate` = 0.752686 (iter-3 best 0.838135 — worse)
+- `settle_time` = 0.138853 (slower)
+- `action_slew` = 0.080532 / 2.013 rad/s (iter-3 best 0.073045 — worse)
+
+**Decision:** DISCARD — much worse on every metric. Too little exploration caused premature convergence to an inferior policy on this hard, contact-rich task; the drop rate roughly doubled. The baseline entropy_coef=0.005 is important for finding a good hold+reorient strategy. Repository reset to best-kept iter-3 code (commit 2e9fda6).
+
+**User feedback:** "lower entropy_coef" (given before this run).
+
+**Next step (present to user):** Exploration should NOT be reduced. If anything the learning side wants MORE capacity/exploration, or a better-conditioned optimizer. Untried directions: a larger actor/critic network (e.g. (512,512,256)), a slightly HIGHER entropy_coef (0.01), or adding an informative observation (cube linear velocity). Await user direction.
