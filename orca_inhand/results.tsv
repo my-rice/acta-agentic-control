@@ -1,1 +1,2 @@
 commit	reorient_score	orient_rmse	hold_err	drop_rate	success_rate	settle_time	action_slew	test_orient_rmse	status	description
+1b96eb3	0.347636	0.227570	0.201666	0.087891	0.759766	0.118608	0.107253	NA	keep	baseline (unchanged model.py/train.py) — reference, single default seed
