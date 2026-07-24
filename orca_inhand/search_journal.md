@@ -326,3 +326,24 @@ Training completed the full frozen budget (400 iterations, 2048 envs) with no in
 **User feedback:** "let's explore action-distribution init_std" → selected "raise 0.5 → 0.8" (given before this run).
 
 **Next step (present to user):** init_std joins the long list of levers that don't beat iter 3. Across 14 iterations — reward shaping, exploration (entropy_coef), network size, observations, learning rate (desired_kl bracketed at 0.01), and now the action-distribution init_std — nothing has beaten iter 3 (action_rate −0.10, reorient_score 0.286 default / 0.260 seed101), the sole robust win over baseline (0.348). The search is thoroughly converged. Strong recommendation: accept iter 3 as the final model. Await user direction.
+
+## Iteration 15 — Lower init_std 0.5 → 0.3 (calmer start) (commit a1ad681) — FINAL ITERATION
+
+**Change:** `train.py` — lower the action-distribution `init_std` from 0.5 to 0.3. Only change. Built on the iter-3 best. The opposite direction from iter 14, agreed as the last iteration to close the init_std axis (and reach 15 iterations total).
+
+**Hypothesis:** User feedback: "decrease init_std 0.3". A narrower initial action-distribution std gives a calmer, more deterministic start. (Flagged risk beforehand: this resembles the iter-8 failure mode where too little exploration caused premature convergence.)
+
+**Result (val, EVAL_SEED=777, default SEED=3742):**
+- `reorient_score` = 0.390283 (iter-3 best 0.286267 — WORSE by 0.104; the WORST run of the entire search, worse than baseline 0.347636)
+- `orient_rmse` = 0.247071 (iter-3 best 0.206737 — worse)
+- `hold_err` = 0.223418 (iter-3 best 0.168674 — worse)
+- `drop_rate` = 0.120117 (iter-3 best 0.057617 — worst drop rate of any run, >2×)
+- `success_rate` = 0.716064 (iter-3 best 0.838135 — worse)
+- `settle_time` = 0.144702 (iter-3 best 0.110259 — slower)
+- `action_slew` = 0.076982 / 1.925 rad/s (≈ iter-3 best)
+
+**Decision:** DISCARD — the worst composite in the whole search and worse at the default seed, so no variance guard is warranted. As predicted, the narrower initial std starved early exploration and caused premature convergence to an inferior policy; the drop rate reached its highest value across all 15 runs. Together with iter 14 (init_std 0.8, also worse) this brackets the action-distribution init_std sweet spot squarely at the default 0.5. Repository reset to best-kept iter-3 code (commit 2e9fda6). Iter 3 (action_rate −0.10) remains the confirmed best.
+
+**User feedback:** "Last iteration (so we reach 15 iterations) let's decrease init_std 0.3" (given before this run).
+
+**Next step:** SEARCH CONCLUDED. Across 15 iterations, six independent axes were explored — reward shaping (L1 reach, kernel width, keep_held, smoothness), exploration (entropy_coef), network size, observations (cube lin_vel), learning rate (desired_kl bracketed at 0.01), and action-distribution init_std (bracketed at 0.5). Only iter 3 (action_rate_l2 −0.10) robustly beat the baseline (reorient_score 0.348 → 0.286 default / 0.260 seed101, confirmed across seeds 3742 & 101). Iter 3 is the final model, preserved in best_model/ (checkpoint + card + video). No further iterations planned.
