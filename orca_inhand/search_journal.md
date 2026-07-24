@@ -305,3 +305,24 @@ Training completed the full frozen budget (400 iterations, 2048 envs) with no in
 **User feedback:** "loosen desired_kl to 0.015" (given before this run).
 
 **Next step (present to user):** The learning-rate axis is now bracketed and exhausted: desired_kl 0.006 (under-trains) and 0.015 (noisier, more drops) are both worse than the default 0.01. Across 13 iterations, reward-shaping, exploration, network-size, observation, and learning-rate levers have all failed to beat iter 3 (action_rate −0.10, reorient_score 0.286 default / 0.260 seed101) — the sole robust win over baseline (0.348). The search looks converged; recommend accepting iter 3 as the final model unless the user wants a genuinely new direction. Await user direction.
+
+## Iteration 14 — Raise init_std 0.5 → 0.8 (wider early exploration) (commit a7cbf93)
+
+**Change:** `train.py` — raise the action-distribution `init_std` from 0.5 to 0.8. Only change. Built on the iter-3 best (log_std_max=1.0 unchanged; 0.8 within range).
+
+**Hypothesis:** User feedback: "explore action-distribution init_std" → chose raising it. A larger initial action-distribution std gives broader exploration early in training (annealed down by PPO), aiming to find a better hold+reorient basin without the sustained noise that entropy_coef 0.01 added.
+
+**Result (val, EVAL_SEED=777, default SEED=3742):**
+- `reorient_score` = 0.363530 (iter-3 best 0.286267 — WORSE by 0.077; also worse than baseline 0.347636)
+- `orient_rmse` = 0.238522 (iter-3 best 0.206737 — worse)
+- `hold_err` = 0.210722 (iter-3 best 0.168674 — worse)
+- `drop_rate` = 0.100586 (iter-3 best 0.057617 — much worse, ~2×)
+- `success_rate` = 0.756104 (iter-3 best 0.838135 — worse)
+- `settle_time` = 0.134702 (iter-3 best 0.110259 — slower)
+- `action_slew` = 0.081407 / 2.035 rad/s (iter-3 best 0.073045 — worse)
+
+**Decision:** DISCARD — worse than baseline on the composite, and worse than the iter-3 best at the default seed, so no variance guard is warranted. The wider initial action noise destabilized the calm regime iter 3 depends on rather than finding a better basin: drops roughly doubled and accuracy/smoothness both degraded. init_std 0.5 is already well-tuned for this task. Repository reset to best-kept iter-3 code (commit 2e9fda6). Iter 3 (action_rate −0.10) remains the confirmed best.
+
+**User feedback:** "let's explore action-distribution init_std" → selected "raise 0.5 → 0.8" (given before this run).
+
+**Next step (present to user):** init_std joins the long list of levers that don't beat iter 3. Across 14 iterations — reward shaping, exploration (entropy_coef), network size, observations, learning rate (desired_kl bracketed at 0.01), and now the action-distribution init_std — nothing has beaten iter 3 (action_rate −0.10, reorient_score 0.286 default / 0.260 seed101), the sole robust win over baseline (0.348). The search is thoroughly converged. Strong recommendation: accept iter 3 as the final model. Await user direction.
