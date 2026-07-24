@@ -242,3 +242,24 @@ Training completed the full frozen budget (400 iterations, 2048 envs) with no in
 **User feedback:** "higher entropy_coef" (given before this run).
 
 **Next step (present to user):** Both directions on entropy_coef (0.002 worse, 0.01 no robust gain) confirm 0.005 is the sweet spot. Across 10 iterations, iter 3 (action_rate −0.10) is the sole robust win over baseline (0.348 → 0.286). The last clearly-untried, information-adding lever is adding cube linear velocity as an observation (slip cue → drops). Suggest either trying that or accepting iter 3 as the final model. Await user direction.
+
+## Iteration 11 — Add cube linear-velocity observation (slip cue) (commit f964657)
+
+**Change:** `model.py` — add a `cube_lin_vel` observation term (cube linear velocity in the world frame, `root_link_lin_vel_w`, with small Unoise ±0.01) alongside the existing `cube_ang_vel`. Only change. Built on the iter-3 best (action_rate −0.10).
+
+**Hypothesis:** User feedback: "add cube linear velocity as an observation". The actor already sees cube angular velocity but not linear velocity; linear velocity is a direct cue for incipient slip (the cube sliding out of the palm), which is what precedes a drop. Giving the policy this signal might let it react earlier and lower the drop rate.
+
+**Result (val, EVAL_SEED=777, default SEED=3742):**
+- `reorient_score` = 0.326183 (iter-3 best 0.286267 — WORSE by 0.040; still < baseline 0.347636)
+- `orient_rmse` = 0.221540 (iter-3 best 0.206737 — worse)
+- `hold_err` = 0.191776 (iter-3 best 0.168674 — worse)
+- `drop_rate` = 0.080078 (iter-3 best 0.057617 — WORSE, the extra slip cue did NOT reduce drops)
+- `success_rate` = 0.785889 (iter-3 best 0.838135 — worse)
+- `settle_time` = 0.117031 (≈ iter-3 best)
+- `action_slew` = 0.081882 / 2.047 rad/s (iter-3 best 0.073045 — worse)
+
+**Decision:** DISCARD — worse than the iter-3 best on every headline metric, and worse at the default seed, so no variance guard is warranted. The added observation did not deliver the intended drop reduction (drops rose 0.058 → 0.080); the extra input dimension appears to have made the policy slightly harder to optimize within the fixed budget without a compensating signal-quality gain. Repository reset to best-kept iter-3 code (commit 2e9fda6). Iter 3 (action_rate −0.10) remains the confirmed best.
+
+**User feedback:** "add cube linear velocity as an observation" (given before this run).
+
+**Next step (present to user):** This was the last clearly-untried, materially-different lever on the shortlist, and it failed like the others. Across 11 iterations the reward-shaping levers (L1 reach at −4/−1, kernel width both ways, keep_held), the learning levers (entropy_coef 0.002/0.01, bigger network), and now the observation lever (cube lin_vel) have all failed to beat iter 3. iter 3 (action_rate −0.10, reorient_score 0.286 default / 0.260 seed101) stands as the sole robust win over baseline (0.348) and the search appears to have converged. Recommend accepting iter 3 as the final model unless the user wants to explore a genuinely new direction. Await user direction.

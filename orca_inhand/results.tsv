@@ -10,3 +10,4 @@ c5ff379	0.369070	0.240112	0.208069	0.101562	0.756592	0.131689	0.091318	NA	discar
 49bdb1d	0.374210	0.236769	0.206306	0.113281	0.752686	0.138853	0.080532	NA	discard	entropy_coef 0.005->0.002 — much worse; too little exploration, premature convergence, drops jump to 11.3%
 cd2b1f3	0.305928	0.212614	0.178924	0.070312	0.815430	0.113364	0.076673	NA	discard	hidden_dims (512,256,128)->(512,512,256) — worse than iter3; extra capacity harder to optimize in fixed budget
 3b71317	0.259997	0.205331	0.162933	0.033203	0.829102	0.127173	0.071542	NA	discard	entropy_coef 0.005->0.01 — better at default seed but FAILS variance guard (seed101=0.312 vs iter3 0.260; 2-seed avg 0.286>iter3 0.273)
+f964657	0.326183	0.221540	0.191776	0.080078	0.785889	0.117031	0.081882	NA	discard	add cube_lin_vel observation (slip cue) — worse than iter3; extra obs did NOT reduce drops (0.058->0.080), orient_rmse/slew also up
