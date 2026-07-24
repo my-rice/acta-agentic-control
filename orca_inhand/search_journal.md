@@ -284,3 +284,24 @@ Training completed the full frozen budget (400 iterations, 2048 envs) with no in
 **User feedback:** "I would like to explore learning-rate changes" → selected "lower desired_kl 0.01 → 0.006" (given before this run).
 
 **Next step (present to user):** The tighter-KL direction traded reorientation for smoothness and under-trained under the fixed budget — the wrong trade for the composite. If continuing on the learning-rate axis, the opposite direction is the one to test: a slightly LOOSER KL target (desired_kl 0.01 → 0.015) to allow larger updates and fit more within 400 iters, or a fixed schedule. Otherwise iter 3 remains the sole robust win and the search looks converged. Await user direction.
+
+## Iteration 13 — Loosen desired_kl 0.01 → 0.015 (looser adaptive LR) (commit 9afcfea)
+
+**Change:** `train.py` — raise PPO `desired_kl` from 0.01 to 0.015. Only change. Built on the iter-3 best (schedule stays "adaptive"). The opposite direction from iter 12, to bracket the KL sweet spot.
+
+**Hypothesis:** User feedback: "loosen desired_kl to 0.015". A looser KL target lets the adaptive scheduler take larger per-iteration updates, aiming to fit more reorientation within the fixed 400-iter budget (iter 12's tighter KL had under-trained the reorientation).
+
+**Result (val, EVAL_SEED=777, default SEED=3742):**
+- `reorient_score` = 0.344404 (iter-3 best 0.286267 — WORSE by 0.058; ≈ baseline 0.347636)
+- `orient_rmse` = 0.229380 (iter-3 best 0.206737 — worse)
+- `hold_err` = 0.199388 (iter-3 best 0.168674 — worse)
+- `drop_rate` = 0.087891 (iter-3 best 0.057617 — worse, back to baseline level)
+- `success_rate` = 0.775146 (iter-3 best 0.838135 — worse)
+- `settle_time` = 0.120986 (≈ iter-3 best)
+- `action_slew` = 0.090444 / 2.261 rad/s (iter-3 best 0.073045 — worse, more chatter)
+
+**Decision:** DISCARD — worse than the iter-3 best at the default seed, so no variance guard is warranted. The looser KL let updates get larger and noisier, undoing the calm regime that iter 3 relies on: drops climbed back to baseline levels and chatter rose. Together with iter 12 (0.006 → 0.338) this brackets the adaptive-LR sweet spot squarely at the default desired_kl = 0.01. Repository reset to best-kept iter-3 code (commit 2e9fda6). Iter 3 (action_rate −0.10) remains the confirmed best.
+
+**User feedback:** "loosen desired_kl to 0.015" (given before this run).
+
+**Next step (present to user):** The learning-rate axis is now bracketed and exhausted: desired_kl 0.006 (under-trains) and 0.015 (noisier, more drops) are both worse than the default 0.01. Across 13 iterations, reward-shaping, exploration, network-size, observation, and learning-rate levers have all failed to beat iter 3 (action_rate −0.10, reorient_score 0.286 default / 0.260 seed101) — the sole robust win over baseline (0.348). The search looks converged; recommend accepting iter 3 as the final model unless the user wants a genuinely new direction. Await user direction.
