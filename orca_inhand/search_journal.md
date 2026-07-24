@@ -263,3 +263,24 @@ Training completed the full frozen budget (400 iterations, 2048 envs) with no in
 **User feedback:** "add cube linear velocity as an observation" (given before this run).
 
 **Next step (present to user):** This was the last clearly-untried, materially-different lever on the shortlist, and it failed like the others. Across 11 iterations the reward-shaping levers (L1 reach at −4/−1, kernel width both ways, keep_held), the learning levers (entropy_coef 0.002/0.01, bigger network), and now the observation lever (cube lin_vel) have all failed to beat iter 3. iter 3 (action_rate −0.10, reorient_score 0.286 default / 0.260 seed101) stands as the sole robust win over baseline (0.348) and the search appears to have converged. Recommend accepting iter 3 as the final model unless the user wants to explore a genuinely new direction. Await user direction.
+
+## Iteration 12 — Lower desired_kl 0.01 → 0.006 (tighter adaptive LR) (commit 5e03e7e)
+
+**Change:** `train.py` — lower PPO `desired_kl` from 0.01 to 0.006. Only change. Built on the iter-3 best (schedule stays "adaptive", base learning_rate 1e-3 unchanged). Note: with the adaptive schedule the base LR is auto-scaled to hit desired_kl, so desired_kl is the effective learning-rate knob.
+
+**Hypothesis:** User feedback: "explore learning-rate changes", then chose the desired_kl lever. A tighter KL target makes the adaptive scheduler take smaller, steadier policy updates each iteration, aiming to cut the seed-to-seed variance that has repeatedly killed candidates and possibly settle on a better optimum.
+
+**Result (val, EVAL_SEED=777, default SEED=3742):**
+- `reorient_score` = 0.338340 (iter-3 best 0.286267 — WORSE by 0.052; still < baseline 0.347636)
+- `orient_rmse` = 0.239219 (iter-3 best 0.206737 — worse)
+- `hold_err` = 0.211342 (iter-3 best 0.168674 — worse)
+- `drop_rate` = 0.081055 (iter-3 best 0.057617 — worse)
+- `success_rate` = 0.724121 (iter-3 best 0.838135 — worse)
+- `settle_time` = 0.181250 (iter-3 best 0.110259 — much slower)
+- `action_slew` = 0.060221 / 1.506 rad/s (iter-3 best 0.073045 — the SMOOTHEST run so far)
+
+**Decision:** DISCARD — worse than the iter-3 best at the default seed, so no variance guard is warranted. The tighter KL did deliver its intended smoothness (slew fell to the lowest value in the whole search), but the smaller per-iteration updates under-trained the reorientation ability within the fixed 400-iter budget: the policy became very smooth/conservative but under-rotates (orient_rmse, hold_err up), reaches far fewer goals, and settles much more slowly. Repository reset to best-kept iter-3 code (commit 2e9fda6). Iter 3 (action_rate −0.10) remains the confirmed best.
+
+**User feedback:** "I would like to explore learning-rate changes" → selected "lower desired_kl 0.01 → 0.006" (given before this run).
+
+**Next step (present to user):** The tighter-KL direction traded reorientation for smoothness and under-trained under the fixed budget — the wrong trade for the composite. If continuing on the learning-rate axis, the opposite direction is the one to test: a slightly LOOSER KL target (desired_kl 0.01 → 0.015) to allow larger updates and fit more within 400 iters, or a fixed schedule. Otherwise iter 3 remains the sole robust win and the search looks converged. Await user direction.

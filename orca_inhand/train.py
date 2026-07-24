@@ -18,7 +18,7 @@ config_pars = {
     "gamma": 0.99,
     "lam": 0.95,
     "entropy_coef": 0.005,
-    "desired_kl": 0.006,
+    "desired_kl": 0.01,
     "clip_param": 0.2,
     "num_learning_epochs": 5,
     "num_mini_batches": 4,
