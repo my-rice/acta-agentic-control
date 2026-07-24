@@ -29,7 +29,7 @@ config_pars = {
     "activation": "elu",
     "obs_normalization": True,
     # Action distribution of model.ClampedLogStdGaussian
-    "init_std": 0.5,
+    "init_std": 0.8,
     "log_std_min": -4.0,
     "log_std_max": 1.0,
     # Grouping name for logs/checkpoints.
