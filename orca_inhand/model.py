@@ -109,6 +109,15 @@ def cube_ang_vel(env: "ManagerBasedRlEnv") -> torch.Tensor:
     return env.scene[_OBJECT].data.root_link_ang_vel_w
 
 
+def cube_lin_vel(env: "ManagerBasedRlEnv") -> torch.Tensor:
+    """Cube linear velocity in the world frame (m/s).
+
+    Direct cue for incipient slip (the cube sliding out of the palm), which is
+    what precedes a drop.
+    """
+    return env.scene[_OBJECT].data.root_link_lin_vel_w
+
+
 def reorient_reward(env: "ManagerBasedRlEnv", std: float = 0.25) -> torch.Tensor:
     """Gaussian kernel on the folded yaw error — drives the cube to the target."""
     cube: Entity = env.scene[_OBJECT]
@@ -176,6 +185,9 @@ def build_controller() -> dict:
         ),
         "cube_ang_vel": ObservationTermCfg(
             func=cube_ang_vel, noise=Unoise(n_min=-0.05, n_max=0.05)
+        ),
+        "cube_lin_vel": ObservationTermCfg(
+            func=cube_lin_vel, noise=Unoise(n_min=-0.01, n_max=0.01)
         ),
         "target_yaw": ObservationTermCfg(func=target_yaw),
         "yaw_err": ObservationTermCfg(func=yaw_error),
