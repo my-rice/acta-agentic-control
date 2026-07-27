@@ -188,3 +188,48 @@ CONFIRM_SEEDS -> promote best_model (checkpoint + card + video) -> reset-to-best
 
 
 
+
+## Held-out test evaluation (final reporting only — not used for selection)
+
+Run on the held-out batch (`TEST_SEED=24601`, `TEST_NUM_ENVS=2048`; disjoint from the
+validation batch, 2x the size). Never used for any keep/discard decision. Checkpoints
+recovered from the archived `logs/` runs by commit timestamp: baseline =
+`2026-07-22_13-47-15`, best (iter 5) = `2026-07-22_17-18-46`. The baseline checkpoint was
+scored under the *baseline* checkout (net `(512,256,128)`) and iter 5 under this branch's head
+(net `(1024,512,256)`), since the network shape must match the checkpoint.
+
+| metric | baseline val | **baseline test** | best val | **best test** | held-out delta |
+|---|---:|---:|---:|---:|---:|
+| **reorient_score** | 0.352327 | **0.336933** | 0.299657 | **0.310816** | **−0.0261 (−7.7%)** |
+| orient_rmse | 0.235619 | 0.228983 | 0.217081 | 0.218181 | −0.0108 (−4.7%) |
+| hold_err | 0.212177 | 0.203933 | 0.186086 | 0.187330 | −0.0166 (−8.1%) |
+| drop_rate | 0.084961 | 0.076172 | 0.053711 | 0.063477 | −0.0127 (−16.7%) |
+| success_rate | 0.743652 | 0.752075 | 0.810303 | 0.809204 | +0.0571 (+7.6%) |
+
+**The improvement survives, but it is roughly halved.** Validation reported −14.9%; the
+held-out batch says **−7.7%**. As on branch `exp01`, the baseline improved slightly on
+held-out while the selected best degraded slightly — the signature of selection bias against
+the validation batch.
+
+**Important cross-branch comparison.** Branch `exp01` ran an independent search from the
+*byte-identical* baseline and converged on a different controller (`action_rate −0.10` alone,
+no kernel or network change). On the same held-out batch:
+
+| controller | val | **test** |
+|---|---:|---:|
+| baseline (this branch's run) | 0.352327 | 0.336933 |
+| baseline (exp01's run, identical code + seeds) | 0.347636 | 0.343825 |
+| best, this branch (kernel 0.15 + net (1024,512,256)) | 0.299657 | **0.310816** |
+| best, `exp01` (`action_rate −0.10`, one line) | 0.286267 | **0.298359** |
+
+`exp01`'s single-line change generalizes **better** than this branch's two-change, 3.6x-larger
+network — on held-out as well as on validation. Since `test02` never explored the
+`action_rate` lever at all, this is direct evidence that the greedy one-change-per-iteration
+search is **path-dependent**: which lever the agent happens to try first determines the local
+optimum it ends up defending.
+
+Also note that two independent training runs of the identical baseline at identical seeds give
+0.3369 and 0.3438 on held-out (0.3523 / 0.3476 on validation): **≈0.005–0.007 of pure
+run-to-run nondeterminism**, on top of the ≈0.03 seed-to-seed variance measured by the
+variance guard. The −0.026 held-out gain on this branch is only ~4x that nondeterminism and
+well inside 1 sigma of seed variance — it should not be reported without multi-seed error bars.

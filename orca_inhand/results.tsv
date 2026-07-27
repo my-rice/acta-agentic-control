@@ -1,10 +1,10 @@
 commit	reorient_score	orient_rmse	hold_err	drop_rate	success_rate	settle_time	action_slew	test_orient_rmse	status	description
-c882c31	0.352327	0.235619	0.212177	0.084961	0.743652	0.128096	0.105824	NA	keep	baseline (unchanged model.py/train.py) — first reference/best
+c882c31	0.352327	0.235619	0.212177	0.084961	0.743652	0.128096	0.105824	0.228983	keep	baseline (unchanged model.py/train.py) — first reference/best
 108178e	0.379335	0.230931	0.213426	0.109375	0.739990	0.112432	0.130097	NA	discard	reorient_reach L1 @ -4.0: rmse ~flat, but drop_rate + slew up; net worse
 184e388	0.317950	0.220616	0.187929	0.064453	0.803955	0.115190	0.109602	NA	keep	reorient kernel std 0.15: confirmed best (seeds 3742/101/202 = 0.3179/0.3423/0.3061, mean 0.3221 < 0.3523)
 6b13f86	0.287044	0.210816	0.174254	0.044922	0.840820	0.107451	0.104353	NA	discard	reorient kernel std 0.10: lucky default seed (0.287) but seed-fragile; mean 0.3289 (3742/101/202=0.287/0.377/0.322) > iter2 0.3221
 8c677ee	0.309872	0.212514	0.175776	0.066406	0.824219	0.112070	0.103172	NA	discard	keep_held weight 1.0: only 0.008 below iter2 single (0.3179), inside ~0.03 noise; not a clear win
-6fafb3b	0.299657	0.217081	0.186086	0.053711	0.810303	0.112314	0.096219	NA	keep	bigger net (1024,512,256): confirmed best, seeds 3742/101/202=0.2997/0.3159/0.2704 mean 0.2953 < iter2 0.3221
+6fafb3b	0.299657	0.217081	0.186086	0.053711	0.810303	0.112314	0.096219	0.218181	keep	bigger net (1024,512,256): confirmed best, seeds 3742/101/202=0.2997/0.3159/0.2704 mean 0.2953 < iter2 0.3221
 76dd2d6	0.395856	0.248537	0.221609	0.109375	0.729248	0.127666	0.126480	NA	discard	desired_kl 0.02: too-aggressive updates destabilize (drop 0.109, slew up); far worse than iter5
 c4bbb10	0.331335	0.225308	0.199915	0.076172	0.777832	0.132529	0.099518	NA	discard	entropy_coef 0.01: over-explores, hold_err+drop up; ~0.03 worse than iter5
 4d0c5d0	0.345918	0.221821	0.197017	0.093750	0.787354	0.105649	0.101156	NA	discard	add cube_lin_vel obs: no benefit, drop up to 0.094; ~0.05 worse than iter5
