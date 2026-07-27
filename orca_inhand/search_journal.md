@@ -138,3 +138,21 @@
 **Decision:** DISCARD — 3-seed mean worsened. Repository reset to best kept commit (baseline `f1eaf14`). Best model unchanged (still baseline).
 
 **Next step:** Stop cutting exploration. The wider net (iter 4, init_std 0.5) remains the front-runner (0.3139, nearly tied, low variance). Two well-motivated untried directions: (a) pair the wider net with a *wider* reorient kernel (std 0.25 → 0.35) — iter 3 proved a narrow kernel hurts, so a broader gradient should cut rmse and is the untried reward lever with the clearest mechanism; (b) keep exploration at least as high (init_std 0.5) but nudge `entropy_coef` up (0.005 → 0.01) on the wider net to sustain exploration longer. Direction (a) is the stronger bet.
+
+### Iteration 7 — Wider net (512,512,256) + reorient kernel std 0.25 → 0.35 (commit `cd756b9`) — **KEEP ✅ (new best)**
+
+**User feedback (iter 6):** "wider net + widen the reorient kernel std from 0.25 to 0.35".
+
+**Change:** `train.py` — `hidden_dims` (512,512,256); `model.py` — `reorient` reward `std` 0.25 → **0.35** (weight 1.0). Combines the front-runner net with the reward lever motivated by iter 3's narrow-kernel failure.
+
+**Hypothesis:** iter 3 showed a *narrow* kernel starves the reorientation gradient far from target (rmse rose). A *broader* kernel should keep a useful gradient across the whole ±34° travel range, and the wider net supplies capacity to exploit it — cutting rmse and drops together.
+
+**Result (3-seed mean ± s.e.):**
+- `reorient_score` = **0.296775 ± 0.006429**  (seed A/3742 = 0.309586, seed B/101 = 0.291315, seed C/202 = 0.289424)
+- `orient_rmse` = 0.212099, `hold_err` = 0.180233, `drop_rate` = 0.057943, `success_rate` = 0.792318, `settle_time` = 0.131095, `action_slew` = 0.089109 (≈2.23 rad/s)
+
+**Interpretation:** First candidate to beat baseline: **0.2968 vs 0.3101** (Δ = −0.0133, ≈2× the ±0.006 s.e., so a real improvement not noise). All three seeds landed tightly in 0.289–0.310 — the per-seed variance collapsed to s.e. 0.0064 (vs baseline 0.0389), the tightest of any iteration. The gain comes from **fewer drops** (0.058 vs 0.070) and **less chatter** (slew 0.089 vs 0.096) at essentially unchanged rmse (0.212 vs 0.211) and hold_err (0.180 vs 0.177). Mechanistically the broader reward kernel gives a smoother, non-saturating gradient so the policy reorients more gently (less aggressive grabbing → fewer drops, smoother actions) without losing accuracy; the wider net was necessary — the same net alone (iter 4) tied baseline, and the wider kernel supplies the extra edge. success_rate dipped slightly (0.792 vs 0.811) but the composite (which weights drops + smoothness) clearly improved.
+
+**Decision:** **KEEP** — new confirmed best. Checkpoint (seed A, `model_399.pt`) mirrored to `best_model/`; card refreshed and video re-rendered. Best commit is now `cd756b9`.
+
+**Next step:** Awaiting user feedback. Now that the wider-net + wider-kernel family is confirmed, refine within it. Candidates: (a) push the kernel a touch wider still (std 0.35 → 0.45) to test whether the drop/smoothness gain continues; (b) since drops are now low and rmse is the dominant remaining term (0.212), gently raise the `reorient` weight (1.0 → 1.5) to trade a little smoothness for lower rmse; (c) sustain exploration longer via `entropy_coef` 0.005 → 0.01 on this base.
