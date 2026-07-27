@@ -268,3 +268,23 @@ Final controller (every knob probed on both sides; all neighbours are worse):
   weighted sum sharpens the near-term plan. The 0.95 -> 1.00 jump came from horizon 60 -> 54.
 - Search converged; stopping. Primary metric is at its 1.00 ceiling with robust feasibility.
 
+
+## Held-out test evaluation (final reporting only — not used for selection)
+
+Run after the loop converged, on the held-out IC batch (`TEST_IC_SEED=90210`, `N_TEST_ICS=40`,
+i.e. 2x the validation set and disjoint from it). Never used for any keep/discard decision.
+
+| controller | val success | **test success** | val cost | test cost | val ttu | test ttu | test plan time |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| baseline (90dd577) | 0.4500 | **0.5500** | 13.776 | 13.408 | 8.164 s | 7.984 s | 10.27 ms |
+| best (b49ff13) | 1.0000 | **1.0000** | 8.638 | 8.715 | 3.369 s | 3.301 s | 11.45 ms |
+
+**No selection overfitting.** The tuned controller holds a perfect 1.00 success rate on 40
+unseen initial conditions, and the integrated cost is within 1% of its validation value
+(8.638 -> 8.715). The real-time gate is met with a larger margin than at validation
+(11.45 ms vs the 20 ms budget, i.e. 8.5 ms spare).
+
+The baseline actually scores *better* on the test ICs (0.45 -> 0.55) than on the validation
+ICs, so the honest held-out improvement is **0.55 -> 1.00**, slightly smaller than the
+0.45 -> 1.00 headline but still a doubling of reliability. This spread is expected: with
+20 validation ICs the binomial standard error at p≈0.5 is ≈0.11.

@@ -1,5 +1,5 @@
 commit	success_rate	feasible	mean_cost	time_to_upright	plan_time_ms	test_success_rate	status	description
-90dd577	0.4500	True	13.7759	8.1640	10.893	NA	keep	baseline (unchanged model.py)
+90dd577	0.4500	True	13.7759	8.1640	10.893	0.5500	keep	baseline (unchanged model.py)
 38ab32f	0.5500	True	9.0324	7.4960	14.692	NA	keep	horizon 40->60 (more swing-up lookahead)
 1027e15	0.1000	False	7.8502	9.4000	20.017	NA	discard	horizon 60->80: infeasible (20.02>20ms) and success collapsed
 a12c07e	0.1500	True	8.6842	9.0830	14.712	NA	discard	temperature 0.5->10: much worse (greedy regime is better)
@@ -15,7 +15,7 @@ d6ae25d	0.7500	True	9.1072	6.0240	18.661	NA	discard	noise_sigma 1.0->1.5: worse 
 2411e2e	1.0000	True	9.2976	3.3300	16.858	NA	keep	sigma0.7+horizon54 (320 samples): perfect 1.00 success, robust 3.1ms margin
 0e45cba	1.0000	True	8.9982	3.1910	16.908	NA	keep	horizon 54->50: still 1.00, lower cost (9.30->9.00) & ttu
 931a69b	1.0000	True	8.6405	3.0940	15.214	NA	keep	horizon 50->44: still 1.00, lower cost (9.00->8.64) & ttu; more margin
-b49ff13	1.0000	True	8.6384	3.3690	13.693	NA	keep	horizon 44->38: 1.00, cost ~flat (8.6405->8.6384, tie-break1 lower), ttu up; plateau
+b49ff13	1.0000	True	8.6384	3.3690	13.693	1.0000	keep	horizon 44->38: 1.00, cost ~flat (8.6405->8.6384, tie-break1 lower), ttu up; plateau
 ae4b04f	0.5500	True	9.5600	3.7620	12.793	NA	discard	horizon 38->32: below floor, success collapses 1.00->0.55
 a40a356	0.9500	True	9.5091	4.4230	15.165	NA	discard	w_angle 10->20: worse (1.00->0.95, higher cost); balance already tuned
 5bdc6c3	1.0000	True	8.9440	3.7860	15.145	NA	discard	w_velocity 0.3->0.2: tie 1.00 but worse cost (8.64->8.94) & ttu; 0.3 optimal
