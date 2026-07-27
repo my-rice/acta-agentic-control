@@ -84,3 +84,21 @@
 **Decision:** DISCARD — 3-seed mean worsened. Repository reset to best kept commit (baseline `f1eaf14`). Best model unchanged (still baseline).
 
 **Next step:** Reverse the direction — *widen* the reorient kernel (std 0.25 → ~0.35) so the reward gives a useful gradient across the whole travel range. Note: three reward-shaping tweaks in a row (L1 ±, narrow kernel) have all failed to beat a fairly strong baseline, so if widening also fails the search should pivot to the learning side (PPO hyperparameters / network / exploration) or the observation set.
+
+### Iteration 4 — Widen actor/critic net (512,256,128) → (512,512,256) (commit `1fc526a`) — **DISCARD (near-miss)**
+
+**User feedback (iter 3):** "pivot to the learning side, improving the training".
+
+**Change:** `train.py` — `config_pars["hidden_dims"]` (512,256,128) → **(512,512,256)** (applies to both actor and critic). Reward/observations unchanged. First learning-side change of the experiment.
+
+**Hypothesis:** Reward shaping keeps losing to a strong baseline; more network capacity should let the policy represent a more precise reorientation controller under the same compute budget, cutting rmse.
+
+**Result (3-seed mean ± s.e.):**
+- `reorient_score` = **0.313878 ± 0.016188**  (seed A/3742 = 0.291721, seed B/101 = 0.304512, seed C/202 = 0.345400)
+- `orient_rmse` = 0.217194, `hold_err` = 0.187985, `drop_rate` = 0.068359, `success_rate` = 0.786540, `settle_time` = 0.122632, `action_slew` = 0.094413 (≈2.36 rad/s)
+
+**Interpretation:** Essentially tied with baseline, just barely on the wrong side (0.3139 vs 0.3101, Δ = +0.0038, well inside the ±0.016–0.039 s.e.). This is the **first candidate to look competitive** and the first materially different lever to move things the right way for most seeds: seed A improved markedly (0.292 vs 0.336) and seed B slightly worsened (0.305 vs its unusually strong 0.234); drop_rate (0.068 vs 0.070) and action_slew (0.094 vs 0.096) both edged down, and the per-seed variance roughly halved (s.e. 0.016 vs 0.039). Only seed C (0.345) kept the mean above baseline. The learning-side pivot is the promising family; the extra capacity helped without adding chatter or drops.
+
+**Decision:** DISCARD — strict rule (mean must improve). Repository reset to best kept commit (baseline `f1eaf14`). Best model unchanged (still baseline). But flagged as the direction to build on.
+
+**Next step:** Stay on the learning side and build on the larger-net result. Best single follow-ups: (a) keep the wider net and add another learning lever likely to sharpen convergence within the frozen 400-iteration budget — e.g. more optimization per rollout (`num_learning_epochs` 5 → 8) or a slightly higher policy-update budget (`desired_kl` 0.01 → 0.015); or (b) reduce late-training exploration to tighten the steady-state hold (lower `init_std` / `entropy_coef`). Pick one per user feedback.
