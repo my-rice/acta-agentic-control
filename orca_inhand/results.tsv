@@ -1,1 +1,2 @@
 commit	reorient_score	score_sem	score_seedA	score_seedB	score_seedC	orient_rmse	hold_err	drop_rate	success_rate	settle_time	action_slew	test_orient_rmse	status	description
+96139d1	0.310069	0.038934	0.335641	0.233587	0.360979	0.211240	0.176960	0.069987	0.811116	0.114932	0.096140	NA	keep	baseline (unchanged model.py/train.py)
