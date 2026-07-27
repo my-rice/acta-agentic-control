@@ -18,12 +18,15 @@ control applications, such as robotic platforms.
 Each control problem lives in its own **self-contained benchmark folder** with
 its own robot model, controller definition, training loop, and agent protocol:
 
+- [`cartpole/`](./cartpole) — **Cartpole swing-up + stabilization**: tune a
+  sampling-based MPC (MPPI) that must swing a cart-pole up and hold it upright, in MuJoCo.
 - [`orca/`](./orca) — **Orcahand grasp regulation**: tune a reinforcement-learning
   controller (PPO) for a fixed-base Orcahand that must grasp a small object and
   bring it to a commanded target position, simulated in MuJoCo via
   [`mjlab`](https://github.com/mjlab).
-- [`cartpole/`](./cartpole) — **Cartpole swing-up + stabilization**: tune a
-  sampling-based MPC (MPPI) that must swing a cart-pole up and hold it upright, in MuJoCo.
+- [`orca_inhand/`](./orca_inhand) — **Orcahand in-hand reorientation**: tune a
+  reinforcement-learning controller (PPO) for a fixed, palm-up Orcahand that must rotate a
+  held cube to target yaw angles without dropping it. This task has a human-in-the-loop.
 
 ## Repository Organization
 

@@ -37,12 +37,17 @@ The actuator gains, torque limits, armature, friction loss, the palm-up mounting
 
 Each candidate is evaluated by rolling out the trained policy deterministically on a fixed-seed batch of episodes.
 
-The primary metric to minimize is **`reorient_score`** = `orient_rmse + lambda * drop_rate`:
+The primary metric to minimize is
+
+**`reorient_score`** = `orient_rmse + drop_lambda * drop_rate + smooth_lambda * action_slew`,
+
+with `drop_lambda = 1.0` and `smooth_lambda = 0.3`:
 
 - **`orient_rmse`**: the RMS folded yaw error (radians) between the cube and its target, over every scored control step;
-- **`drop_rate`**: the fraction of episodes in which the cube fell out of the hand (dropped below the palm) at any point.
+- **`drop_rate`**: the fraction of episodes in which the cube fell out of the hand (dropped below the palm) at any point;
+- **`action_slew`**: a control smoothness computed as the mean per-step, per-joint absolute change of the deterministic policy's action over the rollout (also reported as joint slew in rad/s).
 
-Both are read straight from the simulator (measured cube pose vs. target), so the metric does not depend on the training reward.
+All three are read straight from the simulator (measured cube pose, cube height, and the policy's own actions). The metric does not depend on the training reward.
 
 Three further quantities are reported for context but not used for selection:
 
@@ -50,4 +55,4 @@ Three further quantities are reported for context but not used for selection:
 - **`success_rate`**: the fraction of goals reached within the success threshold (and not dropped);
 - **`settle_time`**: how long the hand takes to reorient below the threshold after a goal switch.
 
-Selection uses a validation batch to decide which candidates to keep; a separate, held-out batch is used only for the final report. Because this is a contact-rich, high-variance task, a promising candidate is re-confirmed at extra training seeds before it is trusted.
+Selection uses a validation batch to decide which candidates to keep; a separate, held-out batch is used only for the final report. Because this is an high-variance task, every candidate is trained at three fixed training seeds and selected on the 3-seed mean.

@@ -18,6 +18,8 @@ Three secondary metrics are reported for context but not used for selection: `va
 The metric is computed by `prepare.score_checkpoint`, which reads the cube's physical pose straight off the simulator and compares it against the target.
 It is independent of the reward you edit in `model.py`, so reshaping the reward cannot inflate it.
 
+Because RL training on this task is high-variance, the decision is never made on a single run: it is made on the mean of `val_reorient_score` over the three training seeds `{prepare.SEED} | prepare.CONFIRM_SEEDS`.
+
 ## Folder Structure
 
 The main files are:
@@ -41,7 +43,7 @@ The file `model.py` holds the controller and is the only place where the agent s
 
 ## `train.py`
 
-The file `train.py` runs one PPO training run and scores the resulting checkpoint. The agent can edit its `config_pars` dictionary, which holds the PPO hyperparameters, the actor/critic network, and the action-distribution parameters. The compute budget and the seed are enforced by `prepare.py`, and `train.py` must stay a single-run trainer.
+The file `train.py` runs one PPO training run at one training seed and scores the resulting checkpoint. The agent can edit its `config_pars` dictionary, which holds the PPO hyperparameters, the actor/critic network, and the action-distribution parameters. The compute budget is enforced by `prepare.py`. The training seed is selected with `--seed` and is restricted to `{prepare.SEED} | prepare.CONFIRM_SEEDS`, so seeds cannot be shopped for; `train.py` must stay a single-run trainer (one invocation, one run, one seed).
 
 ## `test.py`
 
@@ -53,19 +55,28 @@ The file `view_policy.py` visualizes a trained policy, either in an interactive 
 
 ## Running an Experiment
 
-Launch a run and log the metric to `run.log` with:
+The three training seeds are **seed A** = `prepare.SEED` and **seeds B, C** = `prepare.CONFIRM_SEEDS`
+in declaration order
+
+Then launch one training run per seed, one at a time, logging each to its own file (substitute the
+three values for `<sA> <sB> <sC>`):
 
 ```bash
-uv run python train.py > run.log 2>&1
+uv run python train.py --seed <sA> > run_s<sA>.log 2>&1
+uv run python train.py --seed <sB> > run_s<sB>.log 2>&1
+uv run python train.py --seed <sC> > run_s<sC>.log 2>&1
 ```
 
-Then read the metric back out (do **not** stream the training log into your context):
+Then read the metrics back out, one log at a time (do **not** stream the training logs into your
+context):
 
 ```bash
-grep -E "val_reorient_score|val_orient_rmse|val_drop_rate|val_success" run.log
+grep -E "train_seed|val_reorient_score|val_orient_rmse|val_drop_rate|val_success" run_s<sA>.log
+grep -E "train_seed|val_reorient_score|val_orient_rmse|val_drop_rate|val_success" run_s<sB>.log
+grep -E "train_seed|val_reorient_score|val_orient_rmse|val_drop_rate|val_success" run_s<sC>.log
 ```
 
-If the grep is empty, the run crashed; log the run as a crash and move on.
+If a grep is empty, that run crashed. A crash at one seed invalidates the iteration.
 
 To visualize the hand + cube in a viewer (debugging only, needs a display):
 
@@ -98,7 +109,7 @@ Before starting, read the main files involved in the experiment:
 
 ### 4. Initialize `results.tsv`
 
-At the beginning, create a file called `results.tsv` containing only the header row. At the same time, `search_journal.md` must be reset for the new experiment (no iteration entries from previous experiments; the iteration count starts again from `0`). If a `best_model/` directory carried over from a previous experiment, clear it too.
+At the beginning, create a file called `results.tsv` containing only the header row. At the same time, `search_journal.md` must be reset for the new experiment (no iteration entries from previous experiments; the iteration count starts again from `0`), and its first lines must record which concrete seed values seeds A, B and C refer to for this experiment (read them from `prepare.py`), since the `results.tsv` column names are seed-agnostic. If a `best_model/` directory carried over from a previous experiment, clear it too.
 
 ### 5. Confirm the Setup
 
@@ -106,7 +117,7 @@ Before launching the first run, confirm that: the run tag is agreed, the branch 
 
 ## Experiment Rules
 
-The run is launched as `uv run python train.py > run.log 2>&1`. The objective is to minimize the composite validation score `val_reorient_score`.
+One iteration is launched as three runs, `uv run python train.py --seed <s> > run_s<s>.log 2>&1` for each `s` in `{prepare.SEED} | prepare.CONFIRM_SEEDS`. The objective is to minimize the **3-seed mean** of the composite validation score `val_reorient_score`.
 
 ### What You Can Modify
 
@@ -125,15 +136,15 @@ The run is launched as `uv run python train.py > run.log 2>&1`. The objective is
 
 ### Compute Budget, Determinism, and Variance
 
-One run trains for the frozen budget and then scores the checkpoint on the frozen validation batch (`prepare.EVAL_NUM_ENVS` at `prepare.EVAL_SEED`). The evaluation is deterministic given its seed. RL training, however, carries seed-to-seed variance — and this contact-rich task is high variance, so two controllers can differ in `val_reorient_score` partly by training luck. This motivates the variance guard and the human-in-the-loop review below.
+One run trains for the frozen budget and then scores the checkpoint on the frozen validation batch (`prepare.EVAL_NUM_ENVS` at `prepare.EVAL_SEED`). The evaluation is deterministic given its seed. RL training, however, carries seed-to-seed variance — and this contact-rich task is high variance, so two controllers can differ in `val_reorient_score` partly by training luck. This motivates the three-seed evaluation.
 
 ### First Run
 
-The first run of a new experiment is always the baseline: `train.py` run with `model.py` and `train.py` unchanged, so future candidates have a clear reference.
+The first run of a new experiment is always the baseline: `train.py` run with `model.py` and `train.py` unchanged, so future candidates have a clear reference. The baseline is measured at all three seeds, and its 3-seed mean is the first entry in `results.tsv`.
 
-## Variance Guard (RL-specific)
+### Decision rule
 
-Before promoting a candidate to a keep that further work will build on, confirm it by re-scoring at the extra seeds in `prepare.CONFIRM_SEEDS` (train with each and average `val_reorient_score`). Only keep candidates whose improvement survives the extra seeds. Given the task's variance, treat single-seed gains with suspicion.
+A candidate is a **keep** if its 3-seed mean improves on the current best: `mean_candidate < mean_best`. Otherwise it is a **discard**.
 
 ## Tuning Strategy
 
@@ -147,35 +158,39 @@ Materially different directions worth trying: reward shaping (reach vs. hold vs.
 
 ## Logging Results
 
-When a run is completed, record it in `results.tsv` (tab-separated, Git-tracked, committed alongside the code change). Columns:
+When an iteration is completed (on all three seeds), record it as one row in `results.tsv` (tab-separated, Git-tracked, committed alongside the code change). Columns:
 
 ```text
-commit	reorient_score	orient_rmse	hold_err	drop_rate	success_rate	settle_time	action_slew	test_orient_rmse	status	description
+commit	reorient_score	score_sem	score_seedA	score_seedB	score_seedC	orient_rmse	hold_err	drop_rate	success_rate	settle_time	action_slew	test_orient_rmse	status	description
 ```
 
 1. `commit`: the short Git commit hash (~7 chars);
-2. `reorient_score`: the validation selection metric = `orient_rmse + drop_lambda * drop_rate + smooth_lambda * action_slew`;
-3. `orient_rmse`: the whole-trajectory folded-yaw-error component (radians);
-4. `hold_err`: steady-state yaw error at the holds;
-5. `drop_rate`: fraction of episodes that dropped the cube;
-6. `success_rate`: fraction of goals reached within the threshold and not dropped;
-7. `settle_time`: mean seconds to reorient below the threshold after a goal switch;
-8. `action_slew`: control-smoothness component;
-9. `test_orient_rmse`: from `test.py` if run, otherwise `NA`;
-10. `status`: typically `keep` or `discard`;
-11. `description`: a short explanation of what the experiment changed.
+2. `reorient_score`: the selection number = mean over the three seeds of `orient_rmse + drop_lambda * drop_rate + smooth_lambda * action_slew`;
+3. `score_sem`: standard error of that mean = `std(ddof=1) / sqrt(3)`;
+4. `score_seedA`, `score_seedB`, `score_seedC`: the three per-seed `val_reorient_score` values, kept so the spread behind any mean stays visible and error bars can be recomputed later. The column names are deliberately seed-agnostic so the schema survives a change of seeds: seed A is always `prepare.SEED`, and seeds B and C are `prepare.CONFIRM_SEEDS` in declaration order. The concrete values are recorded once per experiment at the top of `search_journal.md`;
+5. `orient_rmse`: the whole-trajectory folded-yaw-error component (radians), 3-seed mean;
+6. `hold_err`: steady-state yaw error at the holds, 3-seed mean;
+7. `drop_rate`: fraction of episodes that dropped the cube, 3-seed mean;
+8. `success_rate`: fraction of goals reached within the threshold and not dropped, 3-seed mean;
+9. `settle_time`: mean seconds to reorient below the threshold after a goal switch, 3-seed mean;
+10. `action_slew`: control-smoothness component, 3-seed mean;
+11. `test_orient_rmse`: from `test.py` if run, otherwise `NA`;
+12. `status`: `keep` or `discard`;
+13. `description`: a short explanation of what the experiment changed.
 
-If a run crashes with no valid result, record `reorient_score=inf`, `orient_rmse=inf`, `test_orient_rmse=NA`, `status=discard`, and a short crash description.
+All sub-metric columns are 3-seed means; only the composite score is additionally broken out per seed, because that is the number decisions are made on.
+
+If a seed crashes with no valid result, the iteration is recorded with `reorient_score=inf`, `orient_rmse=inf`, `test_orient_rmse=NA`, `status=discard`, and a short crash description.
 
 ## The Human-in-the-Loop Iteration
 
 This project is not autonomous. Every iteration pauses for the user. The loop is:
 
 1. Check the Git state (active branch, current commit).
-2. If this is the first run of a brand-new experiment, run the baseline exactly as-is.
+2. If this is the first iteration of a brand-new experiment, run the baseline exactly as-is (with all three seeds).
 3. For every later run, make one experimental change to `model.py` and/or `train.py` (guided by the user's latest feedback), and commit it (non-baseline runs are committed before they are logged).
-4. Run the experiment (`uv run python train.py > run.log 2>&1`) and read the metric out of `run.log`.
-5. Decide keep/discard on `val_reorient_score` (keep only if it improved vs. the current best), applying the variance guard before a final keep.
+4. Run the iteration: `uv run python train.py --seed <s> > run_s<s>.log 2>&1` once for each of the three seeds, reading the metric out of each log. Compute the 3-seed mean and standard error.
+5. Decide keep or discard on the 3-seed mean of `val_reorient_score`: keep only if the mean improves on the current best.
 6. Append a row to `results.tsv` and an entry to `search_journal.md`.
 7. When a candidate becomes the new confirmed best, copy its checkpoint into `best_model/`, refresh the model card, and render its video (see Preserving the Best Model).
 8. Present the current best model to the user and STOP (see below).
@@ -185,7 +200,7 @@ This project is not autonomous. Every iteration pauses for the user. The loop is
 
 At the end of every iteration, before doing anything else, post to the user:
 
-- **The current best model**: its `model.py` / `train.py` config (the changes relative to baseline) and its validation metrics: `reorient_score`, `orient_rmse`, `hold_err`, `drop_rate`, `success_rate`, `settle_time`, plus this iteration's result and whether it was kept or discarded.
+- **The current best model**: its `model.py` / `train.py` config (the changes relative to baseline) and its validation metrics: `reorient_score` (3-seed mean **+/- s.e.**, with the three per-seed values listed), `orient_rmse`, `hold_err`, `drop_rate`, `success_rate`, `settle_time`, plus this iteration's 3-seed mean and whether it was kept or discarded.
 - **A short behavior note**: a plain-language description of how the best policy behaves (e.g. "reorients quickly but chatters near the target", "holds the cube well but under-rotates on large targets", "drops on ~15% of episodes").
 - **A rendered video** of the current best policy, produced headless with
   `MUJOCO_GL=egl uv run python view_policy.py --render best_model/policy.mp4 --checkpoint best_model/model.pt`
@@ -204,14 +219,16 @@ Each non-baseline experiment is committed after the code change and before the r
 
 Checkpoints live under `logs/`/`checkpoints/`, which are git-ignored. To keep the final policy, mirror the best one into the tracked `best_model/` directory:
 
-- On each **new confirmed best**, copy that run's final `model_<n>.pt` (the checkpoint the scorer evaluated; path in `checkpoints/last_run.json`, default-`SEED` run) into `best_model/model.pt`, overwriting the old one, and commit it on the kept commit. Keep only the current best.
+- On each **new confirmed best**, copy the final `model_<n>.pt` of its seed-A run into `best_model/model.pt`, overwriting the old one, and commit it on the kept commit. Keep only the current best. Each run writes both `checkpoints/last_run.json` (most recent run) and `checkpoints/last_run_s<seed>.json` (per seed), so use `last_run_s<sA>.json` to find the right checkpoint regardless of which seed ran last. Record all three per-seed scores in the model card.
 - Refresh `best_model/MODEL_CARD.md` with the commit hash, config, and validation metrics.
 - Render `best_model/policy.mp4` for that checkpoint (the video shown to the user).
 - At convergence, ensure `best_model/` (checkpoint + card + video) is committed before halting.
 
 ## Search Journal Rules
 
-`search_journal.md` should be explanatory: after every completed run, write short but explicit sentences stating what was changed, why (the hypothesis), what happened (key metric and notable training behavior), whether it was kept or discarded, the user's feedback for that iteration, and what the next step should be. The journal should make the reasoning of the search loop clear without having to infer it from Git diffs.
+`search_journal.md` opens with the experiment's fixed setup: the run tag, and the concrete values of seeds A, B and C (`prepare.SEED` and `prepare.CONFIRM_SEEDS`).
+
+After that it should be explanatory: after every completed iteration, write short but explicit sentences stating what was changed, why (the hypothesis), what happened (the scores, their mean and s.e., and any notable training behavior), whether it was kept or discarded, the user's feedback for that iteration, and what the next step should be. Always report the three per-seed numbers next to the mean. The journal should make the reasoning of the search loop clear without having to infer it from Git diffs.
 
 ## AI Agent Rules
 
@@ -222,7 +239,7 @@ If an AI agent runs the loop, it should:
 - modify only `model.py` and `train.py`; keep `train.py` a single-run trainer and create no loop scripts;
 - do not add dependencies or change the metric, the compute budget, or the frozen task/hardware;
 - use `val_reorient_score` (not the test metric) to decide keep/discard;
-- confirm a candidate at `prepare.CONFIRM_SEEDS` before a final keep;
+- train every iteration at all three seeds in `{prepare.SEED} | prepare.CONFIRM_SEEDS`;
 - update `results.tsv` and `search_journal.md` after each completed run;
 - create Git commits for non-baseline experiments; ensure every kept run corresponds to a commit;
 - after a new confirmed best, copy its checkpoint into `best_model/`, refresh the card, and render the video;
