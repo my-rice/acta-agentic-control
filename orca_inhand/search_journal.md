@@ -48,3 +48,21 @@
 **Decision:** DISCARD — 3-seed mean worsened. Repository reset back to the best kept commit (baseline `f1eaf14`) before the next candidate. Best model unchanged (still baseline).
 
 **Next step:** Awaiting user feedback. The L1-at-−4 was too strong; if the reach idea is retried it should be much weaker (e.g. −0.5) or paired with a narrower reorient kernel and/or stronger `keep_held`/smoothness to hold drops and chatter down.
+
+### Iteration 2 — Retry `reorient_reach` L1 at −0.5 (commit `d56da0d`) — **DISCARD**
+
+**User feedback (iter 1):** "retry L1 much weaker (e.g. ~0.5)".
+
+**Change:** `model.py` — set `reorient_reach` weight to **−0.5** (vs −4.0 in iter 1, 0.0 in baseline). Everything else unchanged.
+
+**Hypothesis:** A gentle L1 pull should give the constant-gradient reach benefit at large errors without overpowering `keep_held` (0.5) the way −4 did, so rmse drops while drops/chatter stay near baseline.
+
+**Result (3-seed mean ± s.e.):**
+- `reorient_score` = **0.330442 ± 0.019541**  (seed A/3742 = 0.369520, seed B/101 = 0.310432, seed C/202 = 0.311373)
+- `orient_rmse` = 0.218247, `hold_err` = 0.190250, `drop_rate` = 0.079753, `success_rate` = 0.786865, `settle_time` = 0.112249, `action_slew` = 0.108138 (≈2.70 rad/s)
+
+**Interpretation:** Milder than −4 but still worse than baseline (0.3304 vs 0.3101), worse at all three seeds. The L1 did not improve reorientation (rmse 0.218 vs 0.211, slightly worse) and still added chatter (slew 0.108 vs 0.096, +13%); drops (0.080 vs 0.070) roughly flat. Across weights −4 and −0.5 the L1 reach penalty only ever hurts here: it trades a little extra jitter for no accuracy gain. The reach-penalty direction is treated as exhausted.
+
+**Decision:** DISCARD — 3-seed mean worsened. Repository reset back to the best kept commit (baseline `f1eaf14`). Best model unchanged (still baseline).
+
+**Next step:** Abandon the additive L1 penalty. Next promising direction: sharpen the existing reorient *reward* — narrow the Gaussian kernel std (0.25 → ~0.15) so the reward gradient concentrates near the target and rewards precise alignment, which tends to cut rmse without the chatter an L1 penalty introduces.
