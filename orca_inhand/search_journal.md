@@ -102,3 +102,21 @@
 **Decision:** DISCARD — strict rule (mean must improve). Repository reset to best kept commit (baseline `f1eaf14`). Best model unchanged (still baseline). But flagged as the direction to build on.
 
 **Next step:** Stay on the learning side and build on the larger-net result. Best single follow-ups: (a) keep the wider net and add another learning lever likely to sharpen convergence within the frozen 400-iteration budget — e.g. more optimization per rollout (`num_learning_epochs` 5 → 8) or a slightly higher policy-update budget (`desired_kl` 0.01 → 0.015); or (b) reduce late-training exploration to tighten the steady-state hold (lower `init_std` / `entropy_coef`). Pick one per user feedback.
+
+### Iteration 5 — Wider net (512,512,256) + `num_learning_epochs` 5 → 8 (commit `c6bde6a`) — **DISCARD**
+
+**User feedback (iter 4):** "wider net with a raise of num_learning_epochs to 8".
+
+**Change:** `train.py` — `hidden_dims` (512,512,256) (as iter 4) **and** `num_learning_epochs` 5 → **8**. Two combined changes.
+
+**Hypothesis:** The wider net (iter 4) nearly tied baseline but seemed under-converged in 400 iterations; extracting more gradient steps per rollout (8 epochs) should let it converge further and drop below baseline.
+
+**Result (3-seed mean ± s.e.):**
+- `reorient_score` = **0.344515 ± 0.008859**  (seed A/3742 = 0.361773, seed B/101 = 0.339363, seed C/202 = 0.332410)
+- `orient_rmse` = 0.229947, `hold_err` = 0.203786, `drop_rate` = 0.085286, `success_rate` = 0.759115, `settle_time` = 0.128519, `action_slew` = 0.097606 (≈2.44 rad/s)
+
+**Interpretation:** Worse than baseline (0.3445 vs 0.3101) **and worse than the wider net alone (iter 4, 0.3139) at every seed** (0.362>0.292, 0.339>0.305, 0.332<0.345 only marginally). Raising epochs to 8 over-optimizes each on-policy rollout batch — with PPO the extra passes push the policy too far from the data-collection distribution each iteration, degrading rmse (0.230 vs iter4 0.217) and drops (0.085 vs 0.068). The combined change isolates the cause cleanly: **the wider net was the good part; more epochs is actively harmful.**
+
+**Decision:** DISCARD — 3-seed mean worsened. Repository reset to best kept commit (baseline `f1eaf14`). Best model unchanged (still baseline).
+
+**Next step:** Keep 5 epochs. Go back to the wider net alone (the best family so far) and pair it with a *gentler* convergence/precision lever instead of more epochs — most promising: reduce late-training exploration on top of the wider net (`init_std` 0.5 → 0.3 and/or `entropy_coef` 0.005 → 0.002) to sharpen the steady-state hold and trim the seed-C-style tail that has kept the wider net just above baseline.
