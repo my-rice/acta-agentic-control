@@ -192,3 +192,21 @@
 **Decision:** DISCARD — 3-seed mean slightly worse than best. Repository reset to best kept commit (`cd756b9`, iter7). Best model unchanged (iter7, std 0.35).
 
 **Next step:** Interpolate to the sweet spot: try `std` = **0.40** on the iter7 base — aiming to keep iter9's smoothness/drop gain (slew ≈0.08) while restoring the near-target gradient that keeps rmse low and seeds tight, as in iter7. If 0.40 doesn't clearly beat 0.35, the reorient-kernel lever is saturated and the search should pivot to a fresh lever (observations, or `entropy_coef` on the iter7 base).
+
+### Iteration 10 — Widen reorient kernel std 0.35 → 0.40 (on iter7 best) (commit `d1f5336`) — **KEEP ✅ (new best)**
+
+**User feedback (iter 9):** "try reorient kernel std to 0.40".
+
+**Change:** `model.py` — `reorient` kernel `std` 0.35 → **0.40** (iter7 best base: wider net, weight 1.0). One knob.
+
+**Hypothesis:** 0.40 sits between iter7's reliable 0.35 (low variance, low rmse) and iter9's smoother 0.45 (best slew/drops but seed-dependent rmse); it should capture the extra smoothness/drop gain while keeping enough near-target gradient for tight, accurate seeds.
+
+**Result (3-seed mean ± s.e.):**
+- `reorient_score` = **0.279362 ± 0.022809**  (seed A/3742 = 0.286502, seed B/101 = 0.236773, seed C/202 = 0.314811)
+- `orient_rmse` = 0.211654, `hold_err` = 0.177872, `drop_rate` = 0.043620, `success_rate` = 0.790120, `settle_time` = 0.144530, `action_slew` = 0.080293 (≈2.01 rad/s)
+
+**Interpretation:** New best — **0.2794 vs 0.2968** (Δ = −0.0174 vs iter7). The interpolation worked as hoped: it kept iter9's smoothness/drop gains (`action_slew` 0.080 ≈ iter9's best; `drop_rate` 0.044, the lowest of any iteration, down from iter7's 0.058) while holding rmse flat at 0.212 (= iter7) and hold_err at 0.178. Seed B was excellent (0.237, drop 0.017). Variance is higher than iter7 (s.e. 0.023 vs 0.006), carried by seed C (0.315) which stayed near its usual level while A and B improved — but the mean clearly improves, which is the decision criterion. Confirms std ≈0.40 is the kernel-width sweet spot: the width mechanism reduces drops/chatter and 0.40 keeps enough gradient near the target to hold accuracy.
+
+**Decision:** **KEEP** — new confirmed best. Checkpoint (seed A, `model_399.pt`) mirrored to `best_model/`; card refreshed and video re-rendered. Best commit is now `d1f5336`.
+
+**Next step:** Awaiting user feedback. The reorient-kernel lever now looks saturated (0.35→0.40 helped, 0.40→0.45 hurt), so refine elsewhere. The remaining weakness is seed C's variance and the still-dominant rmse (0.212). Candidates on the iter10 base: (a) sustain exploration with `entropy_coef` 0.005 → 0.01 to help the weaker seeds converge and cut variance; (b) add an informative observation (e.g. the cube's *linear* velocity, or the goal's remaining hold time) to sharpen control; (c) a mild `keep_held` tweak. Direction (a) targets the variance directly.
