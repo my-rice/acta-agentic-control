@@ -66,3 +66,21 @@
 **Decision:** DISCARD — 3-seed mean worsened. Repository reset back to the best kept commit (baseline `f1eaf14`). Best model unchanged (still baseline).
 
 **Next step:** Abandon the additive L1 penalty. Next promising direction: sharpen the existing reorient *reward* — narrow the Gaussian kernel std (0.25 → ~0.15) so the reward gradient concentrates near the target and rewards precise alignment, which tends to cut rmse without the chatter an L1 penalty introduces.
+
+### Iteration 3 — Narrow reorient Gaussian kernel std 0.25 → 0.15 (commit `c008b4a`) — **DISCARD**
+
+**User feedback (iter 2):** "drop the additive-penalty approach and instead sharpen the existing reorient reward (narrow the Gaussian kernel std from 0.25 to 0.15)".
+
+**Change:** `model.py` — `reorient` reward `std` param 0.25 → **0.15** (weight unchanged at 1.0). No other change.
+
+**Hypothesis:** A tighter kernel concentrates the reward gradient near the target, rewarding precise alignment and cutting rmse without the chatter an L1 penalty caused.
+
+**Result (3-seed mean ± s.e.):**
+- `reorient_score` = **0.348525 ± 0.009649**  (seed A/3742 = 0.335437, seed B/101 = 0.342787, seed C/202 = 0.367351)
+- `orient_rmse` = 0.229960, `hold_err` = 0.202562, `drop_rate` = 0.087240, `success_rate` = 0.783366, `settle_time` = 0.116164, `action_slew` = 0.104417 (≈2.61 rad/s)
+
+**Interpretation:** Worse than baseline (0.3485 vs 0.3101). The hypothesis was backwards: rmse rose (0.230 vs 0.211) and hold_err rose (0.203 vs 0.177). A narrower Gaussian saturates to ≈0 quickly, so beyond ~0.2 rad the policy gets almost no reorientation gradient — it loses the signal it needs to travel *to* the target, and only the near-target region is shaped. Seed B, which was unusually strong at baseline (0.234), fell the hardest (0.343). This is direct evidence the reward needs a *broader* gradient, not a sharper one.
+
+**Decision:** DISCARD — 3-seed mean worsened. Repository reset to best kept commit (baseline `f1eaf14`). Best model unchanged (still baseline).
+
+**Next step:** Reverse the direction — *widen* the reorient kernel (std 0.25 → ~0.35) so the reward gives a useful gradient across the whole travel range. Note: three reward-shaping tweaks in a row (L1 ±, narrow kernel) have all failed to beat a fairly strong baseline, so if widening also fails the search should pivot to the learning side (PPO hyperparameters / network / exploration) or the observation set.
