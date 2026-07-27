@@ -174,3 +174,21 @@
 **Decision:** DISCARD — 3-seed mean worse than best. Repository reset to best kept commit (`cd756b9`, iter7). Best model unchanged (iter7).
 
 **Next step:** Don't push reorient harder. Since iter8 showed slew is sensitive and drops are already low, the remaining upside is likely in either (a) widening the kernel further (std 0.35 → 0.45) to extend the smoothness/drop gain that worked in iter7 without touching weights, or (b) an observation/exploration change (e.g. `entropy_coef` 0.005 → 0.01) to sustain learning. Direction (a) is the most consistent with what has actually helped.
+
+### Iteration 9 — Widen reorient kernel std 0.35 → 0.45 (on iter7 best) (commit `7ad0470`) — **DISCARD (near-tie)**
+
+**User feedback (iter 8):** "push the kernel wider still: std 0.35 → 0.45".
+
+**Change:** `model.py` — `reorient` kernel `std` 0.35 → **0.45** (iter7 best base: wider net, weight 1.0). One knob.
+
+**Hypothesis:** The wider kernel drove iter7's win (smoother, non-saturating gradient → fewer drops, less chatter); widening further should extend that gain.
+
+**Result (3-seed mean ± s.e.):**
+- `reorient_score` = **0.300425 ± 0.023671**  (seed A/3742 = 0.253355, seed B/101 = 0.328344, seed C/202 = 0.319577)
+- `orient_rmse` = 0.217481, `hold_err` = 0.184126, `drop_rate` = 0.058919, `success_rate` = 0.785563, `settle_time` = 0.142170, `action_slew` = 0.080084 (≈2.00 rad/s)
+
+**Interpretation:** A near-tie, marginally worse than the iter7 best (0.3004 vs 0.2968, Δ = +0.0037, inside the ±0.024 s.e.). Two effects pull opposite ways: the smoothness/drop mechanism kept improving — `action_slew` fell to 0.080 (best of any iteration, vs iter7 0.089) and drops stayed low (0.059) — and seed A converged superbly (0.253, rmse 0.193, success 0.86). **But variance jumped back up 4× (s.e. 0.024 vs iter7 0.006):** at std 0.45 the kernel is so broad that its gradient is nearly flat near the target, so fine alignment becomes seed-dependent — seeds B and C under-sharpened (rmse 0.237 / 0.223, settle 0.172 / 0.136). So the kernel-width response is non-monotone: 0.35 gives the best *reliable* mean, 0.45 adds smoothness but trades away near-target accuracy and reproducibility. The sweet spot is between 0.35 and 0.45.
+
+**Decision:** DISCARD — 3-seed mean slightly worse than best. Repository reset to best kept commit (`cd756b9`, iter7). Best model unchanged (iter7, std 0.35).
+
+**Next step:** Interpolate to the sweet spot: try `std` = **0.40** on the iter7 base — aiming to keep iter9's smoothness/drop gain (slew ≈0.08) while restoring the near-target gradient that keeps rmse low and seeds tight, as in iter7. If 0.40 doesn't clearly beat 0.35, the reorient-kernel lever is saturated and the search should pivot to a fresh lever (observations, or `entropy_coef` on the iter7 base).
