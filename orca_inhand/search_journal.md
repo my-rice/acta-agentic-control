@@ -347,3 +347,51 @@ Training completed the full frozen budget (400 iterations, 2048 envs) with no in
 **User feedback:** "Last iteration (so we reach 15 iterations) let's decrease init_std 0.3" (given before this run).
 
 **Next step:** SEARCH CONCLUDED. Across 15 iterations, six independent axes were explored — reward shaping (L1 reach, kernel width, keep_held, smoothness), exploration (entropy_coef), network size, observations (cube lin_vel), learning rate (desired_kl bracketed at 0.01), and action-distribution init_std (bracketed at 0.5). Only iter 3 (action_rate_l2 −0.10) robustly beat the baseline (reorient_score 0.348 → 0.286 default / 0.260 seed101, confirmed across seeds 3742 & 101). Iter 3 is the final model, preserved in best_model/ (checkpoint + card + video). No further iterations planned.
+
+## Held-out test evaluation (final reporting only — not used for selection)
+
+Run after the loop halted, on the held-out batch (`TEST_SEED=24601`, `TEST_NUM_ENVS=2048` —
+2x the validation batch, disjoint goal/cube samples). Never used for any keep/discard
+decision. Both checkpoints were recovered from the archived `logs/` runs identified by
+commit timestamp: baseline = `2026-07-23_13-35-51`, best (iter 3) = `2026-07-23_14-28-55`.
+Both were scored under this branch's `model.py`/`train.py`; the only difference between the
+baseline and iter-3 controllers is a *reward weight*, which does not enter the metric or the
+observation/network shapes, so a single checkout scores both correctly.
+
+| metric | baseline val | **baseline test** | best val | **best test** | held-out delta |
+|---|---:|---:|---:|---:|---:|
+| **reorient_score** | 0.347636 | **0.343825** | 0.286267 | **0.298359** | **−0.0454 (−13.2%)** |
+| orient_rmse | 0.227570 | 0.231840 | 0.206737 | 0.211229 | −0.0206 (−8.9%) |
+| hold_err | 0.201666 | 0.205373 | 0.168674 | 0.171903 | −0.0335 (−16.3%) |
+| drop_rate | 0.087891 | 0.079590 | 0.057617 | 0.064941 | −0.0146 (−18.4%) |
+| success_rate | 0.759766 | 0.758057 | 0.838135 | 0.831177 | +0.0731 (+9.6%) |
+| settle_time | 0.118608 | 0.125811 | 0.110259 | 0.113401 | −0.0124 (−9.9%) |
+
+**The improvement survives the held-out batch, but it shrinks.** Validation said −17.7%;
+held-out says **−13.2%**. The direction is right on every single sub-metric (error, hold
+error, drops, success, settle time all improve), so the finding is real — but the effect size
+reported from validation was optimistic by about a quarter, which is the expected signature
+of having selected against that validation batch for 15 iterations.
+
+Note the asymmetry: the *baseline* got slightly better on held-out (0.3476 -> 0.3438) while
+the *best* got slightly worse (0.2863 -> 0.2984). That asymmetry is exactly the selection
+bias — only the best-of-15 was chosen using the validation number.
+
+**Cross-check against branch `test02`** (same task, same frozen baseline code, an independent
+search that converged elsewhere), scored on the same held-out batch:
+
+| controller | val reorient_score | **test reorient_score** |
+|---|---:|---:|
+| baseline (this branch's run) | 0.347636 | 0.343825 |
+| baseline (test02's run, identical code+seeds) | 0.352327 | 0.336933 |
+| **best, this branch** (`action_rate −0.10`) | 0.286267 | **0.298359** |
+| best, `test02` (kernel 0.15 + net (1024,512,256)) | 0.299657 | 0.310816 |
+
+Two independent training runs of the *identical* baseline configuration at *identical* seeds
+land at 0.3438 and 0.3369 on the held-out batch (and 0.3476 / 0.3523 on validation) — so
+**run-to-run nondeterminism alone is ≈0.005–0.007** on this metric, before any seed-to-seed
+variance (≈0.03) is counted.
+
+This branch's simpler one-line change (`action_rate −0.10`) also **wins on held-out**
+(0.2984 vs 0.3108) against test02's two-change controller, consistent with the validation
+ranking.
