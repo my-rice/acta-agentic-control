@@ -30,3 +30,21 @@
 **Decision:** KEEP — first entry, becomes the current best. Checkpoint (seed A) mirrored to `best_model/`.
 
 **Next step:** Awaiting user feedback. Candidate direction: the score is dominated by `orient_rmse` (transient reorientation error), so the first materially different change to try is pushing reorientation harder — e.g. widen/adjust the reorient Gaussian kernel or enable the `reorient_reach` L1 lever (constant-gradient pull toward the target) — while watching that `drop_rate` does not rise.
+
+### Iteration 1 — Enable `reorient_reach` L1 at −4 (commit `54b3da3`) — **DISCARD**
+
+**User feedback (iter 0):** "enable reorient_reach L1 lever".
+
+**Change:** `model.py` — set the `reorient_reach` reward (folded-yaw L1 penalty `err.abs()`) weight from 0.0 to **−4.0**. Everything else unchanged.
+
+**Hypothesis:** The Gaussian reorient kernel (std 0.25) saturates for large yaw errors, so its gradient vanishes beyond ~0.4 rad — exactly where the cube starts each goal. A constant-gradient L1 penalty should keep pulling the cube toward the target in that regime and cut `orient_rmse`, without touching the grasp.
+
+**Result (3-seed mean ± s.e.):**
+- `reorient_score` = **0.373809 ± 0.014113**  (seed A/3742 = 0.401299, seed B/101 = 0.365608, seed C/202 = 0.354520)
+- `orient_rmse` = 0.221062, `hold_err` = 0.197912, `drop_rate` = 0.112305, `success_rate` = 0.763753, `settle_time` = 0.106297, `action_slew` = 0.134810 (≈3.37 rad/s)
+
+**Interpretation:** Clearly worse than baseline (0.3738 vs 0.3101) at all three seeds. The L1 lever did **not** reduce reorientation error (rmse 0.221 vs 0.211, even slightly worse); instead it made the policy noticeably more aggressive — `action_slew` jumped +40% (0.135 vs 0.096) and `drop_rate` rose +60% (0.112 vs 0.070). At weight −4 the constant L1 pull overpowered `keep_held` (weight 0.5), so the hand chattered and squeezed the cube out more often. Interestingly the per-seed spread collapsed (s.e. 0.014 vs baseline 0.039), i.e. the L1 pushed all seeds into the same over-aggressive regime.
+
+**Decision:** DISCARD — 3-seed mean worsened. Repository reset back to the best kept commit (baseline `f1eaf14`) before the next candidate. Best model unchanged (still baseline).
+
+**Next step:** Awaiting user feedback. The L1-at-−4 was too strong; if the reach idea is retried it should be much weaker (e.g. −0.5) or paired with a narrower reorient kernel and/or stronger `keep_held`/smoothness to hold drops and chatter down.
