@@ -210,3 +210,21 @@
 **Decision:** **KEEP** — new confirmed best. Checkpoint (seed A, `model_399.pt`) mirrored to `best_model/`; card refreshed and video re-rendered. Best commit is now `d1f5336`.
 
 **Next step:** Awaiting user feedback. The reorient-kernel lever now looks saturated (0.35→0.40 helped, 0.40→0.45 hurt), so refine elsewhere. The remaining weakness is seed C's variance and the still-dominant rmse (0.212). Candidates on the iter10 base: (a) sustain exploration with `entropy_coef` 0.005 → 0.01 to help the weaker seeds converge and cut variance; (b) add an informative observation (e.g. the cube's *linear* velocity, or the goal's remaining hold time) to sharpen control; (c) a mild `keep_held` tweak. Direction (a) targets the variance directly.
+
+### Iteration 11 — Raise `entropy_coef` 0.005 → 0.01 (on iter10 best) (commit `aea0e5c`) — **KEEP ✅ (new best)**
+
+**User feedback (iter 10):** "raise entropy to 0.01".
+
+**Change:** `train.py` — `entropy_coef` 0.005 → **0.01** (iter10 best base: wider net, kernel std 0.40). One knob.
+
+**Hypothesis:** Sustaining exploration longer should help the weaker seeds converge and reduce the drop/variance seen in iter10 (mainly seed C).
+
+**Result (3-seed mean ± s.e.):**
+- `reorient_score` = **0.268352 ± 0.025330**  (seed A/3742 = 0.315987, seed B/101 = 0.229600, seed C/202 = 0.259470)
+- `orient_rmse` = 0.209639, `hold_err` = 0.178126, `drop_rate` = 0.035156, `success_rate` = 0.774984, `settle_time` = 0.156279, `action_slew` = 0.078523 (≈1.96 rad/s)
+
+**Interpretation:** New best — **0.2684 vs 0.2794** (Δ = −0.0110 vs iter10). More entropy paid off mainly through **drops** (0.035, another new low, down from 0.044) and **smoothness** (slew 0.079, best yet), with rmse essentially flat (0.210). Notably the seed identity flipped: seeds B and C both improved a lot (0.230, 0.259 — C's best ever) while seed A regressed (0.316, its rmse/settle rose). So the extra exploration helped the previously-weak seeds converge to gentler, lower-drop policies but cost some precision on seed A — net a clear mean improvement, though variance stayed moderate (s.e. 0.025) because A is now the outlier. Cumulative gain over baseline is now **0.310 → 0.268 (−14%)**, essentially all from fewer drops (0.070 → 0.035) and less chatter (0.096 → 0.079) at unchanged rmse.
+
+**Decision:** **KEEP** — new confirmed best. Checkpoint (seed A, `model_399.pt`) mirrored to `best_model/`; card refreshed and video re-rendered. Best commit is now `aea0e5c`.
+
+**Next step:** Awaiting user feedback. Drops and smoothness are now quite low; the dominant remaining term is **rmse (0.210)**, which has barely moved from baseline across the whole search — every win so far came from drops/chatter, not accuracy. To push rmse down, the most promising untried lever is the **observation set**: add an informative term (e.g. the cube's linear velocity, or an explicit goal/phase signal) so the policy has better state to reorient precisely. Alternatives: nudge entropy slightly further (0.01 → 0.015) to see if the drop/variance trend continues, or a mild `keep_held` adjustment.
