@@ -120,3 +120,21 @@
 **Decision:** DISCARD — 3-seed mean worsened. Repository reset to best kept commit (baseline `f1eaf14`). Best model unchanged (still baseline).
 
 **Next step:** Keep 5 epochs. Go back to the wider net alone (the best family so far) and pair it with a *gentler* convergence/precision lever instead of more epochs — most promising: reduce late-training exploration on top of the wider net (`init_std` 0.5 → 0.3 and/or `entropy_coef` 0.005 → 0.002) to sharpen the steady-state hold and trim the seed-C-style tail that has kept the wider net just above baseline.
+
+### Iteration 6 — Wider net (512,512,256) + `init_std` 0.5 → 0.3 (commit `fac6121`) — **DISCARD**
+
+**User feedback (iter 5):** "try to reduce late-training exploration by reducing init_std from 0.5 to 0.3". Interpreted (and flagged to user) as: keep the wider net front-runner base + this one exploration knob (5 epochs, entropy unchanged).
+
+**Change:** `train.py` — `hidden_dims` (512,512,256) + `init_std` 0.5 → **0.3**.
+
+**Hypothesis:** Less initial policy noise should sharpen the steady-state hold and trim the seed-C tail that kept the wider net (iter 4) just above baseline.
+
+**Result (3-seed mean ± s.e.):**
+- `reorient_score` = **0.442623 ± 0.035100**  (seed A/3742 = 0.504263, seed B/101 = 0.382709, seed C/202 = 0.440897)
+- `orient_rmse` = 0.269005, `hold_err` = 0.249802, `drop_rate` = 0.148438, `success_rate` = 0.636556, `settle_time` = 0.179627, `action_slew` = 0.083935 (≈2.10 rad/s)
+
+**Interpretation:** Much worse — the worst learning-side result so far and worse than baseline by a wide margin. The *only* metric that improved is `action_slew` (0.084 vs 0.096, less chatter, as expected from less noise), but rmse (0.269), hold_err (0.250), drop_rate (0.148) and success (0.64) all degraded badly. Lowering `init_std` starved exploration: the policy under-explores the contact dynamics early and converges to a poor, high-drop reorientation regime. Directly contradicts the hypothesis — on this contact-rich task exploration is critical, and **less of it is strongly harmful**. (Note: a spurious early "task completed" signal fired at ~iter 12 of seed A; verified via the raw task-output file / process check that training actually ran the full 400 iterations, and used an explicit until-loop watcher for the remaining seeds.)
+
+**Decision:** DISCARD — 3-seed mean worsened. Repository reset to best kept commit (baseline `f1eaf14`). Best model unchanged (still baseline).
+
+**Next step:** Stop cutting exploration. The wider net (iter 4, init_std 0.5) remains the front-runner (0.3139, nearly tied, low variance). Two well-motivated untried directions: (a) pair the wider net with a *wider* reorient kernel (std 0.25 → 0.35) — iter 3 proved a narrow kernel hurts, so a broader gradient should cut rmse and is the untried reward lever with the clearest mechanism; (b) keep exploration at least as high (init_std 0.5) but nudge `entropy_coef` up (0.005 → 0.01) on the wider net to sustain exploration longer. Direction (a) is the stronger bet.
