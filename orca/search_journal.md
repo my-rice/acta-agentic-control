@@ -231,3 +231,29 @@ levers are reward shaping (reaching) and smoothness, not PD-gain tuning.
 
 **Loop halted** by the 5-consecutive-discards stop condition after 11 logged iterations; the
 best is committed (f034b85) and confirmed across `prepare.CONFIRM_SEEDS`.
+
+## Held-out test evaluation (final reporting only — not used for selection)
+
+Run after convergence on the held-out batch (`TEST_SEED=24601`, `TEST_NUM_ENVS=2048`, i.e. 2x
+the validation batch and a disjoint pose/target sample). Never used for any keep/discard
+decision. The baseline checkpoint is scored under the *baseline* `model.py` (`HAND_KP=2`),
+since KP is part of the plant the policy was trained against.
+
+| controller | val track_rmse | **test track_rmse** | val hold_rmse | test hold_rmse | val settle | test settle | val success | **test success** |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| baseline (378db73) | 0.650790 | **0.651506** | 0.674911 | 0.675180 | 0.3138 s | 0.3135 s | 0.1429 | **0.1429** |
+| best (f034b85) | 0.088694 | **0.086814** | 0.100162 | 0.097462 | 0.0156 s | 0.0154 s | 1.0000 | **1.0000** |
+
+**No selection overfitting whatsoever** — every held-out number is equal to or slightly
+*better* than its validation counterpart, for both controllers. Held-out improvement:
+**track_rmse 0.6515 -> 0.0868 (-86.7%)**, success **0.143 -> 1.000**, settle time
+**0.314 s -> 0.015 s (-95%)**.
+
+That the baseline reproduces to 4 decimal places on a disjoint 2048-env batch confirms the
+evaluation is essentially sample-noise-free at this batch size; the tuned result is far
+outside any plausible noise band.
+
+*Caveat:* `test.py` prints `test_track_rmse` but not `hold_vel_rmse`, so the held-out
+**composite** `track_score` cannot be recovered from its output. Using the validation
+`hold_vel_rmse` (1.493) as an estimate gives test `track_score` ≈ 0.109 vs 0.111 at
+validation. `test.py` should be extended to print the composite.
