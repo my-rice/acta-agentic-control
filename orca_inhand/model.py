@@ -189,7 +189,7 @@ def build_controller() -> dict:
     # BASELINE reward: reach the target yaw, keep the cube held, stay smooth.
     rewards = {
         "reorient": RewardTermCfg(
-            func=reorient_reward, weight=1.0, params={"std": 0.35}
+            func=reorient_reward, weight=1.0, params={"std": 0.40}
         ),
         "keep_held": RewardTermCfg(
             func=keep_held_reward, weight=0.5, params={"std": 0.04}
