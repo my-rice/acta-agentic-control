@@ -156,3 +156,21 @@
 **Decision:** **KEEP** — new confirmed best. Checkpoint (seed A, `model_399.pt`) mirrored to `best_model/`; card refreshed and video re-rendered. Best commit is now `cd756b9`.
 
 **Next step:** Awaiting user feedback. Now that the wider-net + wider-kernel family is confirmed, refine within it. Candidates: (a) push the kernel a touch wider still (std 0.35 → 0.45) to test whether the drop/smoothness gain continues; (b) since drops are now low and rmse is the dominant remaining term (0.212), gently raise the `reorient` weight (1.0 → 1.5) to trade a little smoothness for lower rmse; (c) sustain exploration longer via `entropy_coef` 0.005 → 0.01 on this base.
+
+### Iteration 8 — Raise `reorient` weight 1.0 → 1.5 (on iter7 best) (commit `c9a6d06`) — **DISCARD**
+
+**User feedback (iter 7):** "higher reorient weight".
+
+**Change:** `model.py` — `reorient` reward weight 1.0 → **1.5** (kept iter7 best base: wider net + kernel std 0.35). One knob.
+
+**Hypothesis:** Drops are now low and rmse (0.212) dominates the score; a stronger reorient reward should trade a little of the new smoothness margin for lower rmse and a net improvement.
+
+**Result (3-seed mean ± s.e.):**
+- `reorient_score` = **0.315740 ± 0.012126**  (seed A/3742 = 0.293175, seed B/101 = 0.334717, seed C/202 = 0.319328)
+- `orient_rmse` = 0.216376, `hold_err` = 0.190099, `drop_rate` = 0.068685, `success_rate` = 0.777995, `settle_time` = 0.117039, `action_slew` = 0.102264 (≈2.56 rad/s)
+
+**Interpretation:** Worse than the iter7 best (0.3157 vs 0.2968). The hypothesis was half-right — settle_time improved (0.117 vs 0.131) and seed A actually got *better* (0.293 vs 0.310) — but the stronger reward made the policy push harder everywhere: `action_slew` rose uniformly to ≈0.102 across all three seeds (vs 0.089), and rmse (0.216 vs 0.212) and drop_rate (0.069 vs 0.058) both edged up. The extra reorientation reward bought a small accuracy/settle gain on one seed but cost the smoothness- and drop-margin that were the *source* of iter7's win. Net worse, and seed B regressed most (0.335). Confirms iter7 is near a sweet spot on the reorient-vs-smoothness trade-off; pushing reorientation harder from here is counterproductive.
+
+**Decision:** DISCARD — 3-seed mean worse than best. Repository reset to best kept commit (`cd756b9`, iter7). Best model unchanged (iter7).
+
+**Next step:** Don't push reorient harder. Since iter8 showed slew is sensitive and drops are already low, the remaining upside is likely in either (a) widening the kernel further (std 0.35 → 0.45) to extend the smoothness/drop gain that worked in iter7 without touching weights, or (b) an observation/exploration change (e.g. `entropy_coef` 0.005 → 0.01) to sustain learning. Direction (a) is the most consistent with what has actually helped.
