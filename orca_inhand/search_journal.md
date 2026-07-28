@@ -300,3 +300,21 @@
 **Decision:** **KEEP** — new confirmed best. Checkpoint (seed A, `model_399.pt`) mirrored to `best_model/`; card refreshed and video re-rendered. Best commit is now `f0d7141`.
 
 **Next step:** Awaiting user feedback. keep_held has improved monotonically 0.5→0.7→1.0; the natural probe is **one more step, `keep_held` 1.0 → 1.3**, to find where grip stability finally starts to trade against reorientation (the score should stop improving or the settle/rmse should rise). If that turns, we will have bracketed the optimum and iter15 (0.241, −22%, very low variance) is the deliverable.
+
+### Iteration 16 — Raise `keep_held` weight 1.0 → 1.3 (on iter15 best) (commit `1d42345`) — **KEEP ✅ (new best)**
+
+**User feedback (iter 15):** "push keep_held to 1.3".
+
+**Change:** `model.py` — `keep_held` reward weight 1.0 → **1.3** (iter15 best base: wider net, kernel 0.40, entropy 0.01). One knob.
+
+**Hypothesis:** keep_held has improved monotonically (0.5→0.7→1.0); one more step should either continue improving or turn (settle/rmse rising) and thereby bracket the optimum.
+
+**Result (3-seed mean ± s.e.):**
+- `reorient_score` = **0.227495 ± 0.009279**  (seed A/3742 = 0.241229, seed B/101 = 0.209819, seed C/202 = 0.231438)
+- `orient_rmse` = 0.198947, `hold_err` = 0.158942, `drop_rate` = 0.010417, `success_rate` = 0.806885, `settle_time` = 0.162837, `action_slew` = 0.060438 (≈1.51 rad/s)
+
+**Interpretation:** Still improving — new best **0.2275 vs 0.2407** (Δ = −0.0132), and the optimum is **not yet bracketed**. Every component moved the right way vs iter15: rmse dropped below 0.20 for the first time (0.199), hold_err to 0.159, drops to 1.0%, slew to a new low 0.060, and success climbed back to 0.807 (near baseline's 0.811) — all at tight variance (s.e. 0.009). The firmer grip is still net-positive: a more securely seated cube both avoids drops and gives a cleaner platform to rotate on, and the smoothness reward keeps motion gentle so there is no chatter penalty. Cumulative gain over baseline: **0.310 → 0.227 (−27%)**. The only metric still worse than baseline is settle_time (0.163 vs 0.115) — the gentle grip reorients less abruptly — but it is not in the selection metric and improved vs iter15 (0.172).
+
+**Decision:** **KEEP** — new confirmed best. Checkpoint (seed A, `model_399.pt`) mirrored to `best_model/`; card refreshed and video re-rendered. Best commit is now `1d42345`.
+
+**Next step:** Awaiting user feedback. keep_held is now 0.5→0.7→1.0→1.3, monotonically improving and not yet turned; the natural probe is **one more step, `keep_held` 1.0... → 1.6**, to finally find the turn. When the score stops improving (or settle/rmse rise materially), we will have bracketed the optimum and the last kept iteration is the deliverable.
