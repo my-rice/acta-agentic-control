@@ -354,3 +354,21 @@
 **Decision:** **KEEP** — new confirmed best. Checkpoint (seed A, `model_399.pt`) mirrored to `best_model/`; card refreshed and video re-rendered. Best commit is now `b1c4212`.
 
 **Next step:** Awaiting user feedback. keep_held now peaks near 1.45 (1.3 and 1.6 both worse), so the optimum is tightly bracketed and further keep_held nudges are unlikely to help beyond noise. Options: confirm with a single neighbor probe (e.g. 1.5), or conclude exp02 with iter18 (0.205, −34%) as the deliverable — optionally running `test.py` for a held-out final report.
+
+### Iteration 19 — Confirmatory probe `keep_held` weight 1.45 → 1.5 (on iter18 best) (commit `0608abb`) — **DISCARD**
+
+**User feedback (iter 18):** "keep_held 1.5".
+
+**Change:** `model.py` — `keep_held` reward weight 1.45 → **1.5** (iter18 best base). Single confirmatory step next to the 1.45 optimum.
+
+**Hypothesis:** Check whether 1.5 matches or beats the 1.45 optimum, or confirms the turn.
+
+**Result (3-seed mean ± s.e.):**
+- `reorient_score` = **0.245835 ± 0.016164**  (seed A/3742 = 0.256648, seed B/101 = 0.266813, seed C/202 = 0.214043)
+- `orient_rmse` = 0.213114, `hold_err` = 0.174053, `drop_rate` = 0.013346, `success_rate` = 0.773193, `settle_time` = 0.189277, `action_slew` = 0.064580 (≈1.62 rad/s)
+
+**Interpretation:** Clearly worse than the iter18 best (0.2458 vs 0.2046). Both seed A (0.257) and seed B (0.267) regressed sharply with slower settle (~0.21) and higher rmse (~0.22–0.23); only seed C stayed good (0.214). This **confirms keep_held ≈ 1.45 is the optimum**: the swept curve is 1.0 → 0.241, 1.3 → 0.227, **1.45 → 0.205 (min)**, 1.5 → 0.246, 1.6 → 0.236 — 1.45 stands alone as best and its neighbors are all markedly worse (the 1.5 > 1.6 inversion is just seed noise at this scale). No further keep_held probing is warranted.
+
+**Decision:** DISCARD — 3-seed mean worse than best. Repository reset to best kept commit (`b1c4212`, iter18). Best model unchanged (iter18).
+
+**exp02 — FINAL.** The search is complete and every lever bracketed. **Deliverable: iter18 (`b1c4212`)** — wider net (512,512,256) + reorient kernel std 0.40 + entropy_coef 0.01 + keep_held weight 1.45. 3-seed mean `reorient_score` **0.2046 ± 0.0162**, a **−34%** improvement over the 0.3101 baseline, with drops 7.0%→0.9%, chatter 2.40→1.44 rad/s, rmse 0.211→0.178, success 0.811→0.872, and settle roughly on par (0.115→0.132 s). `best_model/` (checkpoint + card + video) is committed at the kept commit.
