@@ -264,3 +264,21 @@
 **Decision:** DISCARD — 3-seed mean worse than best. Repository reset to best kept commit (`aea0e5c`, iter11). Best model unchanged (iter11).
 
 **Convergence assessment:** exp02 has effectively converged. Over 13 iterations every knob has now been bracketed: kernel width peaks at 0.40 (0.35 worse, 0.45 worse), entropy peaks at 0.01 (0.005 worse, 0.015 worse), net capacity helps at (512,512,256), and rmse is floored (~0.21) — unmoved by reward width/weight, net size, exploration, or added observations. The composite improved from **0.310 → 0.268 (−14%)**, essentially entirely by cutting drops (0.070 → 0.035) and chatter (0.096 → 0.079) at constant accuracy. **iter11 (`aea0e5c`) is the deliverable best.** One untried adjacent lever remains if the user wants to continue: a mild `keep_held` weight bump (0.5 → 0.7) to push drops lower without touching exploration.
+
+### Iteration 14 — Raise `keep_held` weight 0.5 → 0.7 (on iter11 best) (commit `fa02957`) — **KEEP ✅ (new best)**
+
+**User feedback (iter 13):** "try the keep_held bump from 0.5 to 0.7".
+
+**Change:** `model.py` — `keep_held` reward weight 0.5 → **0.7** (iter11 best base: wider net, kernel 0.40, entropy 0.01). One knob.
+
+**Hypothesis:** A stronger keep-held term should push drops lower still without touching exploration; expected mainly a drop-rate gain.
+
+**Result (3-seed mean ± s.e.):**
+- `reorient_score` = **0.250664 ± 0.027957**  (seed A/3742 = 0.258163, seed B/101 = 0.294899, seed C/202 = 0.198929)
+- `orient_rmse` = 0.204888, `hold_err` = 0.168323, `drop_rate` = 0.024089, `success_rate` = 0.793132, `settle_time` = 0.157065, `action_slew` = 0.072289 (≈1.81 rad/s)
+
+**Interpretation:** New best — **0.2507 vs 0.2684** (Δ = −0.0177). Better than expected: it cut drops further (0.024, new low) **and moved the long-stuck rmse** down to 0.205 (from ~0.210, below baseline for the first time meaningfully), with hold_err dropping to 0.168. Mechanism: a firmer keep-held reward keeps the cube more stably seated in the palm, which both prevents drops and gives a steadier base to reorient from — so accuracy improved too, overturning the earlier "rmse is floored" read. The effect is strongly seed-C-driven (0.199 — its best ever, rmse 0.169, drops 0.008, success 0.90) and helped the previously-hot seed A (0.258), while seed B regressed a little (0.295); variance stays moderate (s.e. 0.028). Cumulative gain over baseline is now **0.310 → 0.251 (−19%)**.
+
+**Decision:** **KEEP** — new confirmed best. Checkpoint (seed A, `model_399.pt`) mirrored to `best_model/`; card refreshed and video re-rendered. Best commit is now `fa02957`.
+
+**Next step:** Awaiting user feedback. The keep_held lever surprised us by helping rmse, so it is worth one more probe: **push `keep_held` weight 0.7 → 1.0** to see whether the grip-stability → accuracy gain continues, or whether it starts to over-constrain reorientation (as raising the reorient weight did in iter8). If that stalls, exp02 is converged with iter14 as the deliverable.
