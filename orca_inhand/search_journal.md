@@ -318,3 +318,21 @@
 **Decision:** **KEEP** — new confirmed best. Checkpoint (seed A, `model_399.pt`) mirrored to `best_model/`; card refreshed and video re-rendered. Best commit is now `1d42345`.
 
 **Next step:** Awaiting user feedback. keep_held is now 0.5→0.7→1.0→1.3, monotonically improving and not yet turned; the natural probe is **one more step, `keep_held` 1.0... → 1.6**, to finally find the turn. When the score stops improving (or settle/rmse rise materially), we will have bracketed the optimum and the last kept iteration is the deliverable.
+
+### Iteration 17 — Raise `keep_held` weight 1.3 → 1.6 (on iter16 best) (commit `faffeca`) — **DISCARD (optimum bracketed)**
+
+**User feedback (iter 16):** "push keep_held to 1.6".
+
+**Change:** `model.py` — `keep_held` reward weight 1.3 → **1.6** (iter16 best base: wider net, kernel 0.40, entropy 0.01). One knob.
+
+**Hypothesis:** keep_held had improved monotonically 0.5→1.3; one more step to find the turn.
+
+**Result (3-seed mean ± s.e.):**
+- `reorient_score` = **0.235635 ± 0.014863**  (seed A/3742 = 0.227717, seed B/101 = 0.264407, seed C/202 = 0.214781)
+- `orient_rmse` = 0.206616, `hold_err` = 0.169852, `drop_rate` = 0.010742, `success_rate` = 0.785482, `settle_time` = 0.178983, `action_slew` = 0.060923 (≈1.52 rad/s)
+
+**Interpretation:** The turn — worse than the iter16 best (0.2356 vs 0.2275). Drops stayed minimal (0.011) and slew stayed low (0.061), but accuracy and settle regressed: `orient_rmse` rose to 0.207 (from 0.199) and `settle_time` to 0.179 (from 0.163), driven by seed B collapsing (0.264, settle 0.222, success 0.70). At weight 1.6 the keep-held term finally over-constrains reorientation — the policy prioritizes holding the cube still over rotating it to target, so it under-rotates and settles slowly. This **brackets the keep_held optimum**: 1.0 → 0.2407, **1.3 → 0.2275 (min)**, 1.6 → 0.2356. A shallow minimum at 1.3.
+
+**Decision:** DISCARD — 3-seed mean worse than best. Repository reset to best kept commit (`1d42345`, iter16). Best model unchanged (iter16).
+
+**Convergence — exp02 complete.** Every tunable lever explored is now bracketed with an interior optimum or a clear monotone verdict: reorient kernel width peaks at 0.40 (0.35/0.45 worse), entropy at 0.01 (0.005/0.015 worse), keep_held at 1.3 (1.0/1.6 worse), the wider net (512,512,256) helps, and the additive L1 penalty, narrower kernel, more epochs, lower init_std, and extra observations all hurt. The best controller is **iter16 (`1d42345`)**: 3-seed mean `reorient_score` **0.2275 ± 0.0093**, a **−27%** improvement over the 0.3101 baseline, achieved by cutting drops (7.0%→1.0%) and chatter (2.40→1.51 rad/s) and improving accuracy (rmse 0.211→0.199), at the cost of slower settling (0.115→0.163 s, a reported-only metric). `best_model/` (checkpoint + card + video) is committed at the kept commit. Deliverable: iter16.
