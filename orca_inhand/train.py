@@ -18,7 +18,7 @@ config_pars = {
     "schedule": "adaptive",          # "adaptive" | "fixed"
     "gamma": 0.99,
     "lam": 0.95,
-    "entropy_coef": 0.01,
+    "entropy_coef": 0.015,
     "desired_kl": 0.01,
     "clip_param": 0.2,
     "num_learning_epochs": 5,
