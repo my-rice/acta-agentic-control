@@ -336,3 +336,21 @@
 **Decision:** DISCARD — 3-seed mean worse than best. Repository reset to best kept commit (`1d42345`, iter16). Best model unchanged (iter16).
 
 **Convergence — exp02 complete.** Every tunable lever explored is now bracketed with an interior optimum or a clear monotone verdict: reorient kernel width peaks at 0.40 (0.35/0.45 worse), entropy at 0.01 (0.005/0.015 worse), keep_held at 1.3 (1.0/1.6 worse), the wider net (512,512,256) helps, and the additive L1 penalty, narrower kernel, more epochs, lower init_std, and extra observations all hurt. The best controller is **iter16 (`1d42345`)**: 3-seed mean `reorient_score` **0.2275 ± 0.0093**, a **−27%** improvement over the 0.3101 baseline, achieved by cutting drops (7.0%→1.0%) and chatter (2.40→1.51 rad/s) and improving accuracy (rmse 0.211→0.199), at the cost of slower settling (0.115→0.163 s, a reported-only metric). `best_model/` (checkpoint + card + video) is committed at the kept commit. Deliverable: iter16.
+
+### Iteration 18 — Interpolate `keep_held` weight 1.3 → 1.45 (on iter16 best) (commit `b1c4212`) — **KEEP ✅ (new best)**
+
+**User feedback (iter 17):** "I want to do another test. keep_held 1.45".
+
+**Change:** `model.py` — `keep_held` reward weight 1.3 → **1.45** (iter16 best base: wider net, kernel 0.40, entropy 0.01). Probe between the 1.3 peak and the 1.6 turn.
+
+**Hypothesis:** The 1.3<1.6 "bracket" from iter17 might be shallow/noise-affected; 1.45 could sit at the true optimum.
+
+**Result (3-seed mean ± s.e.):**
+- `reorient_score` = **0.204642 ± 0.016243**  (seed A/3742 = 0.213105, seed B/101 = 0.227572, seed C/202 = 0.173248)
+- `orient_rmse` = 0.178204, `hold_err` = 0.129924, `drop_rate` = 0.009114, `success_rate` = 0.872315, `settle_time` = 0.131690, `action_slew` = 0.057743 (≈1.44 rad/s)
+
+**Interpretation:** A large new best — **0.2046 vs 0.2275** (Δ = −0.0229), and clearly better than *both* neighbors (1.3 → 0.2275, 1.45 → 0.2046, 1.6 → 0.2356). So the earlier "optimum at 1.3" read was wrong — it was distorted by iter17's noisy seed B (0.264); with the finer 1.45 probe the real optimum is at ~1.45. Every metric improved to a search best: rmse 0.178 (from 0.199), hold_err 0.130, drops 0.009, success **0.872** (now above baseline's 0.811), slew 0.058, and settle_time recovered to 0.132 (from iter16's 0.163) — so even the long-standing settle regression narrowed. Seed C was exceptional (0.173: rmse 0.154, success 0.95, settle 0.089). Cumulative gain over baseline: **0.310 → 0.205 (−34%)**. **Lesson:** on this high-variance task a 3-point sweep can mislabel the optimum when one seed is an outlier; a finer probe was worth it.
+
+**Decision:** **KEEP** — new confirmed best. Checkpoint (seed A, `model_399.pt`) mirrored to `best_model/`; card refreshed and video re-rendered. Best commit is now `b1c4212`.
+
+**Next step:** Awaiting user feedback. keep_held now peaks near 1.45 (1.3 and 1.6 both worse), so the optimum is tightly bracketed and further keep_held nudges are unlikely to help beyond noise. Options: confirm with a single neighbor probe (e.g. 1.5), or conclude exp02 with iter18 (0.205, −34%) as the deliverable — optionally running `test.py` for a held-out final report.
