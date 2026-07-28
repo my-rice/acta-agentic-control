@@ -282,3 +282,21 @@
 **Decision:** **KEEP** — new confirmed best. Checkpoint (seed A, `model_399.pt`) mirrored to `best_model/`; card refreshed and video re-rendered. Best commit is now `fa02957`.
 
 **Next step:** Awaiting user feedback. The keep_held lever surprised us by helping rmse, so it is worth one more probe: **push `keep_held` weight 0.7 → 1.0** to see whether the grip-stability → accuracy gain continues, or whether it starts to over-constrain reorientation (as raising the reorient weight did in iter8). If that stalls, exp02 is converged with iter14 as the deliverable.
+
+### Iteration 15 — Raise `keep_held` weight 0.7 → 1.0 (on iter14 best) (commit `f0d7141`) — **KEEP ✅ (new best)**
+
+**User feedback (iter 14):** "push keep_held from 0.7 to 1.0".
+
+**Change:** `model.py` — `keep_held` reward weight 0.7 → **1.0** (iter14 best base: wider net, kernel 0.40, entropy 0.01). One knob.
+
+**Hypothesis:** iter14 showed a firmer grip helps both drops and accuracy; push it once more to see if the trend continues or begins to over-constrain reorientation.
+
+**Result (3-seed mean ± s.e.):**
+- `reorient_score` = **0.240706 ± 0.006957**  (seed A/3742 = 0.229081, seed B/101 = 0.253139, seed C/202 = 0.239899)
+- `orient_rmse` = 0.208360, `hold_err` = 0.171595, `drop_rate` = 0.011719, `success_rate` = 0.786540, `settle_time` = 0.172227, `action_slew` = 0.068759 (≈1.72 rad/s)
+
+**Interpretation:** New best — **0.2407 vs 0.2507** (Δ = −0.0100). The trend continued and, importantly, **stabilized**: all three seeds improved into a tight cluster (0.229–0.253) so the s.e. collapsed to **0.007** (from iter14's 0.028) — the best reproducibility since iter7. Drops fell to **1.2%** (from 2.4%) and are now near-identical across seeds (0.011–0.013), slew hit 0.069 (new low), and rmse held at 0.208. No sign yet of over-constraining reorientation (unlike raising the *reorient* weight in iter8, which added chatter) — because keep_held stabilizes the base rather than forcing aggressive motion. Cumulative gain over baseline: **0.310 → 0.241 (−22%)**, now from drops (0.070→0.012), chatter (0.096→0.069), and accuracy (rmse 0.211→0.208, hold 0.177→0.172) together.
+
+**Decision:** **KEEP** — new confirmed best. Checkpoint (seed A, `model_399.pt`) mirrored to `best_model/`; card refreshed and video re-rendered. Best commit is now `f0d7141`.
+
+**Next step:** Awaiting user feedback. keep_held has improved monotonically 0.5→0.7→1.0; the natural probe is **one more step, `keep_held` 1.0 → 1.3**, to find where grip stability finally starts to trade against reorientation (the score should stop improving or the settle/rmse should rise). If that turns, we will have bracketed the optimum and iter15 (0.241, −22%, very low variance) is the deliverable.
