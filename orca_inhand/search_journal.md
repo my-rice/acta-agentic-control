@@ -246,3 +246,21 @@
 **Decision:** DISCARD — 3-seed mean worse than best. Repository reset to best kept commit (`aea0e5c`, iter11). Best model unchanged (iter11).
 
 **Next step:** Stop adding observations. rmse has resisted every lever (reward width, weight, net size, obs), so it is likely at/near a floor for this frozen task; the productive frontier remains drops/smoothness, where the search has all its wins. Best remaining probes on the iter11 base: (a) push `entropy_coef` 0.01 → 0.015 to continue the drop-reduction trend that has worked twice; (b) a mild `keep_held` weight bump (0.5 → 0.7) to squeeze drops lower still. If both stall, exp02 has converged and iter11 (0.268, −14% vs baseline) is the deliverable.
+
+### Iteration 13 — Raise `entropy_coef` 0.01 → 0.015 (on iter11 best) (commit `16dc88e`) — **DISCARD**
+
+**User feedback (iter 12):** "push entropy_coef from 0.01 to 0.015".
+
+**Change:** `train.py` — `entropy_coef` 0.01 → **0.015** (iter11 best base: wider net, kernel 0.40).
+
+**Hypothesis:** Even more exploration continues the drop/smoothness reduction that improved iters 10→11.
+
+**Result (3-seed mean ± s.e.):**
+- `reorient_score` = **0.276340 ± 0.010078**  (seed A/3742 = 0.270126, seed B/101 = 0.296053, seed C/202 = 0.262842)
+- `orient_rmse` = 0.227363, `hold_err` = 0.198390, `drop_rate` = 0.027344, `success_rate` = 0.723307, `settle_time` = 0.199482, `action_slew` = 0.072111 (≈1.81 rad/s)
+
+**Interpretation:** Marginally worse than the iter11 best (0.2763 vs 0.2684). The trade-off has now flipped: `drop_rate` (0.027) and `action_slew` (0.072) both hit new lows — the drop/smoothness mechanism kept working — but `orient_rmse` rose to 0.227 (from 0.210) and `settle_time` to 0.199 (from 0.156), because the extra exploration noise makes the deterministic policy less precise and slower to commit. The accuracy/settle cost now outweighs the drop/smoothness gain, so the net score worsens. `entropy_coef` = 0.01 (iter11) is the sweet spot; 0.015 overshoots.
+
+**Decision:** DISCARD — 3-seed mean worse than best. Repository reset to best kept commit (`aea0e5c`, iter11). Best model unchanged (iter11).
+
+**Convergence assessment:** exp02 has effectively converged. Over 13 iterations every knob has now been bracketed: kernel width peaks at 0.40 (0.35 worse, 0.45 worse), entropy peaks at 0.01 (0.005 worse, 0.015 worse), net capacity helps at (512,512,256), and rmse is floored (~0.21) — unmoved by reward width/weight, net size, exploration, or added observations. The composite improved from **0.310 → 0.268 (−14%)**, essentially entirely by cutting drops (0.070 → 0.035) and chatter (0.096 → 0.079) at constant accuracy. **iter11 (`aea0e5c`) is the deliverable best.** One untried adjacent lever remains if the user wants to continue: a mild `keep_held` weight bump (0.5 → 0.7) to push drops lower without touching exploration.
