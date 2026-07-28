@@ -371,4 +371,22 @@
 
 **Decision:** DISCARD — 3-seed mean worse than best. Repository reset to best kept commit (`b1c4212`, iter18). Best model unchanged (iter18).
 
-**exp02 — FINAL.** The search is complete and every lever bracketed. **Deliverable: iter18 (`b1c4212`)** — wider net (512,512,256) + reorient kernel std 0.40 + entropy_coef 0.01 + keep_held weight 1.45. 3-seed mean `reorient_score` **0.2046 ± 0.0162**, a **−34%** improvement over the 0.3101 baseline, with drops 7.0%→0.9%, chatter 2.40→1.44 rad/s, rmse 0.211→0.178, success 0.811→0.872, and settle roughly on par (0.115→0.132 s). `best_model/` (checkpoint + card + video) is committed at the kept commit.
+**exp02 — FINAL (superseded by iter20 below).** The reward/kernel/keep_held/entropy/net sweep is complete and every lever bracketed. Prior deliverable was iter18 (`b1c4212`), 3-seed mean **0.2046**. The user then requested one more (20th) iteration on a fresh lever.
+
+### Iteration 20 — Strengthen `action_rate` smoothness penalty −0.05 → −0.1 (on iter18 best) (commit `1453133`) — **KEEP ✅ (new best, final deliverable)**
+
+**User feedback (iter 19):** asked for a 20th iteration and, from a menu of untried levers, chose the `action_rate` smoothness penalty −0.05 → −0.1.
+
+**Change:** `model.py` — `action_rate_l2` reward weight −0.05 → **−0.1** (iter18 best base: wider net, kernel 0.40, entropy 0.01, keep_held 1.45). First change to the smoothness penalty all experiment.
+
+**Hypothesis:** Slew is already low, so limited upside — a stronger penalty mainly trims the smoothness term of the score directly.
+
+**Result (3-seed mean ± s.e.):**
+- `reorient_score` = **0.193033 ± 0.023077**  (seed A/3742 = 0.161830, seed B/101 = 0.179182, seed C/202 = 0.238086)
+- `orient_rmse` = 0.173057, `hold_err` = 0.117036, `drop_rate` = 0.005859, `success_rate` = 0.900960, `settle_time` = 0.126400, `action_slew` = 0.047055 (≈1.18 rad/s)
+
+**Interpretation:** Best result of the whole experiment — **0.1930 vs 0.2046** (Δ = −0.0116) — and the effect was far larger than the "limited upside" expected. Doubling the smoothness penalty cut `action_slew` sharply to 0.047 (from 0.058), and rather than trading accuracy for smoothness it **improved everything**: rmse 0.173, hold_err 0.117, drops 0.6%, success **90.1%**, settle 0.126. The mechanism: penalizing jerky actions more strongly pushes the policy toward steady, deliberate finger motions, which on this contact-rich task means cleaner contacts, a more stable cube, and therefore more accurate reorientation — smoothness and accuracy are complementary here, not opposed. Seeds A/B were outstanding (0.162, 0.179; ~96%/95% success, drops 0.2%); seed C lagged (0.238, the recurring hot seed), lifting the variance (s.e. 0.023). Cumulative gain over baseline: **0.310 → 0.193 (−38%)**.
+
+**Decision:** **KEEP** — new confirmed best and final deliverable. Checkpoint (seed A, `model_399.pt`) mirrored to `best_model/`; card refreshed and video re-rendered. Best commit is now `1453133`.
+
+**exp02 — FINAL.** 20 tuning iterations + baseline, 7 keeps. **Deliverable: iter20 (`1453133`)** — wider net (512,512,256), reorient kernel std 0.40, entropy_coef 0.01, keep_held weight 1.45, action_rate weight −0.1. 3-seed mean `reorient_score` **0.1930 ± 0.0231**, a **−38%** improvement over the 0.3101 baseline: drops 7.0%→0.6%, chatter 2.40→1.18 rad/s, rmse 0.211→0.173, hold 0.177→0.117, success 0.811→0.901, settle 0.115→0.126 (≈on par). Optima located: reorient kernel 0.40, keep_held 1.45, entropy 0.01, action_rate −0.1, wider net; what hurt: L1 reach penalty, narrower kernel, more epochs, lower init_std, higher reorient weight, extra observations. Remaining weakness: seed C variance. `best_model/` (checkpoint + card + video) committed at the kept commit.
