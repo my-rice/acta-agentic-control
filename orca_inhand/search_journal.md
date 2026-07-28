@@ -228,3 +228,21 @@
 **Decision:** **KEEP** — new confirmed best. Checkpoint (seed A, `model_399.pt`) mirrored to `best_model/`; card refreshed and video re-rendered. Best commit is now `aea0e5c`.
 
 **Next step:** Awaiting user feedback. Drops and smoothness are now quite low; the dominant remaining term is **rmse (0.210)**, which has barely moved from baseline across the whole search — every win so far came from drops/chatter, not accuracy. To push rmse down, the most promising untried lever is the **observation set**: add an informative term (e.g. the cube's linear velocity, or an explicit goal/phase signal) so the policy has better state to reorient precisely. Alternatives: nudge entropy slightly further (0.01 → 0.015) to see if the drop/variance trend continues, or a mild `keep_held` adjustment.
+
+### Iteration 12 — Add cube linear velocity to observations (on iter11 best) (commit `7061e06`) — **DISCARD**
+
+**User feedback (iter 11):** "add cube linear velocity to the observations".
+
+**Change:** `model.py` — new `cube_lin_vel` term (`root_link_lin_vel_w`, Unoise ±0.01) added to the actor+critic observation groups (obs dim 63 → 66). iter11 best base (wider net, kernel 0.40, entropy 0.01). Verified wiring with a `prepare.py` sanity check before training.
+
+**Hypothesis:** Direct feedback on how fast the cube is slipping/settling should let the policy reorient more precisely and cut the stubborn rmse.
+
+**Result (3-seed mean ± s.e.):**
+- `reorient_score` = **0.304769 ± 0.028300**  (seed A/3742 = 0.324617, seed B/101 = 0.340749, seed C/202 = 0.248941)
+- `orient_rmse` = 0.228118, `hold_err` = 0.201381, `drop_rate` = 0.051432, `success_rate` = 0.719564, `settle_time` = 0.174601, `action_slew` = 0.084064 (≈2.10 rad/s)
+
+**Interpretation:** Worse than the iter11 best (0.3048 vs 0.2684) and worse on the very metric it targeted — rmse *rose* to 0.228 (from 0.210) — plus drops (0.051 vs 0.035) and success (0.720 vs 0.775) both regressed. The extra three input dims (a noisy, fast-varying signal) made the policy harder to fit within the fixed 400-iteration budget rather than sharpening it; seed B collapsed worst (0.341). Adding observation capacity is net-negative here. Confirms rmse is not limited by missing state — the cube pose/vel already present is sufficient — so accuracy is likely near a floor for this task under the frozen budget/hardware.
+
+**Decision:** DISCARD — 3-seed mean worse than best. Repository reset to best kept commit (`aea0e5c`, iter11). Best model unchanged (iter11).
+
+**Next step:** Stop adding observations. rmse has resisted every lever (reward width, weight, net size, obs), so it is likely at/near a floor for this frozen task; the productive frontier remains drops/smoothness, where the search has all its wins. Best remaining probes on the iter11 base: (a) push `entropy_coef` 0.01 → 0.015 to continue the drop-reduction trend that has worked twice; (b) a mild `keep_held` weight bump (0.5 → 0.7) to squeeze drops lower still. If both stall, exp02 has converged and iter11 (0.268, −14% vs baseline) is the deliverable.
