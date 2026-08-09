@@ -1,28 +1,3 @@
-"""MODIFIABLE controller for the OrcaHand joint-tracking benchmark.
-
-This is the analogue of ASIA's `model.py`: the place to change the *controller*.
-`build_controller()` returns the tunable pieces that `prepare.build_env_cfg`
-splices onto the frozen contact-free tracking task:
-
-  * ``actuators``     - the low-level PD position servos. You tune the gains
-                        (HAND_KP / HAND_KD) and the action authority. The motor
-                        torque limit and armature are HARDWARE and live frozen
-                        in ``prepare.py`` (so you cannot tune the difficulty away).
-  * ``actions``       - joint-position action term + action scale.
-  * ``observations``  - what the policy sees: measured joints, the reference,
-                        the tracking error, and the last action.
-  * ``rewards``       - reward terms, weights and their forms (reshape freely).
-
-You may also change the network / PPO hyperparameters in ``train.py``. The
-selection metric (whole-trajectory joint tracking RMSE) lives in the frozen
-``prepare.py`` and is computed independently of these rewards, so shaping the
-reward differently is safe — it cannot inflate the metric.
-
-Everything in this file is fair game to edit EXCEPT keep the actuator
-``target_names_expr`` covering the 17 hand joints (that is the hardware, not a
-knob), and keep the frozen torque limit / armature imported from ``prepare``.
-"""
-
 from __future__ import annotations
 
 from typing import TYPE_CHECKING
@@ -52,8 +27,8 @@ if TYPE_CHECKING:
 # Tunable low-level controller (PD position servos).
 # ===========================================================================
 
-HAND_KP = 8.0   # PD proportional gain (stiffness).
-HAND_KD = 0.4   # PD derivative gain (damping).
+HAND_KP = 2.0   # PD proportional gain (stiffness).
+HAND_KD = 0.1   # PD derivative gain (damping).
 
 # The 17 actuated hand joints (hardware — keep this covering all of them).
 HAND_ACTUATOR_TARGETS = prepare.HAND_ACTUATOR_TARGETS
@@ -210,28 +185,22 @@ def build_controller() -> dict:
         "critic": ObservationGroupCfg({**actor_terms}, enable_corruption=False),
     }
 
+    # BASELINE reward.
     rewards = {
-        # Precision bonus: sharp Gaussian, high reward only when nearly on target.
         "track_pos": RewardTermCfg(
             func=joint_tracking_reward,
-            weight=6.0,
+            weight=1.0,
             params={"command_name": _COMMAND, "std": 0.15},
         ),
-        # Reaching drive: L1 penalty with a gradient that never vanishes, so the
-        # policy learns to reach the far poses (not just polish the easy joints).
+        "action_rate": RewardTermCfg(func=env_mdp.action_rate_l2, weight=-0.001),
+        # Optional reward terms: weights are currently set to 0.0
         "track_reach": RewardTermCfg(
-            func=joint_tracking_l1, weight=-3.0, params={"command_name": _COMMAND}
+            func=joint_tracking_l1, weight=0.0, params={"command_name": _COMMAND}
         ),
         "track_vel": RewardTermCfg(
             func=joint_vel_tracking_reward,
-            weight=0.5,
+            weight=0.0,
             params={"command_name": _COMMAND, "std": 1.0},
-        ),
-        "action_rate": RewardTermCfg(func=env_mdp.action_rate_l2, weight=-0.001),
-        "effort": RewardTermCfg(
-            func=env_mdp.joint_torques_l2,
-            weight=-1e-5,
-            params={"asset_cfg": SceneEntityCfg("robot", actuator_names=(".*",))},
         ),
     }
 

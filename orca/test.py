@@ -1,4 +1,4 @@
-"""FINAL-ONLY evaluation for the OrcaHand grasp-regulation benchmark.
+"""FINAL-ONLY evaluation for the Orcahand grasp-regulation benchmark.
 
 Scores the checkpoint produced by the most recent `train.py` run on a HELD-OUT
 seed (different object/target samples and a larger env batch than the
