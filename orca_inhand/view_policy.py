@@ -1,17 +1,3 @@
-"""Visualize a trained in-hand reorientation policy.
-
-Two modes:
-
-  * Interactive viewer (needs a display):
-        uv run python view_policy.py
-  * Headless offline video (works on a server; used by the HITL loop to show
-    the current best policy):
-        uv run python view_policy.py --render best_model/policy.mp4
-
-By default the checkpoint is the most recent run's (from checkpoints/last_run.json);
-pass --checkpoint to override (e.g. best_model/model.pt).
-"""
-
 from __future__ import annotations
 
 import argparse
@@ -37,13 +23,14 @@ def _resolve_checkpoint(checkpoint: str | None) -> str:
 def _frame_camera(env_cfg) -> None:
     """Frame the palm-up hand + cube for viewing / rendering."""
     vc = env_cfg.viewer
-    vc.origin_type = type(vc).OriginType.ASSET_ROOT
-    vc.entity_name = "robot"
+    vc.origin_type = type(vc).OriginType.WORLD
+    vc.entity_name = None
     vc.body_name = None
     vc.distance = 0.36
-    vc.lookat = (0.0, 0.16, 0.0)
+    vc.lookat = prepare.CUBE_REST_POS
     vc.elevation = -35.0   # 3/4 top view: the cube's top face (its yaw) is visible.
-    vc.azimuth = 90.0
+    vc.azimuth = 300.0     # front 3/4: fingers toward the camera, forearm behind.
+    vc.width, vc.height = 1280, 720
 
 
 def make_native_viewer(env, policy):
