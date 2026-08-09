@@ -8,7 +8,7 @@ stabilization task in the MuJoCo simulator:
 - **Plant**: a cart on a horizontal rail with a single un-actuated pole hinged on
   top with one actuator, a force motor on the cart. The pole is
   driven only indirectly, by moving the cart.
-- **State**: `[cart_position, pole_angle, cart_velocity, pole_angular_velocity]`. The cart position spans [-1.8, 1.8] m, the pole angle spans [-π, π] rad (0 = upright), and the velocities are unbounded.
+- **State**: `[cart_position, pole_angle, cart_velocity, pole_angular_velocity]`. The cart position spans [-1.8, 1.8] m, the pole angle spans (-π, π] rad (0 = upright), and the velocities are unbounded.
 - **Task**: each episode starts with the pole hanging down (`pole_angle = π + eps`, where `eps` is a small perturbation) and the cart near centre, at rest. The controller must swing the pole up and then stabilize it upright (`pole_angle = 0`), keeping the cart near centre (`cart_position = 0`).
 
 - **Inputs**: a single scalar cart force command in `[-1, 1]` (`ctrlrange = [-1, 1]`, `gear = 10`), applied
