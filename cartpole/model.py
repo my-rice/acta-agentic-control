@@ -37,9 +37,7 @@ def stage_cost(states: np.ndarray, controls: np.ndarray, idx: dict[str, int],
     Returns:
         (n_samples,) total cost per rollout (lower is better).
 
-    This is the controller's OWN cost — you may reshape its form freely. It is
-    distinct from the frozen evaluation cost (`prepare.EVAL_Q`) used to report
-    `mean_cost`, so changing it here cannot game the metric.
+    This is the controller's OWN cost.
     """
     angle = prepare.wrap_angle(states[:, :, idx["pole_angle"]])
     cart = states[:, :, idx["cart_pos"]]
