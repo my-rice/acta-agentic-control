@@ -4,4 +4,4 @@ __pycache__/
 logs/
 checkpoints/
 plots/
-run.log
+run*.log

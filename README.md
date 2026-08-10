@@ -18,13 +18,13 @@ control applications, such as robotic platforms.
 Each control problem lives in its own **self-contained benchmark folder** with
 its own robot model, controller definition, training loop, and agent protocol:
 
-- [`cartpole/`](./cartpole) — **Cartpole swing-up + stabilization**: tune a
+- [`cartpole/`](./cartpole): **Cartpole swing-up + stabilization**: tune a
   sampling-based MPC (MPPI) that must swing a cart-pole up and hold it upright, in MuJoCo.
-- [`orca/`](./orca) — **Orcahand grasp regulation**: tune a reinforcement-learning
+- [`orca/`](./orca): **Orcahand grasp regulation**: tune a reinforcement-learning
   controller (PPO) for a fixed-base Orcahand that must grasp a small object and
   bring it to a commanded target position, simulated in MuJoCo via
   [`mjlab`](https://github.com/mjlab).
-- [`orca_inhand/`](./orca_inhand) — **Orcahand in-hand reorientation**: tune a
+- [`orca_inhand/`](./orca_inhand): **Orcahand in-hand reorientation**: tune a
   reinforcement-learning controller (PPO) for a fixed, palm-up Orcahand that must rotate a
   held cube to target yaw angles without dropping it. This task has a human-in-the-loop.
 
@@ -38,9 +38,12 @@ Every benchmark folder follows the same structure and contains:
 | `model.py` | Defines the controller, e.g. reward shaping, observations, action config, and low-level gains. |
 | `train.py` | Runs one simulation experiment. |
 | `test.py` | Held-out final evaluation. |
-| `PROGRAM.md` | The protocol with the instructions for the autonomous experimentation loop. |
+| `PROGRAM.md` | The authoritative document: the task description, the metric, what is frozen vs. free, and the instructions for the experimentation loop. |
+| `view_policy.py` | Viewing utility: live viewer, or the headless mp4 rendered at every iteration. |
 
-Supporting files: a `<task>_description.md` (the problem statement), a folder `README.md`, `pyproject.toml` + `uv.lock` (dependencies), and the git-untracked runtime logs `results.tsv` and `search_journal.md`.
+Supporting files: a folder `README.md`, `pyproject.toml` + `uv.lock`
+(dependencies), and the per-experiment records `results.tsv`,
+`search_journal.md` and `videos/`.
 
 ## Typical Workflow
 
@@ -81,12 +84,13 @@ When the loop is finished, evaluate on the held-out test set:
 uv run python test.py
 ```
 
-Review the two runtime outputs:
+Review the three experiment records:
 
-- `results.tsv` — the validation metric and the controller/modeling choices tried
+- `results.tsv`: the validation metric and the controller/modeling choices tried
   at each iteration;
-- `search_journal.md` — a plain-English explanation of what was done at each
-  iteration, why, and what to try next.
+- `search_journal.md`: a plain-English explanation of what was done at each iteration, why, and what to try next;
+- `videos/`: one mp4 per iteration, starting from `iter_00_baseline.mp4` (the default configuration). 
+All of them are rendered from the same evaluation seed and camera, so playing them in order shows qualitatively how the behavior improved over the search, which the metric alone cannot convey.
 
 ## How to Call the AI Agent
 
@@ -95,8 +99,9 @@ From inside the benchmark folder, give the agent a prompt such as:
 > Read `PROGRAM.md` and start a new experiment cycle, following its loop exactly.
 > Follow the instructions contained in `PROGRAM.md`. Do the setup first, then per run 
 > apply one experimental change to `model.py` / `train.py`, run training, read the metric
-> from `run.log`, commit the change, log the result to `results.tsv` and
-> `search_journal.md`, and keep or discard based on the validation metric.
+> from `run.log`, commit the change, record this iteration's video into `videos/`, log the
+> result to `results.tsv` and `search_journal.md`, and keep or discard based on the
+> validation metric.
 > Keep commentary minimal and do not create any loop script: `train.py` must remain a
 > single-run trainer.
 

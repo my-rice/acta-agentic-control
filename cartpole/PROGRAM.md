@@ -1,79 +1,63 @@
-# Cartpole Swing-Up Task
+# Cartpole Swing-Up Task Protocol
 
 This folder contains the material used to run automated controller tuning on the cartpole swing-up + stabilization task. The goal of the project is to tune a sampling-based model-predictive controller (MPPI) that swings a cart-pole up from hanging and holds it upright at the centre of the rail, maximizing the success rate while respecting a hard real-time planning budget.
 
-An accurate description is provided in [Cartpole_description.md](./Cartpole_description.md).
+---
 
-## Objective
+## 1. The Task
 
-The reference metric to optimize is the validation success rate `val_success_rate`, that is the fraction of validation episodes that bring the pole within [-0.05, 0.05] rad of upright **and** the cart within [-0.5, 0.5] m of centre for **every** step of the final 2 s.
+### Plant
 
-In addition, a run counts only if `val_feasible` is `True`, meaning the mean per-step planning time stays within the control period (`control_period_ms`). A config that plans too slowly (too many samples or too long a horizon) is not a valid real-time controller and must be discarded regardless of its success rate.
+- A cart on a horizontal rail with a single **un-actuated** pole hinged on top, simulated in MuJoCo. The only actuator is a force motor on the cart, so the pole is driven indirectly, by moving the cart.
+- **State**: `[cart_position, pole_angle, cart_velocity, pole_angular_velocity]`. The cart position spans `[-1.8, 1.8]` m, the pole angle spans `(-pi, pi]` rad (0 = upright), and the velocities are unbounded.
+- **Input**: one scalar cart force command in `[-1, 1]` (`ctrlrange = [-1, 1]`, `gear = 10`), applied at 50 Hz.
+- **Scored output**: the pole angle and the cart position over the final 2 s.
 
-Among feasible runs with equal `val_success_rate`, ties are broken by two secondary metrics, both minimized: first `val_mean_cost` (integrated quadratic cost), then `val_time_to_upright` (mean seconds until the pole settles upright for good).
+### Episode
 
-The metric is computed by `prepare.score_controller`, which reads the physical pole and cart state straight off the simulator and uses an evaluation cost (`prepare.EVAL_Q`) that is independent of the cost weights you edit in `model.PARAMS`.
+Each episode starts with the pole hanging down (`pole_angle = pi + eps`, with `eps` a small perturbation) and the cart near centre, at rest. The controller must swing the pole up and then stabilize it upright (`pole_angle = 0`) while keeping the cart near centre (`cart_position = 0`).
 
-## Folder Structure
+- Simulation timestep `0.01 s`, contacts disabled.
+- Control decimation `2`, i.e. **50 Hz** control, a **20 ms** real-time budget.
+- Episode length 10 s (500 control steps); the final 2 s is the settle window.
 
-The main files are:
+### Baseline controller
 
-- `prepare.py`
-- `assets/cartpole/cartpole.xml`
-- `model.py`
-- `train.py`
-- `test.py`
-- `Cartpole_description.md`
+The baseline in `model.py` is an MPPI (Model Predictive Path Integral) controller. 
+Each control step it samples many noisy control sequences over a finite horizon, rolls them out through the plant model with `mujoco.rollout`, scores each rollout with a quadratic cost, and combines them with a softmax weighting to update its nominal plan; it applies the first control and recedes the horizon.
 
-Below is the role of each file.
+### Metric
 
-## `prepare.py`
+The selection metric to maximize is **`val_success_rate`**, that is the fraction of validation initial conditions (ICs) for which the pole holds within `[-0.05, 0.05]` rad of upright **and** the cart within `[-0.5, 0.5]` m of centre at **every** step of the final 2 s.
 
-The file `prepare.py` is responsible for:
+A run counts only if **`val_feasible`** is `True`, meaning the mean per-step planning time stays within the control period (`control_period_ms` = 20 ms). 
+A config that plans too slowly is not a real-time controller and is discarded regardless of its success rate.
 
-- compiling the frozen standalone cart-pole MuJoCo model from
-  `assets/cartpole/cartpole.xml`
-- defining the fixed task settings constants: the simulation/control timing
-  (`SIM_TIMESTEP`, `DECIMATION`, `CONTROL_PERIOD_MS`), the success thresholds
-  (`ANGLE_SUCCESS`, `CART_SUCCESS_BOUND`), the episode and settle windows, the
-  seeds, and the initial-condition ranges
-- building the deterministic initial conditions with `build_ics`
-- holding the frozen evaluation cost weights `EVAL_Q` used to report `mean_cost`
-- providing the ground-truth scorer `score_controller`, which drives the
-  controller closed-loop over a batch of initial conditions and returns the
-  composite metric (`success_rate`, `feasible`, `mean_cost`,
-  `mean_time_to_upright`, `mean_plan_time_ms`)
+Among feasible runs with equal `val_success_rate`, ties break on two secondary metrics, both minimized: first `val_mean_cost` (integrated quadratic cost), then `val_time_to_upright` (mean seconds until the pole settles upright for good).
 
-This file also contains general configuration parameters that should not be changed. In particular, it defines the model, the initial conditions, the success definition, the seeds, the episode length, the control rate, the real-time budget, and the scorer.
+The metric is computed by `prepare.score_controller`, which reads the physical pole and cart state straight off the simulator and uses a frozen evaluation cost (`prepare.EVAL_Q`) independent of any cost weights you edit. 
+Reshaping the controller's own cost therefore cannot inflate the metric.
 
-`prepare.py` and everything under `assets/` are read-only. 
-In short, `prepare.py` defines the task and the ground-truth evaluation before any tuning takes place.
+Keep/discard decisions use the validation batch (`IC_SEED`, 20 ICs). A held-out
+batch (`TEST_IC_SEED`, 40 ICs) is reserved for final reporting only.
 
-## `model.py`
+---
 
-The file `model.py` contains the controller: the MPPI logic that swings up and stabilizes the cart-pole.
+## 2. Files
 
-At the top of the file there is a dictionary called `PARAMS`, which contains the tunable controller parameters, for example:
+| File | Role | Editable |
+|---|---|---|
+| `prepare.py` | The task: model compilation, fixed constants (timing, success thresholds, seeds, IC ranges), `build_ics`, the frozen evaluation cost `EVAL_Q`, and the ground-truth scorer `score_controller`. | **No** |
+| `assets/` | The vendored standalone cart-pole model. | **No** |
+| `model.py` | The controller: `PARAMS`, the `stage_cost` form, the `MPPIController` class, and the `build_controller` factory. | **Yes** |
+| `train.py` | Single-run driver: scores the current controller on the validation ICs and prints the composite metric to stdout. | **No** |
+| `test.py` | Held-out final evaluation, for reporting only. Never used to decide. | **No** |
+| `view_policy.py` | Viewing utility: live viewer, or headless mp4 of the controller. Used to record the per-iteration video. | **No** |
 
-- `horizon`: the planning horizon in control steps
-- `n_samples`: the number of MPPI rollouts sampled per control step
-- `temperature`: the softmax (path-integral) temperature
-- `noise_sigma`: the exploration std on the sampled controls
-- `w_angle`, `w_cart`, `w_velocity`, `w_control`: the controller cost weights
+Runtime outputs: `run.log` (git-ignored), and the tracked records `results.tsv`,
+`search_journal.md`, `videos/`.
 
-These parameters **can be modified** to improve the controller. 
-
-The file also defines the `stage_cost` form (the vectorized rollout cost used to
-weight the samples), the `MPPIController` class (sampling, rollout through the
-plant with `mujoco.rollout`, path-integral weighting, and the receding-horizon
-warm start), and the `build_controller` factory.
-
-## `train.py`
-
-The file `train.py` is the single-run driver.
-It does not perform any training or learning, but the name is kept for consistency with the other benchmarks or tasks. 
-
-It scores the current `model.PARAMS` on the validation initial conditions (`IC_SEED`, 20 ICs) via `prepare.score_controller` and prints the composite metric:
+`train.py` prints:
 
 - `val_success_rate` — the selection metric (maximize)
 - `val_feasible` — the real-time gate (keep only if `True`)
@@ -81,262 +65,161 @@ It scores the current `model.PARAMS` on the validation initial conditions (`IC_S
 - `val_time_to_upright` — tie-break 2 (minimize)
 - `val_plan_time_ms` — mean per-step planning time, with the budget alongside
 
-## `test.py`
+---
 
-The file `test.py` evaluates the current `model.PARAMS` on a **held-out** batch of
-initial conditions (`TEST_IC_SEED`, 40 ICs — a different seed and a larger set
-than validation) and prints the corresponding `test_*` metrics.
+## 3. What can and cannot be changed
 
-This file is for monitoring and final reporting **only**. It must **never** be used
-to decide which controller to keep — that decision always uses `val_success_rate`
-(subject to feasibility) from `train.py`. You may optionally run `test.py` between
-experiments to watch how `test_success_rate` tracks the validation metric, but the
-search must never select on it. Leave this file as-is.
+### Frozen — do not change
 
-## Running an Experiment
+- `prepare.py` and everything under `assets/`. They define the plant model, the initial conditions, the success definition, the seeds, the episode length, the control rate, and the real-time budget.
+- The evaluation protocol, the metric, and the frozen evaluation cost `EVAL_Q`.
+- The control period and the decimation. That is the real-time budget, not a tuning knob, and `prepare.py` enforces it regardless.
+- `train.py` and `test.py`.
+- No new packages or dependencies: use only what the project already provides.
+- No loop script anywhere in the repository: **you** are the loop.
 
-Launch a run and log the metric to `run.log` with:
+### Free — everything else
 
-```bash
-uv run python train.py > run.log 2>&1
-```
+Everything not listed above can be changed. 
+`model.py` contains the controller and you may change it as far as you think is useful.
 
-To visualize the controller in action run:
+The `PARAMS` entries below are a suggested starting point, not the boundary
+of the search:
 
-```bash
-uv run python prepare.py --viewer
-```
-on the validation initial conditions or
+- `horizon`: planning horizon in control steps
+- `n_samples`: MPPI rollouts per control step
+- `temperature`: the softmax temperature
+- `noise_sigma`: the exploration std on the sampled controls
+- `w_angle`, `w_cart`, `w_velocity`, `w_control`: the controller cost weights
 
-```bash
-uv run python test.py --viewer
-```
-on the held-out initial conditions.
+Larger, structural changes are explicitly in scope. For example, you may:
 
-## Typical Workflow
+- redesign `stage_cost` entirely: different error terms, non-quadratic shaping, an energy-based swing-up term, a terminal cost, time-varying weights;
+- change the MPPI update itself: covariance adaptation, CEM-style elite selection, control filtering, a different warm-start scheme;
+- replace the controller architecture: for instance an energy-shaping swing-up law that hands over to an LQR or PD stabilizer near upright, a hybrid that only invokes MPPI far from upright, or anything else you can justify;
+- trade compute for quality in any way that keeps the run feasible.
 
-To use this folder correctly, the recommended workflow is:
+The only hard interface constraint is that `build_controller()` must keep returning an object with `reset(seed)`, `plan(state) -> float` and `close()`, because `prepare.score_controller` drives it through exactly that interface, one `plan` call per control step, timed against the real-time budget.
 
-1. Read `Cartpole_description.md` to understand the task.
-2. Read `prepare.py` and `model.py` to understand the task and the controller implementation.
-3. Modify `model.py` with one experimental idea (hyperparameters, cost weights).
-4. Run `train.py` and read the composite metric out of `run.log`.
-5. Decide whether to keep or discard the candidate, subject to feasibility.
-6. Do not run test.py during the experiment loop. It is reserved for final evaluation by the user only.
-
-## Setting Up a New Experiment
-
-To set up a new experiment, work with the user through the following steps.
-
-### 1. Agree on a Run Tag
-
-Before starting a new run, agree a run tag with the user. A simple convention is a
-tag based on the current date or a short progressive label, for example `exp01`.
-
-The branch name should have the form:
-
-- `tuning/<tag>`
-
-This branch must not already exist. Each new experiment should start from a fresh branch created from the current main branch.
-
-### 2. Create the Branch
-
-Create the new branch from the current main branch:
-
-```bash
-git checkout -b tuning/<tag>
-```
-
-This ensures the experiment starts from a clean and well-defined base.
-
-### 3. Read the In-Scope Files
-
-Before starting, read the main files involved in the experiment. The repository is
-small, so the important files should be reviewed completely:
-
-- `Cartpole_description.md`
-- `prepare.py` (cannot be modified)
-- `model.py` (can be modified)
-
-### 4. Initialize `results.tsv`
-
-At the beginning, create a file called `results.tsv` containing only the header row.
-At the same time, `search_journal.md` must also be reset for the new experiment: it should either not exist yet or contain no iteration entries from previous experiments, and its iteration count must start again from `0` for the new branch, just like `results.tsv` starts fresh.
-
-The baseline result is recorded after the first run.
-
-### 5. Confirm the Setup
-
-Before launching the first run, confirm that:
-
-- the run tag has been agreed with the user
-- the branch `tuning/<tag>` has been created
-- the relevant files have been read
-- `results.tsv` has been initialized
-- `search_journal.md` has been reset for the new experiment and will start again from iteration `0`
-
-Once the setup is confirmed, experimentation can begin.
-
-## Experiment Rules
-
-The run is launched as:
-
-```bash
-uv run python train.py > run.log 2>&1
-```
-
-In this project, the main objective is to improve the **validation success rate**
-under the real-time feasibility gate. The reference metric to optimize is
-`val_success_rate`, with `val_mean_cost` then `val_time_to_upright` as
-tie-breakers.
-
-### What You Can Modify
-
-Only the following file should be edited during experiments:
-
-- `model.py`
-
-In it you are free to modify:
-
-- the MPPI hyperparameters in `PARAMS` (`horizon`, `n_samples`, `temperature`,
-  `noise_sigma`)
-- the controller cost weights in `PARAMS` (`w_angle`, `w_cart`, `w_velocity`,
-  `w_control`)
-- the functional form of `stage_cost`, the MPPI update, and the warm-start scheme
-
-### What You Cannot Modify
-
-The following constraints must be respected:
-
-- `prepare.py` and everything under `assets/` must not be modified. They are
-  read-only: the model, the initial conditions, the success definition, the seeds, the episode length, the control rate, and the real-time budget are all frozen
-  there.
-- the evaluation protocol, the metric, and the frozen evaluation cost `EVAL_Q` must not be changed.
-- the control period and decimation must not be changed — that is the real-time budget, not a tuning knob, and it is enforced by `prepare.py` regardless.
-- no new packages or dependencies may be added; only the packages already available in the project may be used.
-- no loop script may be created inside the repository. `train.py` must stay a single-run driver — *you* are the loop.
+Prefer changes with a realistic chance of a substantial improvement. 
+Avoid tiny parameter nudges until a promising controller family has been found.
 
 ### Determinism
 
-Everything is deterministic except for `mean_plan_time_ms` metric, which is wall-clock and carries mild machine noise.
+Everything is deterministic except `mean_plan_time_ms`, which is wall-clock and carries mild machine noise.
 
-### Target Metric
+---
 
-The goal is simple: obtain the highest possible `val_success_rate` among feasible runs, breaking ties by lower `val_mean_cost` and then lower `val_time_to_upright`.
+## 4. Setting Up a New Experiment
 
-The held-out test metric must not be used to decide which controller to keep.
+Work through these steps with the user.
 
-## Tuning Strategy
+1. **Agree a run tag** (e.g. `exp01`, or a date). The branch is `cartpole_tuning/<tag>` and must not already exist; create it from the current main branch with `git checkout -b cartpole_tuning/<tag>`.
+2. **Read the in-scope files** in full: this `PROGRAM.md`, `prepare.py`, and `model.py`.
+3. **Initialize the records**: create `results.tsv` containing only the header row; reset `search_journal.md` so it holds no entries from previous experiments and its iteration count starts again at `0`; clear any `videos/` directory carried over from a previous experiment.
+4. **Confirm** all of the above before the first run.
 
-The tuning strategy should prioritize changes that have a realistic chance of producing substantial improvements. 
-Avoid tiny parameter nudges until a promising controller family has already been found.
+---
 
-As a general strategy:
+## 5. The Experiment Loop
 
-1. First, find a `PARAMS` regime that swings up reliably while staying feasible, e.g. trade `horizon` and `n_samples` against planning time, and balance the swing-up (angle) weight against the stabilization (cart, velocity, effort) weights.
-2. Once the success rate is high, spend runs lowering `mean_cost` and `time_to_upright` without breaking feasibility.
-3. Repeat this tuning cycle: explore broad alternatives, then refine only the candidates that show clear promise.
+One iteration:
 
-### First Run
+1. Check the Git state (active branch, current commit).
+2. **Iteration 0 is always the baseline**: run `train.py` with `model.py` exactly as the branch starts, with no change, so later candidates have a clear reference. For every later iteration, make **one** experimental change to `model.py` and commit it before logging the result.
+3. Run it and read the metric out of the log:
 
-The first run of a new experiment should always be the baseline run. 
-This means `train.py` is executed with `model.py` in its current form, without any change, so that future candidates can be compared against a clear reference result. 
-The baseline must measure the branch starting point exactly as it is.
+   ```bash
+   uv run python train.py > run.log 2>&1
+   ```
 
-## Logging Results
+4. Decide `keep` or `discard`:
+   - if `val_feasible` is `False`, **discard** it because it is not a real-time controller;
+   - otherwise keep it only if `val_success_rate` improved on the current best, or tied and a tie-breaker (`val_mean_cost`, then `val_time_to_upright`) improved.
+5. Record the video for this iteration (Section 6).
+6. Append a row to `results.tsv` and an entry to `search_journal.md`.
+7. Optionally run `test.py` to monitor `test_success_rate` and record it. `test.py` cannot be run to decide keep/discard.
+8. If the iteration is a `discard`, reset the repository to the current best kept commit before starting the next candidate.
+9. Continue with the next iteration unless a real blocker requires a decision from the user.
 
-When an experiment is completed, record it in `results.tsv`. 
-This file should be separated by tabs, not comma-separated, and should remain untracked by Git. 
-It contains a header row and the following columns:
+---
 
-```text
-commit	success_rate	feasible	mean_cost	time_to_upright	plan_time_ms	test_success_rate	status	description
+## 6. Per-Iteration Video
+
+**Every** iteration, including the baseline, records a video of that iteration's controller. 
+The videos are the qualitative record of the search: played in order, they show how the behavior changed from the default configuration to the final one, which the metric alone cannot convey.
+
+Render it after the run, with the controller code that produced the result still in place:
+
+```bash
+MUJOCO_GL=egl uv run python view_policy.py --render videos/iter_<NN>_<status>.mp4
 ```
 
-The columns mean:
+- `<NN>` is the iteration number, matching the row in `results.tsv`;
+- `<status>` is `baseline` for iteration 0, otherwise `keep` or `discard`.
 
-1. `commit`: the short Git commit hash, typically 7 characters
-2. `success_rate`: the validation selection metric (fraction, maximize)
-3. `feasible`: `True` / `False`, the real-time gate; a `False` run is always a discard
-4. `mean_cost`: the integrated frozen quadratic cost (tie-break 1, minimize)
-5. `time_to_upright`: the mean seconds to settle upright (tie-break 2, minimize)
-6. `plan_time_ms`: the mean per-step planning time (report; drives `feasible`)
-7. `test_success_rate`: from `test.py` if run, otherwise `NA`
-8. `status`: typically `keep` or `discard`
-9. `description`: a short explanation of what the experiment changed
+So the sequence looks like `videos/iter_00_baseline.mp4`, `videos/iter_01_discard.mp4`, `videos/iter_02_keep.mp4`, and so on.
 
-If a run crashes and no valid result is produced, record `success_rate=0`, `feasible=NA`, `status=discard`, and a short crash description.
+The renderer replays the first 3 validation ICs with the same per-IC sampler seeds the scorer uses, so every video is directly comparable to every other one and to the scored run. 
+Do not change its framing, its IC selection, or its episode count between iterations, that comparability is the point.
 
-## Experiment Loop
+`videos/` is tracked by Git and committed with the iteration it belongs to.
 
-Experiments are expected to run on a dedicated branch, for example
-`tuning/exp01`. The typical experiment loop is:
+---
 
-1. Check the current Git state, including the active branch and current commit.
-2. If this is the first run of a brand-new experiment, run the baseline exactly as-is, without modifying `model.py`.
-3. For every later run, make **one** experimental change to `model.py`.
-4. Create a Git commit for that change (non-baseline runs must be committed before they are logged).
-5. Run the experiment with `uv run python train.py > run.log 2>&1` and read the metric out of `run.log`.
-6. Decide whether to mark the run `keep` or `discard`:
-   - if `val_feasible` is `False`, **discard** it (not a real-time controller), regardless of the success rate;
-   - otherwise keep it only if `val_success_rate` improved, or tied and a tie-breaker (`val_mean_cost`, then `val_time_to_upright`) improved, versus the current best.
-7. Optionally run `test.py` to monitor `test_success_rate` and record it — never to decide.
-8. Append a row to `results.tsv` and an entry to `search_journal.md`.
-9. If the run is marked `discard`, reset the repository to the current best kept commit before starting the next candidate.
-10. Continue with the next experiment unless a real blocker requires a decision from the user.
+## 7. Logging Results
 
-## Commit Rules
+### `results.tsv`
 
-Each non-baseline experiment should be committed after the code change has been
-made and before the run result is recorded. If a run is marked `keep`, the
-corresponding controller code must exist as a Git commit — in practice, every kept
-non-baseline run should already have its own commit before the run is logged.
+Tab-separated (not comma-separated), tracked by Git, one row per completed iteration, with a header row:
 
-If a run is marked `discard`, the search must not continue from that discarded code
-state. Before starting the next candidate, reset the repository to the best kept
-commit currently known for the branch.
+```text
+iter	commit	success_rate	feasible	mean_cost	time_to_upright	plan_time_ms	test_success_rate	status	video	description
+```
 
-The commit message should be short and descriptive, for example `raise horizon to
-60` or `add terminal angle cost`. The baseline run may remain uncommitted if it
-corresponds exactly to the starting state of the branch.
+1. `iter`: the iteration number, matching the video filename;
+2. `commit`: the short Git commit hash (~7 chars);
+3. `success_rate`: the validation selection metric (fraction, maximize);
+4. `feasible`: `True` / `False`, the real-time gate; `False` is always a discard;
+5. `mean_cost`: the integrated frozen quadratic cost (tie-break 1, minimize);
+6. `time_to_upright`: mean seconds to settle upright (tie-break 2, minimize);
+7. `plan_time_ms`: mean per-step planning time (report; drives `feasible`);
+8. `test_success_rate`: from `test.py` if run, otherwise `NA`;
+9. `status`: `keep` or `discard`;
+10. `video`: the path of this iteration's mp4;
+11. `description`: a short explanation of what the iteration changed.
 
-The search should always have a clear notion of the current best kept commit. New
-experiments should branch logically from that best kept point, not from the latest
-discarded attempt.
+If a run crashes with no valid result, record `success_rate=0`, `feasible=NA`,
+`status=discard`, and a short crash description.
 
-## Search Journal Rules
+### `search_journal.md`
 
-`search_journal.md` should be explanatory, not just a terse ledger. After every
-completed run, write short but explicit sentences that state:
+Explanatory, not a terse ledger. After every completed iteration write short but explicit sentences stating:
 
-- what was changed in `model.py`
-- why that change was chosen, meaning the hypothesis behind it
-- what happened in the run, including the key metric and the feasibility flag
-- whether the run was kept or discarded
-- what the next step should be
+- what was changed in `model.py`;
+- why, meaning the hypothesis behind the change;
+- what happened, including the key metric and the feasibility flag;
+- what the video shows qualitatively (e.g. "swings up in one pump but overshoots and drifts left before settling");
+- whether the iteration was kept or discarded, and what to try next.
 
-The journal should make it easy for a reader to understand the reasoning of the
-search loop without having to infer it from Git diffs alone.
+A reader should be able to follow the reasoning of the search without inferring it from Git diffs.
 
-## AI Agent Rules
+---
 
-If an AI agent is launched to run the experiment loop, it should follow these rules:
+## 8. Commit Rules
 
-- read `PROGRAM.md` before starting
-- treat `prepare.py` and everything under `assets/` as read-only
-- modify only `model.py`
-- keep `train.py` a single-run driver; do not create loop scripts inside the
-  repository
-- do not add dependencies or change the metric, the frozen evaluation cost, or the
-  real-time budget
-- treat any run with `val_feasible = False` as an automatic discard
-- use `val_success_rate` (then the tie-breakers), not the test metric, to decide
-  what to keep
-- never use `test.py` to decide keep/discard; it is for monitoring and final
-  reporting only
-- update `results.tsv` after each completed run
-- update `search_journal.md` after each completed run
-- create Git commits for non-baseline experiments
-- ensure every kept non-baseline run corresponds to a Git commit
-- after every discarded run, reset back to the best kept commit before continuing
-- continue autonomously unless a real blocker requires user input
+- Each non-baseline iteration is committed after the code change and before the result is recorded. Every kept non-baseline iteration must exist as a commit.
+- The iteration's `results.tsv` row, `search_journal.md` entry, and `videos/iter_<NN>_*.mp4` are committed together with it.
+- If an iteration is a `discard`, the search must not continue from that code state: reset to the best kept commit before starting the next candidate.
+- Commit messages are short and descriptive, e.g. `raise horizon to 60` or `add terminal angle cost`.
+- The baseline may remain uncommitted if it matches the branch's starting state, but its video and records are still committed.
+
+The search should always have a clear notion of the current best kept commit, and new candidates branch logically from it, not from the latest discarded attempt.
+
+---
+
+## 9. Suggested Search Strategy
+
+1. First find a regime that swings up reliably while staying feasible: trade `horizon` and `n_samples` against planning time, and balance the swing-up (angle) weight against the stabilization (cart, velocity, effort) weights.
+2. Once the success rate is high, spend iterations lowering `mean_cost` and `time_to_upright` without breaking feasibility.
+3. Repeat: explore materially different ideas — including structural changes to the cost, the optimizer, or the controller architecture — then refine only the candidates that show clear promise.

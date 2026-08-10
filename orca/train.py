@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import argparse
 import json
 
 import prepare
@@ -82,8 +83,16 @@ def build_agent_cfg() -> RslRlOnPolicyRunnerCfg:
     )
 
 
-def main() -> dict:
+def main(seed: int | None = None) -> dict:
     print("New Run started")
+
+    if seed is not None:
+        allowed = (prepare.SEED,) + tuple(prepare.CONFIRM_SEEDS)
+        if seed not in allowed:
+            raise ValueError(f"seed {seed} is not in the allowed set {allowed}")
+        prepare.SEED = seed
+    train_seed = prepare.SEED
+    print(f"train_seed      : {train_seed}")
 
     controller = build_controller()
     env_cfg = prepare.build_env_cfg(controller)
@@ -96,22 +105,26 @@ def main() -> dict:
         env_cfg, agent_cfg, checkpoint, prepare.EVAL_SEED, prepare.EVAL_NUM_ENVS
     )
 
-    # Persist a pointer so test.py can score the same checkpoint.
+    # Persist a pointer so test.py can score the same checkpoint. The per-seed
+    # copy lets the loop find a given seed's run regardless of which seed ran last.
     prepare.RUN_POINTER.parent.mkdir(parents=True, exist_ok=True)
-    prepare.RUN_POINTER.write_text(
-        json.dumps(
-            {
-                "checkpoint": str(checkpoint),
-                "log_dir": str(log_dir),
-                "val": result,
-            },
-            indent=2,
-        ),
-        encoding="utf-8",
+    pointer = json.dumps(
+        {
+            "checkpoint": str(checkpoint),
+            "log_dir": str(log_dir),
+            "train_seed": train_seed,
+            "val": result,
+        },
+        indent=2,
+    )
+    prepare.RUN_POINTER.write_text(pointer, encoding="utf-8")
+    (prepare.RUN_POINTER.parent / f"last_run_s{train_seed}.json").write_text(
+        pointer, encoding="utf-8"
     )
 
     print("")
     print("Cross-validation summary (frozen eval set)")
+    print(f"train_seed      : {train_seed}")
     print(f"val_track_score : {result['track_score']:.6f}")   # <- selection metric (minimize)
     print(f"val_track_rmse  : {result['track_rmse']:.6f}")
     print(f"val_hold_rmse   : {result['hold_rmse']:.6f}")
@@ -122,4 +135,16 @@ def main() -> dict:
 
 
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser(
+        description="One PPO training run at one training seed."
+    )
+    parser.add_argument(
+        "--seed",
+        type=int,
+        default=None,
+        help=(
+            "Training seed. Must be prepare.SEED or one of prepare.CONFIRM_SEEDS. "
+            "Defaults to prepare.SEED."
+        ),
+    )
+    main(seed=parser.parse_args().seed)
