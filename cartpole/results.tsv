@@ -4,3 +4,4 @@ iter	commit	success_rate	feasible	mean_cost	time_to_upright	plan_time_ms	test_su
 2	f30c70f	0.7000	True	12.7649	6.5140	10.321	NA	keep	videos/iter_02_keep.mp4	Redesign stage_cost: cart position and cart velocity penalties gated by a near-upright factor exp(-(angle/0.4)^2), w_cart_near=20, w_cart_vel_near=2.
 3	9a1ec54	0.0000	True	17.3837	9.8680	10.046	NA	discard	videos/iter_03_discard.mp4	Re-apply cost-spread-normalized temperature (0.5*costs.std()) on top of the iteration-2 gated cart cost.
 4	d16af4a	0.2000	True	15.5873	9.0640	9.970	NA	discard	videos/iter_04_discard.mp4	Replace the softmax path-integral weighting with scale-free CEM elite averaging (mean of the best 10 percent of samples).
+5	3ce9020	0.5500	True	13.2286	7.5690	10.630	NA	discard	videos/iter_05_discard.mp4	Sample AR(1) time-correlated exploration noise (noise_beta=0.7, unit-variance normalized) instead of white noise.

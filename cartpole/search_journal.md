@@ -192,3 +192,40 @@ update needs. So the chatter has to be removed from the *noise* rather than from
 *update*: next, sample time-correlated (smoothed) control noise instead of white
 noise, which keeps the greedy update's full step size while making the sequences it
 picks from smooth.
+
+---
+
+## Iteration 5 — time-correlated (AR(1)) exploration noise (discard)
+
+**Changed:** the exploration noise is drawn as an AR(1) sequence along the horizon,
+`e[t] = beta * e[t-1] + sqrt(1 - beta^2) * w[t]` with `noise_beta = 0.7`, in a new
+`MPPIController._correlated_noise` helper. The normalization keeps the marginal std
+at `noise_sigma`, so only the temporal smoothness of the samples changes, not their
+magnitude. The greedy softmax update from iteration 2 is untouched.
+
+**Why:** iterations 3 and 4 established that smoothing the *update* is fatal, because
+averaging zero-mean noise shrinks the plan step and the controller becomes too slow
+to catch the pole. This change instead removes the chatter from the *noise*: with
+white noise every sampled sequence jitters at 50 Hz, so the greedy pick applies a
+fresh Gaussian draw each step and shakes the pole. Correlated samples are sequences
+the plant can actually track, and the update keeps its full step size.
+
+**Result:** `val_success_rate = 0.5500` (best kept: 0.7000), `val_feasible = True`,
+`val_mean_cost = 13.2286`, `val_time_to_upright = 7.5690`,
+`val_plan_time_ms = 10.630`. Better than the baseline but below the best kept, so
+discarded.
+
+**What the video shows:** the smoothest motion of the search so far, and the final
+states are excellent on all three ICs — 0.017, 0.007 and 0.001 rad, cart within
+0.19 m. IC 2 nevertheless scores a failure, which means it left one of the bands
+earlier in the settle window and recovered: end-state quality is not the problem,
+transient excursions during the 2 s window are.
+
+**Discarded**, reset to iteration 2. Taken together, iterations 3–5 say something
+consistent: within this single-update-per-step MPPI, anything that makes the
+controller smoother costs it the aggressiveness it needs, and the sampling-based
+controller is simply not a precise regulator near upright. It is, however, a
+completely reliable swing-up: every IC in every configuration reaches upright inside
+2.4 s. That asymmetry argues for the structural change PROGRAM.md suggests —
+keep MPPI for the swing-up and hand over to a proper linear feedback stabilizer once
+the pole is caught, instead of continuing to reshape the sampler.
