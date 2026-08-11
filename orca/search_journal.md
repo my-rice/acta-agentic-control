@@ -449,3 +449,42 @@ and the Gaussian kernel is flat out at 0.7 rad, so nothing in the reward is espe
 exactly the large startup errors where 78% of the metric lives. Add a quadratic error term.
 
 ---
+
+## Iteration 11 — quadratic `track_sq` error term (commit `059d352`)
+
+**Changed**: in `model.py`, a new reward term `track_sq` (`joint_tracking_l2`, the mean squared
+joint error) at weight `-1.0`, alongside the existing L1 and Gaussian terms.
+
+**Hypothesis**: make the reward's emphasis match the metric's. `track_score` is an RMS error and so
+weights a 0.7 rad error 100× a 0.07 rad one; L1 weights them 10:1 and the Gaussian is saturated at
+0.7 rad. A squared term is the piece that was missing.
+
+**Result**: seed A `0.113679`, seed B `0.113167`, seed C `0.112741` → **mean `0.113196`, s.e. `0.000271`**.
+Against the incumbent mean `0.112927` with s.e. `0.000049`: `+0.00027`, which is larger than the
+incumbent's (now extremely small) noise, so formally a **discard** — but the honest reading is that
+the change did nothing at all, a 0.24% difference. `track_rmse` even improved a hair
+(`0.090587` against `0.090728`) and was cancelled by a slightly worse `hold_vel_rmse`
+(`1.507` against `1.480`). `success_rate` stays at `1.000`.
+
+**Video** (`videos/iter_11_discard.mp4`): indistinguishable from iteration 9.
+
+**Interpretation**: the reward was not what was holding the policy back. Combined with iteration 10,
+the picture is that the controller has reached the plateau set by the frozen hardware. A timing
+analysis supports it: model the startup approach as crossing the gap in time `T`, which makes the
+window's position RMSE grow like `sqrt(T)` and its velocity RMSE fall like `1/sqrt(T)`. Substituting
+into `track_rmse + 0.015 * hold_vel_rmse` and differentiating, the composite keeps improving as `T`
+shrinks all the way down to `T ≈ 0.04 s`, while a 1.4 rad bang-bang move under the frozen 2.5 N·m
+limit cannot be done in less than `≈ 0.12 s` — which is exactly the time the policy takes. **The
+episode-start approach is already at the hardware floor, and it is on the side of the trade where
+going faster would still help.** There is nothing left to win there.
+
+**Status**: `discard`. The incumbent (iteration 9, `e24f85d`, mean `0.112927`) stands. Two
+consecutive iterations with no new best.
+**Next**: that leaves the 0.24 s min-jerk transitions, whose `0.0719` RMSE is the only remaining
+term with real headroom. During one of those the reference reaches ~11 rad/s, and the servo's own
+damping term `KD * qdot = 0.1 * 11 ≈ 1.1 N.m` fights the motion — nearly half the 2.5 N·m budget
+spent resisting the very movement being commanded, on top of the ~0.9 N·m the acceleration needs.
+Cutting `HAND_KD` to `0.02` hands that torque back. The holds can afford it: they now sit at
+0.027 rad/s under active policy control, not because the servo is damping them.
+
+---
