@@ -18,9 +18,14 @@ PARAMS = {
     "temperature": 0.5,     # MPPI lambda (softmax temperature)
     "noise_sigma": 1.0,     # exploration std on the (clipped) controls
     "w_angle": 10.0,        # cost weight: pole angle error from upright
-    "w_cart": 1.0,          # cost weight: cart position from centre
+    "w_cart": 1.0,          # cost weight: cart position from centre (always on)
     "w_velocity": 0.1,      # cost weight: cart + pole velocities
     "w_control": 0.01,      # cost weight: control effort
+    # Near-upright ("catch made, now go home") regulation. These act only when
+    # the pole is close to upright, so swing-up pumping stays unpenalized.
+    "w_cart_near": 20.0,    # extra cart-position weight, gated on near-upright
+    "w_cart_vel_near": 2.0, # cart-velocity damping, gated on near-upright
+    "near_width": 0.4,      # rad: gate width, exp(-(angle/near_width)^2)
 }
 
 
@@ -44,10 +49,18 @@ def stage_cost(states: np.ndarray, controls: np.ndarray, idx: dict[str, int],
     cart_vel = states[:, :, idx["cart_vel"]]
     pole_vel = states[:, :, idx["pole_vel"]]
 
+    # Near-upright gate: ~1 when the pole is caught, ~0 while it is still
+    # swinging. Cart regulation rides on this gate so that the pumping phase can
+    # use the whole rail while the stabilization phase is pushed back to centre.
+    # Because the gate itself vanishes when the pole falls, the cart term can
+    # never bribe the controller into dropping the pole to race home.
+    near = np.exp(-(angle / params["near_width"]) ** 2)
+
     traj = (
         params["w_angle"] * angle**2
-        + params["w_cart"] * cart**2
+        + (params["w_cart"] + params["w_cart_near"] * near) * cart**2
         + params["w_velocity"] * (cart_vel**2 + pole_vel**2)
+        + params["w_cart_vel_near"] * near * cart_vel**2
     ).sum(axis=1)
     effort = params["w_control"] * (controls**2).sum(axis=1)
     return traj + effort
