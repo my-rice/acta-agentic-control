@@ -168,11 +168,12 @@ def build_controller() -> dict:
     }
 
     actor_terms = {
-        # No observation corruption: the hold error is now 0.002 rad, so a
-        # +-0.01 rad disturbance on joint_pos is five times the quantity being
-        # controlled, and evaluation is noiseless so nothing is bought for it.
-        "joint_pos": ObservationTermCfg(func=velocity_mdp.joint_pos_rel),
-        "joint_vel": ObservationTermCfg(func=velocity_mdp.joint_vel_rel),
+        "joint_pos": ObservationTermCfg(
+            func=velocity_mdp.joint_pos_rel, noise=Unoise(n_min=-0.01, n_max=0.01)
+        ),
+        "joint_vel": ObservationTermCfg(
+            func=velocity_mdp.joint_vel_rel, noise=Unoise(n_min=-0.05, n_max=0.05)
+        ),
         "ref_pos": ObservationTermCfg(
             func=joint_ref, params={"command_name": _COMMAND}
         ),
