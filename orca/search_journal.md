@@ -585,3 +585,42 @@ a large network output. Doubling the scale to `2.0` halves the output needed for
 — and it is the mirror image of iteration 8, whose halving clearly hurt.
 
 ---
+
+## Iteration 15 — `HAND_ACTION_SCALE` 1.0 → 2.0 (commit `5f38af8`)
+
+**Changed**: in `model.py`, `HAND_ACTION_SCALE` from `1.0` to `2.0`.
+
+**Hypothesis**: as above — make actuator overdrive cheaper to command, and widen joint-space
+exploration, which iteration 8 showed is the scarce resource.
+
+**Result**: seed A `0.113534`, seed B `0.113297`, seed C `0.120838` → **mean `0.115890`, s.e. `0.002475`**.
+Against the incumbent mean `0.112844`: `+0.003`, **discard**, with one straggler seed. `track_rmse`
+`0.0911` — unchanged yet again — and `hold_vel_rmse` up to `1.654`.
+
+**Correction to iteration 14's reasoning**: the "~37 rad/s²" acceleration figure that motivated this
+candidate was wrong, and this run is what prompted rechecking it. The reconstructed per-step
+sequence is an RMS over all 17 joints, most of which do not move at all; if roughly 8 joints are
+travelling, a drop of `0.113` in the aggregate RMS corresponds to about `0.164` rad of real motion
+per joint in one 0.02 s step, i.e. **8.2 rad/s reached within the first control step**, which is an
+acceleration of ~410 rad/s² and *is* the 2.5 N·m limit. The startup approach was torque-saturated
+all along, which is also why it takes ~6 steps ≈ 0.12 s, exactly the bang-bang time computed in
+iteration 11. Nothing about the action interface could have helped, and the result confirms it.
+
+**Video** (`videos/iter_15_discard.mp4`): the same gestures, with a slightly less settled hand.
+
+**Status**: `discard`. The incumbent (iteration 12, `0aa21d9`, mean `0.112844`) stands. Three
+consecutive iterations with no new best.
+
+**Where this leaves the search**: `track_rmse` has now measured `0.0906`–`0.0913` across nine
+configurations spanning both PD gains, the action scale, the kernel width, `desired_kl`, and an
+extra reward term. That is not a coincidence but a floor, and the error budget says what sets it:
+78% of it is an 18-step episode-start window crossing up to 1.5 rad under a frozen 2.5 N·m limit,
+and most of the rest is ~1/3 of a control step of lag at the frozen 50 Hz. Neither is reachable
+from `model.py` or `train.py`.
+**Next**: one idea remains that targets the lag term specifically and has not been tested in its
+cheap form — a *single-step* reference lookahead expressed as a delta (17 dimensions), rather than
+iteration 4's three absolute horizons (51 dimensions) which drowned a then-compute-limited run.
+The runs now converge well inside the budget, so the objection that sank iteration 4 no longer
+holds.
+
+---
