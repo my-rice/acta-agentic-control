@@ -82,3 +82,38 @@ cart to centre once the pole is caught. Next: strengthen cart regulation in
 `stage_cost`, gated on being near upright so the full-rail swing-up pumping is not
 penalized, starting from the iteration-0 baseline. If that recovers the runaway
 ICs, re-apply this temperature normalization on top of it.
+
+---
+
+## Iteration 2 — near-upright gated cart regulation (keep)
+
+**Changed:** `stage_cost` gained a state-dependent gate
+`near = exp(-(angle / near_width)^2)` with `near_width = 0.4` rad, and the cart
+terms now ride on it: the cart-position weight becomes
+`w_cart + w_cart_near * near` with `w_cart_near = 20`, and a new cart-velocity
+damping term `w_cart_vel_near * near * cart_vel^2` with `w_cart_vel_near = 2` was
+added. Starting point was the iteration-0 baseline (absolute temperature restored).
+
+**Why:** iteration 0 and iteration 1 together showed the failures are cart
+runaway, not swing-up. A flat increase in `w_cart` would fight the swing-up, which
+provably needs the full rail (`max|cart| ~ 1.84` m on every IC). Gating the cart
+cost on being near upright makes sitting off-centre expensive exactly in the phase
+where the metric cares about it, while pumping is left alone. The gate is also
+self-limiting: it vanishes as the pole falls, so the cart term can never bribe the
+controller into dropping the pole to race back to centre.
+
+**Result:** `val_success_rate = 0.7000` (up from 0.4500), `val_feasible = True`,
+`val_mean_cost = 12.7649` (down from 13.7759), `val_time_to_upright = 6.5140`
+(down from 8.1640), `val_plan_time_ms = 10.321`. An improvement on the headline
+metric and on both tie-breakers simultaneously.
+
+**What the video shows:** a clear behavioural change. All three recorded ICs now
+swing up and then actively drive the cart back to the middle of the rail, finishing
+at 0.014, 0.001 and 0.022 m from centre — including IC 2, which in the baseline
+parked against the rail limit at 1.61 m. The pole is caught and held while the
+cart slides home underneath it, which is exactly the intended maneuver.
+
+**Kept.** New best commit. The remaining 6 failures are most likely the jitter
+family that iteration 1 fixed so cleanly, so the obvious next step is to re-apply
+the cost-spread-normalized temperature on top of this cost, which iteration 1
+showed produces much tighter angle holding.
