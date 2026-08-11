@@ -26,6 +26,10 @@ PARAMS = {
     "w_cart_near": 20.0,    # extra cart-position weight, gated on near-upright
     "w_cart_vel_near": 2.0, # cart-velocity damping, gated on near-upright
     "near_width": 0.4,      # rad: gate width, exp(-(angle/near_width)^2)
+    # Energy shaping for the swing-up phase, applied only away from upright:
+    # penalize the gap between the pole's pendulum energy and the energy it needs
+    # to stand up at rest.
+    "w_energy": 50.0,
     # LQR stabilizer that takes over once the pole is caught. Its gains are
     # derived from the frozen plant model at construction time, not tuned by hand:
     # lqr_q / lqr_r are the Riccati weights on [cart, angle, cart_vel, pole_vel].
@@ -68,11 +72,22 @@ def stage_cost(states: np.ndarray, controls: np.ndarray, idx: dict[str, int],
     # never bribe the controller into dropping the pole to race home.
     near = np.exp(-(angle / params["near_width"]) ** 2)
 
+    # Energy shaping, active only away from upright (the `1 - near` gate). The
+    # quadratic angle error tells the planner to be closer to upright, which is a
+    # poor description of a swing-up: the pole cannot get there without first
+    # acquiring energy, and acquiring it means swinging away from the target.
+    # E = 0.5 * I_hinge * pole_vel^2 + m*g*d * cos(angle) is the pendulum energy
+    # about the hinge, and E_target = m*g*d is what standing up at rest costs, so
+    # this term asks directly for "pump until you have exactly enough".
+    i_hinge, mgd = params["_pole_inertia"], params["_pole_mgd"]
+    energy_gap = 0.5 * i_hinge * pole_vel**2 + mgd * np.cos(angle) - mgd
+
     traj = (
         params["w_angle"] * angle**2
         + (params["w_cart"] + params["w_cart_near"] * near) * cart**2
         + params["w_velocity"] * (cart_vel**2 + pole_vel**2)
         + params["w_cart_vel_near"] * near * cart_vel**2
+        + params["w_energy"] * (1.0 - near) * energy_gap**2
     ).sum(axis=1)
     effort = params["w_control"] * (controls**2).sum(axis=1)
     return traj + effort
@@ -110,6 +125,17 @@ class HybridController:
 
         self.rng: np.random.Generator | None = None
         self.U = np.zeros(int(self.params["horizon"]))
+
+        # Pole constants for the energy term, read off the compiled model rather
+        # than hardcoded: inertia about the hinge (parallel-axis from the COM
+        # inertia) and the m*g*d that sets the energy needed to stand up.
+        pole = self.model.body("pole_1").id
+        mass = float(self.model.body_mass[pole])
+        d = float(np.linalg.norm(self.model.body_ipos[pole]))
+        i_com = float(self.model.body_inertia[pole][1])       # about the hinge axis (y)
+        g = float(abs(self.model.opt.gravity[2]))
+        self.params["_pole_inertia"] = i_com + mass * d * d
+        self.params["_pole_mgd"] = mass * g * d
 
         # Stabilizer gains, derived once from the frozen plant (no runtime cost).
         self.K = self._build_lqr()
