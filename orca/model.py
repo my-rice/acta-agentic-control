@@ -33,13 +33,9 @@ HAND_KD = 0.1   # PD derivative gain (damping).
 # The 17 actuated hand joints (hardware — keep this covering all of them).
 HAND_ACTUATOR_TARGETS = prepare.HAND_ACTUATOR_TARGETS
 
-# Action = position-target offset from home, in radians.
-# The exploration std lives in ACTION units, so this scale sets how many radians
-# of joint target one unit of exploration noise is worth. At 1.0 the ~0.5 rad of
-# dither swamps the ~0.13 rad residual error the policy is trying to remove; at
-# 0.5 the same distribution explores half as far in joint space, and the policy
-# just outputs ~2.8 instead of ~1.4 for full flexion.
-HAND_ACTION_SCALE = 0.5
+# Action = position-target offset from home, in radians. Scale 1.0 lets the
+# policy command the full flexion range directly; lower it for finer authority.
+HAND_ACTION_SCALE = 1.0
 
 # FROZEN hardware (imported from prepare — do not shadow these with new values).
 HAND_EFFORT_LIMIT = prepare.HAND_EFFORT_LIMIT
