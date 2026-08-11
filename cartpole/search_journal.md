@@ -524,3 +524,31 @@ rule, not a noise artifact (everything except the wall-clock timing is determini
 but it is small enough to say the cart-travel term is not where the remaining cost is.
 Next, test the same axis with a much larger step to find out whether the trend
 continues or the optimum is essentially here.
+
+---
+
+## Iteration 14 — push the cart weight to 12.0 (discard)
+
+**Changed:** `w_cart` 4.0 -> 12.0, a deliberately large step along the axis that
+iteration 13 improved on, to locate the optimum rather than creep toward it.
+
+**Why:** iteration 13's gain was real but tiny. Either the trend continues and the
+weight was simply far from optimal, or the optimum is essentially where it already is.
+A big step answers that in one run.
+
+**Result:** `val_success_rate = 1.0000` (tie), `val_mean_cost = 8.0030` — worse than
+the 7.8766 best, so discarded — `val_time_to_upright = 2.0620`, which is the best
+time-to-upright of the entire search by a wide margin (previous best 2.4200),
+`val_plan_time_ms = 2.471`.
+
+**What the video shows:** a visibly tighter, more urgent swing-up that keeps the cart
+well clear of the rail ends and catches the pole conspicuously earlier, then the usual
+freeze at 0.000 rad and 0.000 m.
+
+**Discarded**, reset to iteration 13. This pins the picture down: the optimum for
+`mean_cost` lies between `w_cart = 4` and `12`, and pushing past it trades integrated
+cost for swing-up speed. Together with iteration 12 that is now two independent
+changes which clearly improve `time_to_upright` while slightly worsening `mean_cost`.
+Since `mean_cost` is the first tie-breaker, both are correctly rejected — but it means
+the search is no longer finding joint improvements, only movements along a trade-off
+front. That is a natural place to stop this cycle.
