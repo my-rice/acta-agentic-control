@@ -397,3 +397,36 @@ precisely why the timing measurement mattered.
 margin. The measurement scales roughly linearly in `n_samples`, so about 190 samples
 should land near 14 ms per step, keeping most of the benefit while staying honestly
 real-time.
+
+---
+
+## Iteration 10 — 192 samples, the densest honestly real-time search (keep)
+
+**Changed:** `n_samples` 128 -> 192 at horizon 80.
+
+**Why:** iteration 9 showed a denser search does improve the cost, but 320 samples
+broke the per-step deadline. The measurement there scales close to linearly, so 192
+was predicted to land near 14 ms per planning step and keep part of the gain while
+staying inside the control period on every step.
+
+**Result:** `val_success_rate = 1.0000` (tie), `val_mean_cost = 7.8832` (better than
+the 7.9577 best, so tie-break 1 decides in favour), `val_time_to_upright = 2.4810`
+(marginally worse than 2.4730, but tie-break 1 is decided first),
+`val_plan_time_ms = 2.767`, `val_feasible = True`. `test.py` for reporting:
+`test_success_rate = 1.0000`, `test_mean_cost = 7.8530`,
+`test_time_to_upright = 2.4595`.
+
+**Real-time verification:** the direct per-step measurement gives MPPI steps of
+13.56 ms mean, 14.70 ms p95 and 17.19 ms worst case, with LQR steps at 0.006 ms. Every
+planning step fits the 20 ms period, so this configuration is real-time in the strict
+sense, not just on the episode average. The same check on iteration 7 (128 samples)
+reads 9.37 ms mean and 12.11 ms worst, for reference.
+
+**What the video shows:** indistinguishable from iteration 7 to the eye — pump, catch,
+glide to centre, freeze, with all three ICs at 0.000 rad and 0.000 m. The gain is in
+the timing of the catch rather than in anything visible in the final state.
+
+**Kept.** New best commit. Remaining cost is almost entirely the swing-up transit, so
+the next idea is to stop the controller's own cost from fighting the pumping: the
+`w_velocity` term penalizes pole angular velocity everywhere, and angular velocity is
+exactly the quantity a swing-up has to build up.
