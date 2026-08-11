@@ -494,3 +494,33 @@ the first tie-breaker. Worth recording clearly: if the selection order were reve
 this iteration would win. It also suggests the search has reached the point where
 swing-up-time and integrated-cost trade against each other rather than improving
 together, which is the natural end of this line of attack.
+
+---
+
+## Iteration 13 — raise the always-on cart weight to 4.0 (keep)
+
+**Changed:** `w_cart` 1.0 -> 4.0. This is the ungated cart-position weight, so it acts
+during the swing-up as well, unlike the `w_cart_near` term added in iteration 2.
+
+**Why:** the frozen evaluation cost charges `0.1 * cart^2` at every step, and the
+swing-up runs the cart to the rail limit at about 1.84 m, so the pumping excursions
+alone contribute roughly 0.8 of the 7.88 total. There should be an optimum: too much
+cart penalty starves the pumping and costs more in angle error than it saves, too
+little leaves free travel on the table.
+
+**Result:** `val_success_rate = 1.0000` (tie), `val_mean_cost = 7.8766` (down from
+7.8832, so tie-break 1 improves), `val_time_to_upright = 2.4270` (down from 2.4810),
+`val_plan_time_ms = 2.682`, `val_feasible = True`. `test.py` for reporting:
+`test_success_rate = 1.0000`, `test_mean_cost = 7.8800`,
+`test_time_to_upright = 2.4080`.
+
+**What the video shows:** the swing-up is slightly more compact — the cart turns
+around a little before the rail end rather than running all the way into it — and the
+catch and centring are unchanged, 0.000 rad and 0.000 m on all three ICs.
+
+**Kept**, but honestly: the gain is 0.08 % on the cost, far smaller than the effect
+hoped for, while time-to-upright moved more. It is a real improvement under the stated
+rule, not a noise artifact (everything except the wall-clock timing is deterministic),
+but it is small enough to say the cart-travel term is not where the remaining cost is.
+Next, test the same axis with a much larger step to find out whether the trend
+continues or the optimum is essentially here.
