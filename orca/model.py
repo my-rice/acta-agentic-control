@@ -200,9 +200,13 @@ def build_controller() -> dict:
         "track_reach": RewardTermCfg(
             func=joint_tracking_l1, weight=-1.0, params={"command_name": _COMMAND}
         ),
+        # Velocity tracking. During a move the reference velocity reaches ~10 rad/s
+        # and this kernel is saturated flat, so it costs nothing there; at a hold
+        # the reference velocity is 0, so it becomes a direct penalty on the
+        # post-arrival rebound and on the steady-state buzz.
         "track_vel": RewardTermCfg(
             func=joint_vel_tracking_reward,
-            weight=0.0,
+            weight=0.5,
             params={"command_name": _COMMAND, "std": 1.0},
         ),
     }
