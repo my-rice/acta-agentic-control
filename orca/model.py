@@ -89,34 +89,6 @@ def joint_ref_vel(env: "ManagerBasedRlEnv", command_name: str = _COMMAND) -> tor
     return env.command_manager.get_term(command_name).joint_ref_vel
 
 
-#: Lookahead horizons (in control steps) exposed to the policy. A move lasts
-#: prepare.MOVE_STEPS = 12 steps, so these span from mid-move to just past its end.
-REF_LOOKAHEAD_STEPS = (3, 6, 12)
-
-
-def joint_ref_lookahead(
-    env: "ManagerBasedRlEnv", command_name: str = _COMMAND,
-    steps: tuple[int, ...] = REF_LOOKAHEAD_STEPS,
-) -> torch.Tensor:
-    """The joint reference a few control steps into the future, concatenated.
-
-    The reference for a whole episode is fixed at reset, so this is information a
-    tracking controller is normally given. Without it the policy sees only the
-    instantaneous reference and cannot tell a move that is about to stop from one
-    that continues — it can only discover the stop by overshooting it.
-    """
-    cmd = env.command_manager.get_term(command_name)
-    t_max = prepare.TRAJ_STEPS - 1
-    env_ids = torch.arange(cmd.num_envs, device=cmd.device)
-    out = []
-    for k in steps:
-        t = torch.clamp(cmd.time_steps + k, max=t_max)
-        w_from = cmd.waypoints[env_ids, cmd.sched_from[t]]
-        w_to = cmd.waypoints[env_ids, cmd.sched_to[t]]
-        out.append(w_from + (w_to - w_from) * cmd.sched_s[t].unsqueeze(-1))
-    return torch.cat(out, dim=-1)
-
-
 def tracking_error(
     env: "ManagerBasedRlEnv", command_name: str = _COMMAND, asset_cfg=SceneEntityCfg("robot")
 ) -> torch.Tensor:
@@ -202,10 +174,6 @@ def build_controller() -> dict:
         ),
         "ref_vel": ObservationTermCfg(
             func=joint_ref_vel, params={"command_name": _COMMAND}
-        ),
-        "ref_ahead": ObservationTermCfg(
-            func=joint_ref_lookahead,
-            params={"command_name": _COMMAND, "steps": REF_LOOKAHEAD_STEPS},
         ),
         "track_err": ObservationTermCfg(
             func=tracking_error, params={"command_name": _COMMAND}
