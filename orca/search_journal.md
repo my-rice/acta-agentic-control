@@ -176,3 +176,42 @@ cannot know a move is about to end and has no reason to start decelerating; it d
 only after overshooting. Give it a reference lookahead.
 
 ---
+
+## Iteration 4 — reference lookahead observation (commit `a2fce47`)
+
+**Changed**: in `model.py`, a new observation term `ref_ahead` (`joint_ref_lookahead`) that
+evaluates the reference schedule at `t + 3`, `t + 6` and `t + 12` control steps and concatenates
+the three 17-D vectors. A move lasts 12 steps, so the horizons span mid-move to just past its end.
+The actor observation grows from 102 to 153 dimensions.
+
+**Hypothesis**: the post-arrival rebound measured in iteration 3 exists because the policy cannot
+see a move ending. The whole reference is fixed at reset, so the future is legitimately available
+(PROGRAM.md §3 lists reference lookahead explicitly); with it the policy can start decelerating
+before the target instead of discovering the stop by flying past it.
+
+**Result**: seed A `0.265988`, seed B `0.325889`, seed C `0.361003` → **mean `0.317627`, s.e. `0.027738`**.
+Against the incumbent mean `0.201761` with s.e. `0.026412`, this is `+0.116`, ~4× the noise in the
+wrong direction: **discard**. Every sub-metric got worse in step (`track_rmse` `0.181 → 0.292`,
+`settle_time` `0.145 → 0.219 s`, `hold_vel_rmse` `1.393 → 1.705`, `success_rate` `0.619 → 0.516`).
+
+**Video** (`videos/iter_04_discard.mp4`): qualitatively a step backwards to something close to
+iteration 2 — the poses are recognizable, but the fingers do not close fully and `fist` is loose
+again. No sign of the smoother approach the change was meant to buy.
+
+**Why it failed**: `Episode_Reward/track_reach` at the end of the run is `-0.092`, against `-0.038`
+for the incumbent, and its curve is still steep — the run is *more* compute-limited than before,
+not less. Half again as many input dimensions, all of them slow-varying copies of information the
+policy already partly has, means more parameters to fit and a longer warm-up for the observation
+normalizer, and iteration 3 showed the budget was already the binding constraint. The idea may
+still be right, but it cannot pay for a 50% wider observation inside a frozen 400-iteration budget.
+If it is retried it should be one horizon, not three, and probably as a *delta* against the current
+reference rather than as an absolute copy of it.
+
+**Status**: `discard`. The incumbent (iteration 3, `f0b0d13`, mean `0.201761`) stands; `model.py`
+and `train.py` are reset to that state before the next candidate.
+**Next**: the rebound and the ~0.12 rad steady-state offset are still the two error sources, but
+they have to be attacked without paying for new observation dimensions. The reward is the cheaper
+instrument: enable the `track_vel` kernel, which rewards matching the reference velocity and is
+therefore a direct penalty on both the overshoot and the hold-window buzz.
+
+---
