@@ -415,3 +415,37 @@ large move. Stiffen the servo to `KP = 8.0` and raise `KD` to `0.2` with it, whi
 ratio where it is (`zeta ≈ 0.46`) instead of trading the excellent hold behaviour for overshoot.
 
 ---
+
+## Iteration 10 — stiffen the servo, `HAND_KP` 2 → 8 and `HAND_KD` 0.1 → 0.2 (commit `c06f63a`)
+
+**Changed**: in `model.py`, `HAND_KP` from `2.0` to `8.0` and `HAND_KD` from `0.1` to `0.2`, i.e.
+one change to the low-level servo with the damping ratio deliberately held constant.
+
+**Hypothesis**: iteration 9 localized the residual error in gap-crossing. A 4× stiffer servo keeps
+the actuator against its 2.5 N·m limit for far longer during a large move (at `KP = 2` the limit is
+only active while the error exceeds 1.25 rad), which should shorten every approach.
+
+**Result**: seed A `0.113347`, seed B `0.112559`, seed C `0.163738` → **mean `0.129881`, s.e. `0.016930`**.
+Against the incumbent mean `0.112927` with s.e. `0.000049`: `+0.017`, **discard**.
+
+**Why it failed**: `track_rmse` is unchanged to three decimals (`0.0913` against `0.0907`) — the
+extra stiffness bought *no* accuracy at all. The startup segment measures `0.2722` RMSE against the
+incumbent's `0.2726`. That is the informative part: the policy was already commanding targets well
+past the reference to hold the actuator in saturation, so the servo gain was never what limited the
+approach — the frozen 2.5 N·m effort limit is. What the stiffer servo did add is chatter,
+`hold_vel_rmse` `1.480 → 2.573` (`+0.016` on the composite, essentially the whole regression), plus
+one bad seed. Post-move holds stay excellent (`0.0025` rad), so the extra velocity is again the
+startup window, now approached more violently at `4.12` rad/s.
+
+**Video** (`videos/iter_10_discard.mp4`): very similar to iteration 9 to the eye, which matches the
+identical `track_rmse`; the difference is a faster, harder snap into the first pose of the episode.
+
+**Status**: `discard`. The incumbent (iteration 9, `e24f85d`, mean `0.112927`) stands. One
+consecutive iteration with no new best.
+**Next**: since gap-crossing speed is set by frozen hardware, stop trying to make the hand faster
+and align the *objective* with the metric instead. `track_score` is an RMS error, so it weights a
+0.7 rad error 100× more than a 0.07 rad one; the reward does the opposite — L1 weights them 10:1
+and the Gaussian kernel is flat out at 0.7 rad, so nothing in the reward is especially exercised by
+exactly the large startup errors where 78% of the metric lives. Add a quadratic error term.
+
+---

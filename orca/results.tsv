@@ -9,3 +9,4 @@ iter	commit	track_score	score_sem	score_seedA	score_seedB	score_seedC	track_rmse
 07	99495de	0.351395	0.037719	0.276175	0.384047	0.393963	0.329080	0.369756	1.487674	0.206426	0.529902	NA	discard	videos/iter_07_discard.mp4	entropy_coef 0.005 -> 0.0005 (anneal exploration for precision)
 08	a3a3c70	0.267077	0.050069	0.189623	0.360772	0.250837	0.248770	0.272671	1.220508	0.222402	0.564267	NA	discard	videos/iter_08_discard.mp4	HAND_ACTION_SCALE 1.0 -> 0.5 (finer joint-space exploration resolution)
 09	e24f85d	0.112927	0.000049	0.112975	0.112829	0.112976	0.090728	0.100161	1.479910	0.015885	1.000000	NA	keep	videos/iter_09_keep.mp4	track_pos Gaussian std 0.15 -> 0.35 (kernel width matched to the operating error)
+10	c06f63a	0.129881	0.016930	0.113347	0.112559	0.163738	0.091285	0.101420	2.573092	0.037250	0.958752	NA	discard	videos/iter_10_discard.mp4	stiffen PD servo: HAND_KP 2 -> 8, HAND_KD 0.1 -> 0.2 (same damping ratio)
