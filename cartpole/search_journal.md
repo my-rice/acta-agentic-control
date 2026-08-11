@@ -117,3 +117,35 @@ cart slides home underneath it, which is exactly the intended maneuver.
 family that iteration 1 fixed so cleanly, so the obvious next step is to re-apply
 the cost-spread-normalized temperature on top of this cost, which iteration 1
 showed produces much tighter angle holding.
+
+---
+
+## Iteration 3 — spread-normalized temperature on top of the gated cost (discard)
+
+**Changed:** re-applied iteration 1's weighting change, `exp(-(cost - min) /
+(0.5 * costs.std()))`, this time on top of the kept iteration-2 cost. Only that one
+line group differs from the best kept commit.
+
+**Why:** iteration 1 showed spread-normalized weighting holds the angle an order of
+magnitude tighter than the baseline, and iteration 2 supplied the cart-centring
+incentive that iteration 1 lacked. The hypothesis was that the two fixes are
+complementary and would together clear both failure families.
+
+**Result:** `val_success_rate = 0.0000`, `val_feasible = True`,
+`val_mean_cost = 17.3837` (worse than the 12.7649 best), `val_time_to_upright =
+9.8680`, `val_plan_time_ms = 10.046`. The worst result of the search so far.
+
+**What the video shows:** the controller is now visibly weak rather than smooth.
+The pole is never really held: the three recorded ICs end at 0.231, 0.518 and
+1.092 rad, with the cart wandering to 0.55, 1.24 and 0.83 m. The pole flops around
+near the top instead of being caught.
+
+**Discarded**, and `model.py` reset to the iteration-2 commit. The interpretation is
+that the two changes are not complementary but interacting through the cost scale:
+the gated cart cost widens the sample cost spread substantially, so `0.5 * std` is a
+much larger effective lambda than in iteration 1. The weights go nearly uniform, the
+update `sum(w * eps)` averages toward zero, and the nominal plan barely moves — an
+almost passive controller. That says the normalization idea is not wrong, but the
+`0.5` fraction is far too large once the cost includes the gate. Next: keep the
+normalization and cut the fraction by an order of magnitude, to `temperature = 0.05`,
+which should restore a selective-but-not-degenerate average.
