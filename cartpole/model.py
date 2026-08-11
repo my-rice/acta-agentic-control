@@ -17,7 +17,6 @@ PARAMS = {
     "n_samples": 256,       # MPPI rollouts per control step
     "temperature": 0.5,     # MPPI lambda (softmax temperature)
     "noise_sigma": 1.0,     # exploration std on the (clipped) controls
-    "noise_beta": 0.7,      # AR(1) time-correlation of the sampled noise (0 = white)
     "w_angle": 10.0,        # cost weight: pole angle error from upright
     "w_cart": 1.0,          # cost weight: cart position from centre (always on)
     "w_velocity": 0.1,      # cost weight: cart + pole velocities
@@ -94,24 +93,6 @@ class MPPIController:
         self.rng = np.random.default_rng(seed)
         self.U = np.zeros(int(self.params["horizon"]))
 
-    def _correlated_noise(self, K: int, H: int, sigma: float) -> np.ndarray:
-        """(K, H) AR(1)-smoothed exploration noise with per-step std `sigma`.
-
-        e[t] = beta * e[t-1] + sqrt(1 - beta^2) * w[t],  w ~ N(0, sigma^2),
-        so the marginal std stays `sigma` regardless of the correlation `beta`
-        and only the temporal smoothness changes.
-        """
-        beta = float(self.params["noise_beta"])
-        w = self.rng.normal(0.0, sigma, size=(K, H))
-        if beta <= 0.0:
-            return w
-        eps = np.empty_like(w)
-        eps[:, 0] = w[:, 0]
-        mix = np.sqrt(1.0 - beta * beta)
-        for t in range(1, H):
-            eps[:, t] = beta * eps[:, t - 1] + mix * w[:, t]
-        return eps
-
     def plan(self, state: np.ndarray) -> float:
         """Return the control to apply now, given the current full-physics state."""
         assert self.rng is not None, "call reset(seed) before plan()"
@@ -122,14 +103,7 @@ class MPPIController:
         temperature = float(self.params["temperature"])
 
         # Sample noisy control sequences around the nominal plan, clip to range.
-        # The noise is time-correlated (AR(1) along the horizon, unit-variance
-        # normalized) rather than white. White noise makes every sampled sequence
-        # jitter at the control rate, so the greedy pick applies a fresh Gaussian
-        # draw each step and the cart chatters, which is what shakes the pole out
-        # of the 0.05 rad band. Smoothing the samples keeps the update's full step
-        # size — the one property the averaging experiments destroyed — while the
-        # sequences on offer are ones the plant can actually track.
-        eps = self._correlated_noise(K, H, sigma)
+        eps = self.rng.normal(0.0, sigma, size=(K, H))
         V = np.clip(self.U[None, :] + eps, -1.0, 1.0)          # (K, H)
 
         # Expand each control over the decimation sub-steps for the rollout.
