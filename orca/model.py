@@ -193,9 +193,12 @@ def build_controller() -> dict:
             params={"command_name": _COMMAND, "std": 0.15},
         ),
         "action_rate": RewardTermCfg(func=env_mdp.action_rate_l2, weight=-0.001),
-        # Optional reward terms: weights are currently set to 0.0
+        # L1 far-field pull: the Gaussian above is flat beyond ~2*std, so it gives
+        # no direction to a joint that is far from its reference. L1 has a constant
+        # gradient at any distance and is what makes the high-amplitude poses
+        # reachable; the narrow Gaussian still supplies the fine near-zero shaping.
         "track_reach": RewardTermCfg(
-            func=joint_tracking_l1, weight=0.0, params={"command_name": _COMMAND}
+            func=joint_tracking_l1, weight=-1.0, params={"command_name": _COMMAND}
         ),
         "track_vel": RewardTermCfg(
             func=joint_vel_tracking_reward,
