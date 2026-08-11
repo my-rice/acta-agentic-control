@@ -552,3 +552,63 @@ changes which clearly improve `time_to_upright` while slightly worsening `mean_c
 Since `mean_cost` is the first tie-breaker, both are correctly rejected — but it means
 the search is no longer finding joint improvements, only movements along a trade-off
 front. That is a natural place to stop this cycle.
+
+---
+
+## Cycle summary
+
+15 iterations (0-14), 5 kept. `val_success_rate` went from **0.45 to 1.0000**, and with
+the metric saturated the tie-breakers followed: `val_mean_cost` **13.78 -> 7.88** and
+`val_time_to_upright` **8.16 s -> 2.43 s**, while mean planning time *fell* from 9.95 ms
+to 2.68 ms of the 20 ms budget. The held-out batch agrees at every kept iteration and
+reads `test_success_rate = 1.0000`, `test_mean_cost = 7.8800`,
+`test_time_to_upright = 2.4080` for the final controller.
+
+Final controller (iteration 13): MPPI over the frozen plant with `horizon = 80`
+(1.6 s) and `n_samples = 192`, a rollout cost with near-upright-gated cart position and
+cart-velocity regulation, handing over at `|angle| <= 0.25` rad and
+`|pole_vel| <= 1.0` rad/s to an LQR whose gains come from a finite-difference
+linearization of the control-period map plus an iterated discrete Riccati solve, with
+hysteretic release back to MPPI at `|angle| > 0.5` rad or `|pole_vel| > 2.5` rad/s.
+
+What the search actually learned, in order:
+
+1. The baseline never failed at swinging up — every IC in every configuration reached
+   upright within 2.4 s. All failures were stabilization, split between cart runaway
+   and residual angle jitter. Diagnosing that before touching anything set the whole
+   direction of the search.
+2. Cart runaway is fixed by making cart error expensive *only near upright*
+   (iteration 2, 0.45 -> 0.70). A flat cart weight cannot work because the swing-up
+   provably needs the full rail.
+3. The jitter is not fixable by reshaping the sampler. Three different smoothing
+   strategies — spread-normalized softmax, CEM elite averaging, AR(1) correlated noise
+   — all traded away the aggressiveness the swing-up needs (iterations 3, 4, 5). The
+   mechanism is that averaging zero-mean noise shrinks the plan update, and with one
+   update per control step the controller then cannot move its plan fast enough.
+4. The fix was architectural, not parametric: let each phase use the controller suited
+   to it (iteration 6, 0.70 -> 1.0000, with cost and time-to-upright improving
+   simultaneously and planning cost dropping by 4x).
+5. After saturation the gains came from spending the freed budget on the swing-up
+   planner: horizon first (iteration 7), then sample density up to the largest value
+   that keeps *every* planning step inside the control period (iteration 10).
+6. The search then hit a trade-off front rather than further joint improvements: the
+   energy-shaping term (iteration 12) and the larger cart weight (iteration 14) both
+   clearly improve `time_to_upright` — 2.42 s and 2.06 s, the two best of the search —
+   while slightly worsening `mean_cost`, which is the first tie-breaker. Both were
+   correctly discarded, and that is the natural end of the cycle.
+
+One methodological note worth carrying forward. Iteration 9 improved the metric and
+both tie-breakers and was reported `feasible = True`, yet was discarded: measuring the
+`plan()` calls individually showed the MPPI steps taking 23.3 ms mean and 25.1 ms p95
+against a 20 ms control period, passing the gate only because the near-free LQR steps
+dominate the average. The hybrid architecture makes `mean_plan_time_ms` a weak proxy
+for real-time behaviour, so from iteration 6 on every candidate was additionally
+checked for per-step timing, and the kept configuration measures 13.6 ms mean and
+17.2 ms worst case per MPPI step.
+
+Ideas for a next cycle: tune the LQR weights `lqr_q` / `lqr_r` (never touched after
+being set once, and they govern how fast the cart comes home); search `w_cart` between
+4 and 12, where the cost optimum lies; revisit the energy term at a smaller weight so
+it guides the pump without lengthening the trajectory; and consider raising the
+engage thresholds now that the LQR's capture region is characterized, since an earlier
+handover is the most direct route to a shorter `time_to_upright`.
