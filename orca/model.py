@@ -28,7 +28,12 @@ if TYPE_CHECKING:
 # ===========================================================================
 
 HAND_KP = 2.0   # PD proportional gain (stiffness).
-HAND_KD = 0.1   # PD derivative gain (damping).
+# A transition drives joints to ~11 rad/s, where KD = 0.1 costs 1.1 N.m of
+# torque opposing the commanded motion — nearly half the frozen 2.5 N.m budget,
+# on top of the ~0.9 N.m the acceleration itself needs. The holds do not rely on
+# this damping (they sit at 0.03 rad/s under active policy control), so hand the
+# torque back to tracking.
+HAND_KD = 0.02  # PD derivative gain (damping).
 
 # The 17 actuated hand joints (hardware — keep this covering all of them).
 HAND_ACTUATOR_TARGETS = prepare.HAND_ACTUATOR_TARGETS
