@@ -15,7 +15,7 @@ import prepare
 PARAMS = {
     "horizon": 40,          # planning horizon [control steps]
     "n_samples": 256,       # MPPI rollouts per control step
-    "temperature": 0.5,     # MPPI lambda (softmax temperature)
+    "temperature": 0.5,     # MPPI lambda, as a FRACTION of the sample cost spread
     "noise_sigma": 1.0,     # exploration std on the (clipped) controls
     "w_angle": 10.0,        # cost weight: pole angle error from upright
     "w_cart": 1.0,          # cost weight: cart position from centre (always on)
@@ -120,9 +120,15 @@ class MPPIController:
 
         costs = stage_cost(out_state, V, self.idx, self.params)
 
-        # Path-integral (softmax) weighting; shift by the min for stability.
+        # Path-integral (softmax) weighting; shift by the min for stability. The
+        # temperature is a fraction of the spread of the sample costs: costs summed
+        # over the horizon are orders of magnitude larger than any fixed lambda, so
+        # an absolute temperature collapses the softmax onto the single best sample
+        # (noisy greedy shooting, which jitters the pole). Normalizing keeps the
+        # weighting a genuine average over samples whatever the cost scale.
         beta = costs.min()
-        weights = np.exp(-(costs - beta) / max(temperature, 1e-6))
+        spread = float(costs.std())
+        weights = np.exp(-(costs - beta) / max(temperature * spread, 1e-9))
         weights /= weights.sum()
 
         self.U = self.U + (weights[:, None] * eps).sum(axis=0)  # (H,)
