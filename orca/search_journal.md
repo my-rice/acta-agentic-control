@@ -50,3 +50,48 @@ Gaussian kernel) so that reaching the poses at all becomes learnable; per PROGRA
 nothing else is worth tuning until the hand tracks.
 
 ---
+
+## Iteration 1 — enable the L1 `track_reach` term (commit `d1f3755`)
+
+**Changed**: in `model.py`, `track_reach` (the mean-absolute joint error, `joint_tracking_l1`)
+goes from weight `0.0` to `-1.0`. Nothing else. The narrow `track_pos` Gaussian is deliberately
+left at `std = 0.15` so it keeps supplying the fine near-zero shaping while L1 does the far field.
+
+**Hypothesis**: from iteration 0, the failure is the flat far field of the Gaussian kernel. L1 has
+a constant-magnitude gradient at any distance, so a joint sitting 1 rad from its reference finally
+gets told which way to move, and the centroid posture stops being a local optimum.
+
+**Result**: seed A `0.512716`, seed B `0.550523`, seed C `0.545346` → **mean `0.536195`, s.e. `0.011834`**.
+Against the baseline mean `0.668291` with s.e. `0.001440`, the improvement (`-0.132`) is roughly
+90× the incumbent's seed noise: **keep**. `track_rmse` falls `0.657 → 0.523`.
+Two sub-metrics moved the wrong way and are worth naming: `hold_vel_rmse` rose `0.739 → 0.869`
+(the hand now moves, so it also jitters more) and `success_rate` collapsed `0.190 → 0.012`. The
+success collapse is not a regression in substance — the baseline's single "success" was the trivial
+`open` pose it happened to be parked on, and the new policy no longer parks there.
+
+**Video** (`videos/iter_01_keep.mp4`): the hand is alive. The pinky curls fully and the thumb
+tucks and splays across the sweep. But the index, middle and ring fingers stay nearly straight the
+whole episode, so `fist` and the low counting poses still read wrong.
+
+**Per-joint diagnostic** (offline rollout of the seed-A checkpoint, 128 envs at `EVAL_SEED`):
+the failure is now sharply localized. Peak flexion actually reached versus the 1.4 / 1.5 rad asked:
+pinky `1.63 / 1.90` ✓, thumb-mcp `1.90` ✓, but ring `0.72 / 0.76`, middle `0.40 / 0.67`, index
+`0.56 / 0.41` ✗. The `abd` joints and the wrist, whose reference is always 0, track to `<0.03` rad.
+An open-loop plant probe (constant target 1.4 rad at `KP = 2.0`) reaches `1.34` within the 0.24 s
+move window and settles at `1.397`, and raising `KP` to 8 or 20 only adds overshoot because the
+2.5 N·m effort limit binds first. **So the plant is not the bottleneck: the policy simply never
+commands the curl on those three fingers.**
+
+The pattern across fingers is explained by how often each one is asked to curl in the pose set:
+pinky curls in 4 of the 7 poses, ring in 3, middle in 2, index in only 1 (`fist`). Flexion is
+learned in exactly that order. This is a credit-assignment failure on rare events, not a physics
+or reward-shape failure.
+
+**Status**: `keep`, new best (mean `0.536195`). Seed-A checkpoint copied to `best_model/`.
+**Next**: attack the credit assignment rather than the reward shape. `gamma = 0.99` gives an
+effective credit horizon of ~100 control steps (2 s, the whole episode) while the causal horizon
+of this task is ~10 steps; worse, the pose order is a fresh random permutation each episode and is
+not observable, so most of that discounted future is noise the critic cannot predict. Shortening
+the horizon should cut advantage variance and let the weak per-joint signal survive.
+
+---
