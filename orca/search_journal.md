@@ -215,3 +215,38 @@ instrument: enable the `track_vel` kernel, which rewards matching the reference 
 therefore a direct penalty on both the overshoot and the hold-window buzz.
 
 ---
+
+## Iteration 5 — enable the `track_vel` velocity kernel (commit `95f20a0`)
+
+**Changed**: in `model.py`, `track_vel` (per-joint Gaussian on the joint-velocity error,
+`std = 1.0`) from weight `0.0` to `+0.5`. No new observations, no change to `train.py`.
+
+**Hypothesis**: this term is nearly free during a move — the reference velocity peaks around
+10 rad/s there, so the `std = 1.0` kernel is saturated flat and exerts no pull — but at a hold the
+reference velocity is exactly 0, so it becomes a direct reward for standing still. That is aimed
+straight at the two defects measured in iteration 3: the 3 rad/s rebound spike just after arrival
+and the residual hold buzz.
+
+**Result**: seed A `0.227617`, seed B `0.262284`, seed C `0.292680` → **mean `0.260860`, s.e. `0.018796`**.
+Against the incumbent mean `0.201761` with s.e. `0.026412`, this is `+0.059`, more than twice the
+noise in the wrong direction: **discard**.
+
+The mechanism worked; the trade did not. `hold_vel_rmse` did fall as intended, `1.393 → 1.253`,
+worth `-0.002` on the composite. But `track_rmse` rose `0.181 → 0.242`, worth `+0.061`. Since
+`track_score` weights the smoothness term at only `lambda = 0.015`, buying smoothness with any
+position accuracy at all is a losing exchange at this stage — the velocity term has to compete for
+the same limited training budget, and position is what the metric is made of.
+
+**Video** (`videos/iter_05_discard.mp4`): visibly calmer than iteration 3, with much less tremor in
+the holds, but the poses are softer — the fingers stop short of full flexion and `fist` is loose.
+A tidier hand doing a less accurate job.
+
+**Status**: `discard`. The incumbent (iteration 3, `f0b0d13`, mean `0.201761`) stands. Two
+consecutive iterations with no new best.
+**Next**: a pattern is now visible across the five completed candidates. Both wins (`gamma`,
+`desired_kl`) made the *existing* objective learn faster; both losses (extra observations, an extra
+reward term) made the learning problem *harder* inside a budget that iteration 3 showed is still
+the binding constraint. Follow the winning direction and push the same knob again: `desired_kl`
+`0.03 → 0.06`.
+
+---

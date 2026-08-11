@@ -4,3 +4,4 @@ iter	commit	track_score	score_sem	score_seedA	score_seedB	score_seedC	track_rmse
 02	212b3a9	0.388018	0.024131	0.371079	0.357350	0.435625	0.367805	0.406153	1.347529	0.243762	0.380952	NA	keep	videos/iter_02_keep.mp4	gamma 0.99 -> 0.95 (shorter credit horizon)
 03	f0b0d13	0.201761	0.026412	0.155029	0.203797	0.246456	0.180864	0.204659	1.393103	0.144838	0.619048	NA	keep	videos/iter_03_keep.mp4	desired_kl 0.01 -> 0.03 (larger policy step per iteration)
 04	a2fce47	0.317627	0.027738	0.265988	0.325889	0.361003	0.292054	0.328781	1.704820	0.219309	0.515578	NA	discard	videos/iter_04_discard.mp4	add reference-lookahead observation at t+3/6/12 steps (51 extra obs dims)
+05	95f20a0	0.260860	0.018796	0.227617	0.262284	0.292680	0.242066	0.268407	1.252951	0.168620	0.619048	NA	discard	videos/iter_05_discard.mp4	enable track_vel Gaussian velocity kernel at weight +0.5
