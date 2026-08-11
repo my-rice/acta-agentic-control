@@ -38,9 +38,13 @@ HAND_KD = 0.02  # PD derivative gain (damping).
 # The 17 actuated hand joints (hardware — keep this covering all of them).
 HAND_ACTUATOR_TARGETS = prepare.HAND_ACTUATOR_TARGETS
 
-# Action = position-target offset from home, in radians. Scale 1.0 lets the
-# policy command the full flexion range directly; lower it for finer authority.
-HAND_ACTION_SCALE = 1.0
+# Action = position-target offset from home, in radians.
+# Saturating the 2.5 N.m limit at KP = 2.0 means commanding 1.25 rad past the
+# current position; at scale 1.0 that is a large network output, and the measured
+# startup approach is nowhere near torque-saturated. Doubling the scale halves the
+# output needed for the same overdrive (and widens joint-space exploration, which
+# iteration 8 showed is the scarce resource).
+HAND_ACTION_SCALE = 2.0
 
 # FROZEN hardware (imported from prepare — do not shadow these with new values).
 HAND_EFFORT_LIMIT = prepare.HAND_EFFORT_LIMIT
