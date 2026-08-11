@@ -488,3 +488,40 @@ Cutting `HAND_KD` to `0.02` hands that torque back. The holds can afford it: the
 0.027 rad/s under active policy control, not because the servo is damping them.
 
 ---
+
+## Iteration 12 — `HAND_KD` 0.1 → 0.02 (commit `0aa21d9`)
+
+**Changed**: in `model.py`, `HAND_KD` from `0.1` to `0.02`. Nothing else.
+
+**Hypothesis**: as above — recover the ~1.1 N·m the servo's damping term spends opposing motion at
+transition speed, from a frozen 2.5 N·m budget.
+
+**Result**: seed A `0.112689`, seed B `0.112816`, seed C `0.113026` → **mean `0.112844`, s.e. `0.000098`**.
+Against the incumbent mean `0.112927` with s.e. `0.000049`, the improvement is `-0.000083`, which
+just clears the `sem_best` threshold: **keep** by the rule in PROGRAM.md §1.
+
+That verdict deserves a caveat rather than a celebration. The margin is 0.07%, and it only counts as
+a keep because iteration 9's three seeds happened to agree to five decimals, making `sem_best`
+anomalously small (`0.000049`); this candidate's own s.e. is twice that. It is a new best on the
+protocol's terms and is recorded as such, but nobody should read it as a real advance.
+
+The hypothesis was also wrong about *where* the gain would come from: `track_rmse` is unchanged
+(`0.090767` against `0.090728`), so freeing the torque did not improve transition tracking at all.
+The whole difference is a slightly quieter hand (`hold_vel_rmse` `1.480 → 1.472`) and marginally
+tighter holds (post-move hold RMSE `0.0029 → 0.0021`, velocity `0.027 → 0.005` deep in the hold).
+
+**Video** (`videos/iter_12_keep.mp4`): visually identical to iteration 9 — accurate, decisive
+gestures with no bounce and no tremor.
+
+**Status**: `keep`, new best (mean `0.112844`). Seed-A checkpoint copied to `best_model/`.
+**Where the search now stands**: three successive attempts at the residual (a stiffer servo, a
+quadratic reward, less servo damping) have all left `track_rmse` at `0.0906`–`0.0913`. The error
+budget explains why. The episode-start approach is at the bang-bang limit of the frozen 2.5 N·m
+actuator, and the transition lag of `0.072` rad at ~11 rad/s corresponds to about a third of one
+control step at the frozen 50 Hz — both are floors set by the task definition, not by the
+controller. The remaining freedom is in how well PPO finds the optimum inside those floors, and the
+one parameter that proved to matter most there was the tracking-kernel width. `0.35` was a first
+guess that produced the search's biggest late gain; the optimum is unlikely to sit exactly on it.
+**Next**: widen it further, to `std = 0.5`.
+
+---

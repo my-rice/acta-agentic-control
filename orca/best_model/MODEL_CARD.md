@@ -2,9 +2,9 @@
 
 | | |
 |---|---|
-| **Iteration** | 09 |
-| **Commit** | `e24f85d` — widen tracking-kernel std to 0.35 |
-| **Checkpoint** | `model_399.pt` (seed-A run of iteration 09) |
+| **Iteration** | 12 |
+| **Commit** | `0aa21d9` — cut HAND_KD to 0.02 |
+| **Checkpoint** | `model_399.pt` (seed-A run of iteration 12) |
 | **Training seed** | A = 3742 |
 | **Evaluation** | `EVAL_SEED = 777`, `EVAL_NUM_ENVS = 1024` |
 
@@ -12,15 +12,15 @@
 
 | | seed A (3742) | seed B (101) | seed C (202) | mean | s.e. |
 |---|---|---|---|---|---|
-| `val_track_score` | 0.112975 | 0.112829 | 0.112976 | **0.112927** | 0.000049 |
+| `val_track_score` | 0.112689 | 0.112816 | 0.113026 | **0.112844** | 0.000098 |
 
-3-seed means of the secondary metrics: `track_rmse = 0.090728`, `hold_rmse = 0.100161`,
-`hold_vel_rmse = 1.479910`, `settle_time = 0.015885 s`, `success_rate = 1.000000`.
+3-seed means of the secondary metrics: `track_rmse = 0.090767`, `hold_rmse = 0.100139`,
+`hold_vel_rmse = 1.471815`, `settle_time = 0.015304 s`, `success_rate = 1.000000`.
 
 ## Configuration
 
 `model.py`
-- `HAND_KP = 2.0`, `HAND_KD = 0.1`, `HAND_ACTION_SCALE = 1.0`
+- `HAND_KP = 2.0`, **`HAND_KD = 0.02`**, `HAND_ACTION_SCALE = 1.0`
 - Observations: `joint_pos`, `joint_vel`, `ref_pos`, `ref_vel`, `track_err`, `actions`
   (uniform noise ±0.01 on `joint_pos`, ±0.05 on `joint_vel`)
 - Rewards: `track_pos` Gaussian **`std = 0.35`** at `+1.0`, `action_rate` at `-0.001`,
