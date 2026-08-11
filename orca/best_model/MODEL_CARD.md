@@ -2,9 +2,9 @@
 
 | | |
 |---|---|
-| **Iteration** | 03 |
-| **Commit** | `f0b0d13` — desired_kl 0.01 -> 0.03 (larger policy step) |
-| **Checkpoint** | `model_399.pt` (seed-A run of iteration 03) |
+| **Iteration** | 06 |
+| **Commit** | `94b0186` — desired_kl 0.03 -> 0.06 |
+| **Checkpoint** | `model_399.pt` (seed-A run of iteration 06) |
 | **Training seed** | A = 3742 |
 | **Evaluation** | `EVAL_SEED = 777`, `EVAL_NUM_ENVS = 1024` |
 
@@ -12,10 +12,10 @@
 
 | | seed A (3742) | seed B (101) | seed C (202) | mean | s.e. |
 |---|---|---|---|---|---|
-| `val_track_score` | 0.155029 | 0.203797 | 0.246456 | **0.201761** | 0.026412 |
+| `val_track_score` | 0.167228 | 0.144885 | 0.188402 | **0.166838** | 0.012564 |
 
-3-seed means of the secondary metrics: `track_rmse = 0.180864`, `hold_rmse = 0.204659`,
-`hold_vel_rmse = 1.393103`, `settle_time = 0.144838 s`, `success_rate = 0.619048`.
+3-seed means of the secondary metrics: `track_rmse = 0.144583`, `hold_rmse = 0.164357`,
+`hold_vel_rmse = 1.483692`, `settle_time = 0.080632 s`, `success_rate = 0.809524`.
 
 ## Configuration
 
@@ -27,5 +27,5 @@
   **`track_reach` L1 at `-1.0`**, `track_vel` inactive at `0.0`
 
 `train.py`: `lr = 1e-3` adaptive, **`gamma = 0.95`**, `lam = 0.95`,
-`entropy_coef = 0.005`, **`desired_kl = 0.03`**, `clip_param = 0.2`, 5 epochs, 4 minibatches,
+`entropy_coef = 0.005`, **`desired_kl = 0.06`**, `clip_param = 0.2`, 5 epochs, 4 minibatches,
 hidden dims `(512, 256, 128)` ELU, `init_std = 0.5`.

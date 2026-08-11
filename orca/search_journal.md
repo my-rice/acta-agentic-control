@@ -250,3 +250,46 @@ the binding constraint. Follow the winning direction and push the same knob agai
 `0.03 → 0.06`.
 
 ---
+
+## Iteration 6 — `desired_kl` 0.03 → 0.06 (commit `94b0186`)
+
+**Changed**: in `train.py`, `config_pars["desired_kl"]` from `0.03` to `0.06`. Nothing else.
+
+**Hypothesis**: the same lever that produced the largest gain of the search in iteration 3, applied
+again. Iteration 3 raised the per-iteration policy step 3× with no instability, so there was reason
+to think the cap, not the algorithm, was still binding.
+
+**Result**: seed A `0.167228`, seed B `0.144885`, seed C `0.188402` → **mean `0.166838`, s.e. `0.012564`**.
+Against the incumbent mean `0.201761` with s.e. `0.026412`, the improvement (`-0.035`) exceeds the
+incumbent's seed noise: **keep**. `track_rmse` `0.181 → 0.145`, `settle_time` halves again
+`0.145 → 0.081 s`, `success_rate` `0.619 → 0.810`. The gain is smaller than iteration 3's and comes
+mostly from seeds B and C (seed A is marginally worse), so this knob is clearly into diminishing
+returns; pushing it a third time is not worth an iteration. Still no instability — `Mean action
+std` rises to `0.58` mid-run before annealing to `0.28`.
+
+**Video** (`videos/iter_06_keep.mp4`): the crispest hand so far. Poses are reached quickly and held,
+`fist`, `open` and the counting gestures are all unambiguous. What remains visible is a short
+bounce as each finger arrives and a persistent fine tremor through the holds.
+
+**Time-resolved diagnostic**: the error profile has the same two-part shape as iteration 3 and it is
+now the whole story. Within a hold, RMSE peaks at **`0.294` one step after arrival** with velocity
+spiking to `3.1` rad/s, decays over ~6 steps, and then sits at a **flat `0.1355` for the remaining
+11 steps**. Move steps average `0.105`, hold steps `0.165`. The flat tail is the larger of the two
+contributions and it is a *steady-state* error against a *static* reference — the servo is not the
+cause (the open-loop probe settles to within `0.003` rad), so the policy is simply commanding a
+target that is systematically off.
+
+**Why it cannot fix that**: the exploration noise is far larger than the error being chased. Action
+std is `0.5`–`0.58` for most of training and still `0.28` at the end, i.e. every commanded joint
+target is dithered by ±0.28 rad, while the residual to be removed is `0.135` rad. The `track_pos`
+Gaussian has `std = 0.15`, so under that much action noise it is saturated to ≈0 even when the mean
+action is perfect, and it contributes almost no gradient toward fine precision. The policy is
+resolution-limited by its own exploration.
+
+**Status**: `keep`, new best (mean `0.166838`). Seed-A checkpoint copied to `best_model/`.
+**Next**: let the exploration anneal much further by cutting `entropy_coef` from `0.005` to
+`0.0005`. Reach is no longer the hard part — the L1 term and the large KL step handle it — so the
+entropy bonus is now buying exploration the policy does not need at a price (precision) it can no
+longer afford.
+
+---
