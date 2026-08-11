@@ -16,7 +16,11 @@ config_pars = {
     # PPO algorithm.
     "learning_rate": 1e-3,
     "schedule": "adaptive",          # "adaptive" | "fixed"
-    "gamma": 0.99,
+    # Short credit horizon: tracking is near-myopic (an action affects the error
+    # for ~10 control steps), while the pose order is a fresh random permutation
+    # the policy cannot see. Discounting 100 steps ahead therefore buys mostly
+    # unpredictable future reward, i.e. advantage variance.
+    "gamma": 0.95,
     "lam": 0.95,
     "entropy_coef": 0.005,
     "desired_kl": 0.01,
