@@ -2,3 +2,4 @@ iter	commit	track_score	score_sem	score_seedA	score_seedB	score_seedC	track_rmse
 00	6baecd4	0.668291	0.001440	0.670153	0.665456	0.669263	0.657209	0.682831	0.738785	0.322446	0.190476	NA	baseline	videos/iter_00_baseline.mp4	baseline: model.py and train.py exactly as the branch starts (no change)
 01	d1f3755	0.536195	0.011834	0.512716	0.550523	0.545346	0.523165	0.556742	0.868676	0.355203	0.012277	NA	keep	videos/iter_01_keep.mp4	enable L1 track_reach term at weight -1.0 (far-field gradient)
 02	212b3a9	0.388018	0.024131	0.371079	0.357350	0.435625	0.367805	0.406153	1.347529	0.243762	0.380952	NA	keep	videos/iter_02_keep.mp4	gamma 0.99 -> 0.95 (shorter credit horizon)
+03	f0b0d13	0.201761	0.026412	0.155029	0.203797	0.246456	0.180864	0.204659	1.393103	0.144838	0.619048	NA	keep	videos/iter_03_keep.mp4	desired_kl 0.01 -> 0.03 (larger policy step per iteration)

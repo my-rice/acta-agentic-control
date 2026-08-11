@@ -136,3 +136,43 @@ already-converged solution.
 should convert the unused headroom into progress within the frozen budget.
 
 ---
+
+## Iteration 3 — larger policy step, `desired_kl` 0.01 → 0.03 (commit `f0b0d13`)
+
+**Changed**: in `train.py`, `config_pars["desired_kl"]` from `0.01` to `0.03`. Nothing else.
+
+**Hypothesis**: iteration 2 established that the runs are compute-limited. With
+`schedule = "adaptive"` the learning rate is servoed to keep the policy KL at `desired_kl`, so that
+number, not the learning rate, is the real speed limit. Tripling it should buy a larger policy
+movement per iteration and convert the leftover budget into accuracy.
+
+**Result**: seed A `0.155029`, seed B `0.203797`, seed C `0.246456` → **mean `0.201761`, s.e. `0.026412`**.
+Against the incumbent mean `0.388018` with s.e. `0.024131`, the improvement (`-0.186`) is ~8× the
+seed noise: **keep**, and the largest single step of the search so far. `track_rmse` `0.368 → 0.181`,
+`settle_time` `0.244 → 0.145 s`, `success_rate` `0.381 → 0.619`. No instability: training is smooth
+on all three seeds and `Mean action std` now anneals `0.50 → 0.24` instead of getting stuck at 0.42.
+
+**Video** (`videos/iter_03_keep.mp4`): the hand finally does the gestures. `fist` is a real closed
+fist with all four fingers curled and the thumb wrapped, `open` is flat, and the counting poses are
+distinguishable. What is visible now is quality rather than gross failure: the fingers snap into a
+pose and visibly rebound before settling, and there is a fine tremor during the holds.
+
+**Per-joint diagnostic**: the reach problem is gone. Every finger `mcp` / `pip` now reaches
+`1.36`–`1.59` rad against the 1.4 / 1.5 rad references (previously `0.68`–`1.25`). Worst joints are
+now `m-mcp` `0.319` and `m-pip` `0.245`; everything else is at or below `0.18`.
+
+**Time-resolved diagnostic** (RMSE by index within the 18-step hold window): `0.082` at the first
+step of a hold, then a jump to **`0.285` one step later** with joint velocity spiking to `3.0` rad/s,
+decaying over ~7 steps to a **flat residual of `0.123`** for the rest of the hold. Move steps
+average `0.094`, hold steps `0.151`. So the residual error has two distinct parts: a large
+**post-arrival rebound** — the hand carries its feedforward push past the target and has to come
+back — and a **steady-state offset of ~0.12 rad** that never goes away. `Episode_Reward/track_reach`
+is now clearly flattening (`-0.047` at iteration 300, `-0.038` at 399), so raw learning speed is no
+longer the binding constraint.
+
+**Status**: `keep`, new best (mean `0.201761`). Seed-A checkpoint copied to `best_model/`.
+**Next**: attack the rebound. The policy only ever sees the reference at the current instant, so it
+cannot know a move is about to end and has no reason to start decelerating; it discovers the stop
+only after overshooting. Give it a reference lookahead.
+
+---
