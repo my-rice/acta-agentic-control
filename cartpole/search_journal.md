@@ -459,3 +459,38 @@ move via small reweightings of the existing quadratic terms — the swing-up tra
 itself is what costs, so the next attempt should give the planner a genuinely
 different objective for that phase: an energy-shaping term that asks for the energy
 needed to reach upright rather than for a smaller angle error.
+
+---
+
+## Iteration 12 — energy-shaping term for the swing-up (discard)
+
+**Changed:** `stage_cost` gained `w_energy * (1 - near) * (E - m*g*d)^2` with
+`w_energy = 50`, where `E = 0.5 * I_hinge * pole_vel^2 + m*g*d*cos(angle)` is the
+pole's pendulum energy about the hinge. The constants are read off the compiled model
+in the constructor — mass and COM offset from `body_mass` / `body_ipos`, inertia about
+the hinge by the parallel-axis theorem from `body_inertia`, gravity from
+`opt.gravity` — rather than hardcoded. The `1 - near` gate confines the term to the
+swing-up, leaving the near-upright behaviour untouched.
+
+**Why:** a quadratic angle error is a poor objective for a swing-up. It tells the
+planner to be closer to upright, when the pole physically cannot get there without
+first acquiring energy, and acquiring energy means swinging *away* from the target.
+Energy shaping is the textbook fix, and it states the swing-up goal directly: pump
+until the pendulum holds exactly the energy needed to stand up at rest.
+
+**Result:** `val_success_rate = 1.0000` (tie), `val_mean_cost = 7.9394` against the
+7.8832 best — worse by 0.7 %, so tie-break 1 rejects it —
+`val_time_to_upright = 2.4200`, which is the *best* time-to-upright of the whole
+search (the previous best was 2.4200 at iteration 12 vs 2.4580 at iteration 11 and
+2.4810 kept), `val_plan_time_ms = 2.762`.
+
+**What the video shows:** the same clean pump-catch-centre-freeze on all three ICs,
+0.000 rad and 0.000 m.
+
+**Discarded**, reset to iteration 10. The term does what it was designed to do — it
+gets the pole up sooner than anything else tried — but it buys that with a more
+energetic trajectory that integrates to a slightly higher frozen cost, and cost is
+the first tie-breaker. Worth recording clearly: if the selection order were reversed,
+this iteration would win. It also suggests the search has reached the point where
+swing-up-time and integrated-cost trade against each other rather than improving
+together, which is the natural end of this line of attack.
