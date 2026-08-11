@@ -555,3 +555,33 @@ two largest gains (iterations 3 and 6) and was last raised at iteration 6, befor
 that changed the whole optimization landscape. `0.06 → 0.12`.
 
 ---
+
+## Iteration 14 — `desired_kl` 0.06 → 0.12 (commit `fbb2efb`)
+
+**Changed**: in `train.py`, `config_pars["desired_kl"]` from `0.06` to `0.12`.
+
+**Hypothesis**: as above — the lever with the best record in this search, retried after the reward
+fix of iteration 9 reshaped the optimization problem.
+
+**Result**: seed A `0.113471`, seed B `0.113170`, seed C `0.112976` → **mean `0.113206`, s.e. `0.000144`**.
+Against the incumbent mean `0.112844` with s.e. `0.000098`: `+0.00036`, past the threshold:
+**discard**. `track_rmse` is again unchanged (`0.0907`); the small loss is in `hold_vel_rmse`
+(`1.472 → 1.501`).
+
+**Interpretation**: this knob is finished. It doubled twice with large gains while the policy was
+under-trained (iterations 3 and 6), gave nothing the third time, and the run is no longer
+compute-limited in the way that made it work.
+
+**Status**: `discard`. The incumbent (iteration 12, `0aa21d9`, mean `0.112844`) stands. Two
+consecutive iterations with no new best.
+**Next**: back to the startup window with a sharper look at the numbers. Reconstructing the
+per-step error there (the reported RMS is diluted by six near-perfect segments, so multiply by
+`sqrt(7)`), the hand crosses the gap as `0.714 → 0.601 → 0.488 → 0.342 → 0.184 → 0.057` rad over six
+control steps. The implied peak acceleration is only ~37 rad/s², i.e. a few tenths of a newton-metre
+against a 2.5 N·m limit — the approach is *not* torque-saturated, so it is not at the hardware floor
+after all; the policy is simply not commanding hard enough. With `HAND_ACTION_SCALE = 1.0` and
+`KP = 2.0`, saturating the actuator requires commanding 1.25 rad past the current position, which is
+a large network output. Doubling the scale to `2.0` halves the output needed for the same overdrive
+— and it is the mirror image of iteration 8, whose halving clearly hurt.
+
+---

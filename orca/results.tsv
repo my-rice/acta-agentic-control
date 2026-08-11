@@ -13,3 +13,4 @@ iter	commit	track_score	score_sem	score_seedA	score_seedB	score_seedC	track_rmse
 11	059d352	0.113196	0.000271	0.113679	0.113167	0.112741	0.090587	0.100173	1.507287	0.016040	1.000000	NA	discard	videos/iter_11_discard.mp4	add quadratic track_sq error penalty at weight -1.0 (align reward with the RMS metric)
 12	0aa21d9	0.112844	0.000098	0.112689	0.112816	0.113026	0.090767	0.100139	1.471815	0.015304	1.000000	NA	keep	videos/iter_12_keep.mp4	HAND_KD 0.1 -> 0.02 (free torque budget spent opposing commanded motion)
 13	bf6d924	0.112788	0.000082	0.112805	0.112922	0.112638	0.090652	0.100097	1.475717	0.015798	1.000000	NA	tie	videos/iter_13_tie.mp4	track_pos Gaussian std 0.35 -> 0.5
+14	fbb2efb	0.113206	0.000144	0.113471	0.113170	0.112976	0.090683	0.100297	1.501489	0.015801	1.000000	NA	discard	videos/iter_14_discard.mp4	desired_kl 0.06 -> 0.12
