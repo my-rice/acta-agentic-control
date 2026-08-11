@@ -46,3 +46,39 @@ onto the single best sample and the controller behaves like noisy greedy shootin
 instead of a path-integral average.
 
 ---
+
+## Iteration 1 — normalize the softmax temperature by the cost spread (discard)
+
+**Changed:** in `MPPIController.plan`, the path-integral weighting went from an
+absolute temperature, `exp(-(cost - min) / lambda)` with `lambda = 0.5`, to a
+temperature scaled by the spread of the sample costs,
+`exp(-(cost - min) / (0.5 * costs.std()))`. `PARAMS["temperature"]` now means "a
+fraction of the sample cost spread" rather than an absolute cost unit.
+
+**Why:** the rollout cost is summed over 40 horizon steps, so sample costs differ
+by tens to hundreds while `lambda = 0.5` is tiny in comparison. The exponential
+therefore collapses onto the single lowest-cost sample and the MPPI update becomes
+noisy greedy shooting: no averaging over samples, so the applied control inherits
+the sampling noise. That was the suspected source of the residual angle jitter
+that broke the `0.05 rad` bound on 4 ICs.
+
+**Result:** `val_success_rate = 0.1000` (down from 0.4500), `val_feasible = True`,
+`val_mean_cost = 11.9186` (down from 13.7759), `val_time_to_upright = 7.2130`
+(down from 8.1640), `val_plan_time_ms = 10.360`. Discarded on the headline metric
+despite both tie-breakers improving.
+
+**What the video shows:** the jitter hypothesis was right and the fix worked — the
+pole is now held far more precisely than in the baseline, ending at 0.001, 0.007
+and 0.013 rad on the three recorded ICs (baseline: 0.009, 0.006, 0.089). But all
+three now fail on the cart: it ends at 1.10, 0.56 and 0.65 m, i.e. even IC 0 and
+IC 1, which the baseline solved, now balance the pole calmly while parked off
+centre. The averaged control is smooth but too timid to drive the cart home.
+
+**Discarded**, and the repository restored to the iteration-0 code. The result is
+still the most useful information so far: angle regulation and cart regulation are
+separable problems here, the smoothed regime solves the first outright, and what
+is missing in both regimes is a controller cost that actually values returning the
+cart to centre once the pole is caught. Next: strengthen cart regulation in
+`stage_cost`, gated on being near upright so the full-rail swing-up pumping is not
+penalized, starting from the iteration-0 baseline. If that recovers the runaway
+ICs, re-apply this temperature normalization on top of it.
