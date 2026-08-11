@@ -127,6 +127,22 @@ def joint_tracking_l1(
     return err.abs().mean(dim=-1)
 
 
+def joint_tracking_l2(
+    env: "ManagerBasedRlEnv", command_name: str = _COMMAND,
+    asset_cfg=SceneEntityCfg("robot"),
+) -> torch.Tensor:
+    """Mean squared joint tracking error (a penalty; give it a NEGATIVE weight).
+
+    The selection metric is an RMS error, which weights a 0.7 rad error 100x more
+    than a 0.07 rad one. L1 weights them 10:1 and the Gaussian kernel is flat out
+    at 0.7 rad, so neither existing term is especially exercised by the large
+    errors that dominate the metric. This one is.
+    """
+    robot: Entity = env.scene[asset_cfg.name]
+    err = env.command_manager.get_term(command_name).joint_ref - robot.data.joint_pos
+    return err.square().mean(dim=-1)
+
+
 def joint_vel_tracking_reward(
     env: "ManagerBasedRlEnv", command_name: str = _COMMAND, std: float = 1.0,
     asset_cfg=SceneEntityCfg("robot"),
@@ -202,6 +218,10 @@ def build_controller() -> dict:
         # reachable; the narrow Gaussian still supplies the fine near-zero shaping.
         "track_reach": RewardTermCfg(
             func=joint_tracking_l1, weight=-1.0, params={"command_name": _COMMAND}
+        ),
+        # Quadratic term: aligns the reward's emphasis with the RMS metric.
+        "track_sq": RewardTermCfg(
+            func=joint_tracking_l2, weight=-1.0, params={"command_name": _COMMAND}
         ),
         "track_vel": RewardTermCfg(
             func=joint_vel_tracking_reward,
