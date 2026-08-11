@@ -356,3 +356,44 @@ foresight does not compensate. Foresight is no longer the binding constraint, so
 next move is the opposite trade — keep the 80-step horizon that works and spend the
 large remaining time budget on *more* samples instead, which is affordable now that
 the LQR has freed most of the planning budget.
+
+---
+
+## Iteration 9 — 320 samples at horizon 80 (discard, on real-time grounds)
+
+**Changed:** `n_samples` 128 -> 320, horizon left at the 80 that iteration 7
+established. The opposite trade to iteration 8: keep the foresight, buy back search
+density with the budget the LQR freed.
+
+**Why:** iteration 8 showed foresight is no longer binding and sample density is. The
+hybrid uses only 1.9 ms of the 20 ms average budget, so a much denser search looked
+affordable.
+
+**Result:** `val_success_rate = 1.0000` (tie), `val_mean_cost = 7.8355` (better than
+the 7.9577 best), `val_time_to_upright = 2.4230` (better than 2.4730),
+`val_plan_time_ms = 4.529`, and `val_feasible = True`.
+
+**Discarded anyway, and this is the interesting part.** On the recorded numbers this
+iteration wins: the metric ties and both tie-breakers improve. But a direct
+measurement of the individual `plan()` calls, split by which controller was active,
+shows the MPPI steps take **23.34 ms on average, 25.07 ms at p95 and 33.22 ms at
+worst**, against a 20 ms control period; the LQR steps take 0.007 ms. MPPI now runs on
+only ~20 % of the steps, so those overruns are averaged away and
+`mean_plan_time_ms` still reports 4.5 ms, comfortably "feasible".
+
+That is a controller which misses its deadline on every step where it actually plans,
+passing the gate only because it spends most of the episode doing nothing expensive.
+PROGRAM.md's rationale for the gate is explicit — "a config that plans too slowly is
+not a real-time controller" — so taking this result would be gaming the averaging, not
+tuning the controller. Hence the self-imposed rule declared in iteration 6: a single
+MPPI planning step must fit in the control period. This configuration fails that, so
+it is discarded and `model.py` is reset to iteration 7.
+
+**What the video shows:** perfect behaviour on all three ICs (0.000 rad, 0.000 m), a
+slightly crisper catch than iteration 7. Visually it is the best run so far, which is
+precisely why the timing measurement mattered.
+
+**Next:** find the largest sample count whose *per-step* time stays inside 20 ms with
+margin. The measurement scales roughly linearly in `n_samples`, so about 190 samples
+should land near 14 ms per step, keeping most of the benefit while staying honestly
+real-time.
