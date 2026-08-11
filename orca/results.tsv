@@ -16,3 +16,4 @@ iter	commit	track_score	score_sem	score_seedA	score_seedB	score_seedC	track_rmse
 14	fbb2efb	0.113206	0.000144	0.113471	0.113170	0.112976	0.090683	0.100297	1.501489	0.015801	1.000000	NA	discard	videos/iter_14_discard.mp4	desired_kl 0.06 -> 0.12
 15	5f38af8	0.115890	0.002475	0.113534	0.113297	0.120838	0.091076	0.100706	1.654223	0.023816	0.983305	NA	discard	videos/iter_15_discard.mp4	HAND_ACTION_SCALE 1.0 -> 2.0 (easier actuator overdrive)
 16	4faccfa	0.112959	0.000055	0.112882	0.113065	0.112931	0.090635	0.100051	1.488322	0.015508	1.000000	NA	discard	videos/iter_16_discard.mp4	add one-step reference-delta observation (17 dims)
+17	080477d	0.112848	0.000072	0.112710	0.112951	0.112883	0.090714	0.100081	1.475574	0.015190	1.000000	NA	tie	videos/iter_17_tie.mp4	remove observation noise from joint_pos and joint_vel
