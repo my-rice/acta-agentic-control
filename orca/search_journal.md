@@ -525,3 +525,33 @@ guess that produced the search's biggest late gain; the optimum is unlikely to s
 **Next**: widen it further, to `std = 0.5`.
 
 ---
+
+## Iteration 13 — tracking-kernel std 0.35 → 0.5 (commit `bf6d924`)
+
+**Changed**: in `model.py`, the `std` of the `track_pos` Gaussian from `0.35` to `0.5`.
+
+**Hypothesis**: `0.35` was a first guess for the width that produced the search's biggest late gain
+(iteration 9, `0.15 → 0.35`), so the optimum was unlikely to sit exactly there. If the sensitivity
+that made that change work is still live, another 40% of width should move the number again.
+
+**Result**: seed A `0.112805`, seed B `0.112922`, seed C `0.112638` → **mean `0.112788`, s.e. `0.000082`**.
+Against the incumbent mean `0.112844` with s.e. `0.000098`, the difference is `-0.000056`, smaller
+than the incumbent's seed noise: **tie**. The incumbent stands and nothing is built on this branch.
+
+Every sub-metric matches to three decimals (`track_rmse 0.0907` against `0.0908`, `hold_vel_rmse`
+`1.476` against `1.472`, `success_rate 1.000` in both).
+
+**Video** (`videos/iter_13_tie.mp4`): indistinguishable from iterations 9 and 12.
+
+**Interpretation**: the objective is now flat in this parameter over at least `0.35`–`0.5`. That is
+the expected shape — widening from `0.15` mattered because the kernel was *switched off* at the
+policy's operating error, and once it is switched on, its exact width stops being important. It also
+means the sensitivity that drove the late search is exhausted.
+
+**Status**: `tie`. The incumbent (iteration 12, `0aa21d9`, mean `0.112844`) stands. One consecutive
+iteration with no new best.
+**Next**: one more pass at the lever with the best record in this search. `desired_kl` produced the
+two largest gains (iterations 3 and 6) and was last raised at iteration 6, before the reward fix
+that changed the whole optimization landscape. `0.06 → 0.12`.
+
+---
