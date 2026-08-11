@@ -328,3 +328,31 @@ at any point.
 step is to push it further — a longer horizon still, paid for with fewer samples —
 and after that to shape the swing-up cost itself, since the current quadratic angle
 error is not an especially good objective for pumping energy into the pole.
+
+---
+
+## Iteration 8 — horizon 130 with 80 samples (discard)
+
+**Changed:** `horizon` 80 -> 130 control steps (2.6 s, long enough to contain an
+entire swing-up plus the catch) and `n_samples` 128 -> 80, continuing the
+compute-neutral trade that worked in iteration 7.
+
+**Why:** if foresight was the binding constraint at 40 steps and relieving it helped at
+80, a horizon covering the whole maneuver should let the planner commit to a complete
+pump-catch sequence from the first control step.
+
+**Result:** `val_success_rate = 1.0000` (tie), `val_feasible = True`,
+`val_mean_cost = 9.8309` — clearly worse than the 7.9577 best, so tie-break 1 decides
+against it — `val_time_to_upright = 3.0880`, `val_plan_time_ms = 2.252`. Discarded.
+
+**What the video shows:** still flawless qualitatively — all three ICs end at 0.000 rad
+and within 1 mm of centre — but the swing-up is slower, with an extra half-pump before
+the pole is caught. Nothing is broken; it is simply less efficient, which is exactly
+what the cost tie-breaker is there to detect.
+
+**Discarded**, reset to iteration 7. The trade has passed its optimum: at 80 samples
+the search is too sparse to find the sharp pump timing, and the extra second of
+foresight does not compensate. Foresight is no longer the binding constraint, so the
+next move is the opposite trade — keep the 80-step horizon that works and spend the
+large remaining time budget on *more* samples instead, which is affordable now that
+the LQR has freed most of the planning budget.

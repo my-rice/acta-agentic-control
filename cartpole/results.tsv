@@ -7,3 +7,4 @@ iter	commit	success_rate	feasible	mean_cost	time_to_upright	plan_time_ms	test_su
 5	3ce9020	0.5500	True	13.2286	7.5690	10.630	NA	discard	videos/iter_05_discard.mp4	Sample AR(1) time-correlated exploration noise (noise_beta=0.7, unit-variance normalized) instead of white noise.
 6	fdf74f6	1.0000	True	8.5895	3.0170	2.138	1.0000	keep	videos/iter_06_keep.mp4	Hybrid architecture: MPPI swings up, an LQR (finite-difference linearization of the frozen plant at upright + iterated discrete Riccati) stabilizes once the pole is caught, with hysteretic handover.
 7	3239a9a	1.0000	True	7.9577	2.4730	1.887	1.0000	keep	videos/iter_07_keep.mp4	Trade MPPI samples for foresight in the swing-up planner: horizon 40 -> 80 control steps (1.6 s), n_samples 256 -> 128, so per-step planning cost is unchanged.
+8	bde9e51	1.0000	True	9.8309	3.0880	2.252	NA	discard	videos/iter_08_discard.mp4	Push the same trade further: horizon 80 -> 130 control steps (2.6 s), n_samples 128 -> 80.
