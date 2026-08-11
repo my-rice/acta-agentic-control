@@ -624,3 +624,37 @@ The runs now converge well inside the budget, so the objection that sank iterati
 holds.
 
 ---
+
+## Iteration 16 — one-step reference-delta observation (commit `4faccfa`)
+
+**Changed**: in `model.py`, one new observation term `ref_step` (`joint_ref_step_delta`): how far
+the reference will move over the next control step, as a 17-D delta. The actor observation goes
+from 102 to 119 dimensions — against 153 for iteration 4's version.
+
+**Hypothesis**: the transition lag is about a third of one control step, so one step of lookahead is
+the horizon that matters, and a delta is a smaller, better-conditioned input than a second absolute
+copy of the reference. Iteration 4 failed because it cost half again as many inputs to a
+compute-limited run; the runs now converge inside the budget, so that objection is gone.
+
+**Result**: seed A `0.112882`, seed B `0.113065`, seed C `0.112931` → **mean `0.112959`, s.e. `0.000055`**.
+Against the incumbent mean `0.112844` with s.e. `0.000098`: `+0.000115`, just past the threshold:
+**discard**.
+
+The mechanism did work, though, and this is the first candidate since iteration 12 where anything
+moved in the right direction: `track_rmse = 0.090635` is the **lowest of the whole search**
+(incumbent `0.090767`, and nine configurations have now bracketed `0.0906`–`0.0913`). It was
+cancelled by `hold_vel_rmse` drifting to `1.488` from `1.472`, which at `lambda = 0.015` is worth
+more than the position gain. So the diagnosis was right and the size of the prize was simply too
+small: one control step of lag is worth ~0.0001 on a score of `0.1128`.
+
+**Video** (`videos/iter_16_discard.mp4`): identical to the incumbent to the eye.
+
+**Status**: `discard`. The incumbent (iteration 12, `0aa21d9`, mean `0.112844`) stands. Four
+consecutive iterations with no new best.
+**Next**: one candidate left before the stop condition in PROGRAM.md §10 triggers. The remaining
+untested knob is the observation noise: `joint_pos` is corrupted by ±0.01 rad during training while
+the hold error is now `0.002` rad, so the policy is being asked to do fine control through a
+disturbance five times larger than the quantity it is controlling — and evaluation is noiseless, so
+nothing is being bought in exchange.
+
+---
