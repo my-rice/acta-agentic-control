@@ -14,6 +14,10 @@
 |---|---|---|---|---|---|
 | `val_track_score` | 0.112689 | 0.112816 | 0.113026 | **0.112844** | 0.000098 |
 
+**Held-out test** (`test.py`, `TEST_SEED = 24601`, 2048 envs, reporting only):
+`test_track_rmse = 0.088817`, `test_hold_rmse = 0.097385`, `test_settle_time = 0.014699 s`,
+`test_success = 1.000000`.
+
 3-seed means of the secondary metrics: `track_rmse = 0.090767`, `hold_rmse = 0.100139`,
 `hold_vel_rmse = 1.471815`, `settle_time = 0.015304 s`, `success_rate = 1.000000`.
 
@@ -29,3 +33,10 @@
 `train.py`: `lr = 1e-3` adaptive, **`gamma = 0.95`**, `lam = 0.95`,
 `entropy_coef = 0.005`, **`desired_kl = 0.06`**, `clip_param = 0.2`, 5 epochs, 4 minibatches,
 hidden dims `(512, 256, 128)` ELU, `init_std = 0.5`.
+
+## Provenance
+
+Final controller of experiment `exp03` (branch `orca_tracking_tuning/exp03`), selected after 18
+iterations; the search halted on the five-consecutive-iterations-without-a-new-best rule.
+Baseline `val_track_score` was `0.668291`, so this is an 83% reduction of the selection metric.
+See `search_journal.md` for the reasoning behind each change.

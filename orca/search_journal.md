@@ -658,3 +658,106 @@ disturbance five times larger than the quantity it is controlling — and evalua
 nothing is being bought in exchange.
 
 ---
+
+## Iteration 17 — remove the observation noise (commit `080477d`)
+
+**Changed**: in `model.py`, the `Unoise` corruption is dropped from both `joint_pos` (±0.01 rad) and
+`joint_vel` (±0.05 rad/s).
+
+**Hypothesis**: the hold error is now `0.002` rad, so the position corruption is five times the
+quantity being controlled, and since evaluation runs with `enable_corruption = False` the noise buys
+no robustness that is ever measured.
+
+**Result**: seed A `0.112710`, seed B `0.112951`, seed C `0.112883` → **mean `0.112848`, s.e. `0.000072`**.
+Against the incumbent mean `0.112844` with s.e. `0.000098`, the difference is `+0.000004` — four
+parts in a hundred thousand, far inside the noise: **tie**. Every sub-metric matches the incumbent
+to three decimals. The observation noise was neither helping nor hurting.
+
+**Video** (`videos/iter_17_tie.mp4`): identical to the incumbent.
+
+**Status**: `tie`. The incumbent (iteration 12, `0aa21d9`, mean `0.112844`) stands. This is the
+**fifth consecutive iteration with no new best** (13 tie, 14 discard, 15 discard, 16 discard,
+17 tie), so the stop condition in PROGRAM.md §10 is met and the search halts here.
+
+---
+
+# Convergence summary
+
+**Final controller**: iteration 12, commit `0aa21d9`, `val_track_score = 0.112844` (s.e. `0.000098`;
+per-seed `0.112689 / 0.112816 / 0.113026`). The baseline scored `0.668291`, so the search reduced
+the selection metric by **83%**, and `success_rate` went from `0.190` to `1.000` — every held pose
+in the validation batch is now reached within the threshold, on every seed.
+
+**Held-out test** (`test.py`, `TEST_SEED = 24601`, 2048 envs, run once at the end and never used to
+decide anything): `test_track_rmse = 0.088817`, `test_hold_rmse = 0.097385`,
+`test_settle_time = 0.0147 s`, `test_success = 1.000`. The held-out numbers are marginally *better*
+than the validation ones (`0.090767` / `0.100139`), so nothing was overfitted to the validation seed.
+
+### What the final controller is
+
+`model.py`: PD servo `KP = 2.0`, `KD = 0.02`, `HAND_ACTION_SCALE = 1.0`; the six baseline
+observations unchanged; reward = `track_pos` Gaussian with **`std = 0.35`** at `+1.0`,
+**`track_reach` L1 at `-1.0`**, `action_rate` at `-0.001`, `track_vel` inactive.
+`train.py`: **`gamma = 0.95`**, **`desired_kl = 0.06`**, everything else as the baseline.
+
+Five edits in total. Three of them carry the result.
+
+### What actually mattered
+
+| iteration | change | mean | Δ |
+|---|---|---|---|
+| 0 | baseline | 0.668291 | — |
+| 1 | L1 `track_reach` at `-1.0` | 0.536195 | `-0.132` |
+| 2 | `gamma` 0.99 → 0.95 | 0.388018 | `-0.148` |
+| 3 | `desired_kl` 0.01 → 0.03 | 0.201761 | `-0.186` |
+| 6 | `desired_kl` 0.03 → 0.06 | 0.166838 | `-0.035` |
+| 9 | kernel `std` 0.15 → 0.35 | 0.112927 | `-0.054` |
+| 12 | `HAND_KD` 0.1 → 0.02 | 0.112844 | `-0.0001` |
+
+Two themes explain every win and every loss.
+
+**The reward has to be alive at the error scale the policy actually operates at.** The baseline's
+Gaussian kernel (`std = 0.15`) was flat past ~0.3 rad against poses demanding 1.5 rad, so the policy
+parked at the centroid of the pose set and could not be moved. Switching on the L1 term (iteration
+1) gave the far field a gradient; widening the kernel to `0.35` (iteration 9) restored the near
+field, which had *also* been dead because the exploration dither is ~0.5 rad wide. Those two edits
+are worth `-0.19` between them, and iteration 9 alone took `success_rate` from `0.62` to `1.00`.
+
+**For most of the search the binding constraint was the frozen 400-iteration budget, not the
+controller.** `gamma = 0.99` was spending value estimates on ~100 steps of a future dominated by an
+unobservable random pose permutation, and `desired_kl = 0.01` was capping how far the policy could
+move per iteration. Fixing those two (iterations 2, 3, 6) is worth `-0.37`, more than half the total
+gain, without touching the controller at all. The symmetric lesson is in the failures: iterations 4
+(51 extra observation dimensions) and 5 (an extra reward objective) both made the learning problem
+harder inside that same budget and both lost, and iteration 16 showed the *same* lookahead idea was
+harmless once the runs converged — just too small to matter by then.
+
+### Why it stopped where it did
+
+From iteration 9 onward the error budget is fully explained and mostly untouchable. Splitting the
+episode into its three regimes:
+
+| window | steps | RMSE (rad) | velocity (rad/s) |
+|---|---|---|---|
+| episode start (reach the first pose from a random posture) | 18 | `0.273` | `3.89` |
+| min-jerk transitions | 72 | `0.072` | `3.61` |
+| post-move holds | 108 | `0.002` | `0.03` |
+
+The holds are solved — the hand is motionless and on target to 2 milliradians. About 78% of
+`track_rmse²` and essentially all of `hold_vel_rmse` come from the 18-step episode-start window,
+where the hand must cross up to 1.5 rad from a standing start; measured accelerations there are
+~410 rad/s², i.e. the frozen 2.5 N·m actuator limit, and the crossing takes the ~0.12 s that a
+bang-bang move under that limit requires. Most of the remainder is ~1/3 of a control step of lag at
+the frozen 50 Hz. Nine configurations spanning both PD gains, the action scale, the kernel width,
+`desired_kl` and an extra reward term all land `track_rmse` between `0.0906` and `0.0913`. That is a
+floor set by the task definition, and it is not reachable from `model.py` or `train.py`.
+
+### If the search were continued
+
+The honest expectation is a further 1–2%, not more. The two ideas with any remaining basis are
+(i) iteration 16's one-step reference delta, which produced the lowest `track_rmse` of the search
+(`0.090635`) and lost only on a `hold_vel_rmse` drift — retrying it together with something that
+holds the velocity term down could net out positive; and (ii) a phase-weighted reward that
+concentrates on the episode-start window, which carries 78% of the metric but only 9% of the
+reward's time weight. Both are worth roughly one part in a thousand of the score, against the 83%
+already taken.

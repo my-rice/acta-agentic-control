@@ -11,7 +11,7 @@ iter	commit	track_score	score_sem	score_seedA	score_seedB	score_seedC	track_rmse
 09	e24f85d	0.112927	0.000049	0.112975	0.112829	0.112976	0.090728	0.100161	1.479910	0.015885	1.000000	NA	keep	videos/iter_09_keep.mp4	track_pos Gaussian std 0.15 -> 0.35 (kernel width matched to the operating error)
 10	c06f63a	0.129881	0.016930	0.113347	0.112559	0.163738	0.091285	0.101420	2.573092	0.037250	0.958752	NA	discard	videos/iter_10_discard.mp4	stiffen PD servo: HAND_KP 2 -> 8, HAND_KD 0.1 -> 0.2 (same damping ratio)
 11	059d352	0.113196	0.000271	0.113679	0.113167	0.112741	0.090587	0.100173	1.507287	0.016040	1.000000	NA	discard	videos/iter_11_discard.mp4	add quadratic track_sq error penalty at weight -1.0 (align reward with the RMS metric)
-12	0aa21d9	0.112844	0.000098	0.112689	0.112816	0.113026	0.090767	0.100139	1.471815	0.015304	1.000000	NA	keep	videos/iter_12_keep.mp4	HAND_KD 0.1 -> 0.02 (free torque budget spent opposing commanded motion)
+12	0aa21d9	0.112844	0.000098	0.112689	0.112816	0.113026	0.090767	0.100139	1.471815	0.015304	1.000000	0.088817	keep	videos/iter_12_keep.mp4	HAND_KD 0.1 -> 0.02 (free torque budget spent opposing commanded motion)
 13	bf6d924	0.112788	0.000082	0.112805	0.112922	0.112638	0.090652	0.100097	1.475717	0.015798	1.000000	NA	tie	videos/iter_13_tie.mp4	track_pos Gaussian std 0.35 -> 0.5
 14	fbb2efb	0.113206	0.000144	0.113471	0.113170	0.112976	0.090683	0.100297	1.501489	0.015801	1.000000	NA	discard	videos/iter_14_discard.mp4	desired_kl 0.06 -> 0.12
 15	5f38af8	0.115890	0.002475	0.113534	0.113297	0.120838	0.091076	0.100706	1.654223	0.023816	0.983305	NA	discard	videos/iter_15_discard.mp4	HAND_ACTION_SCALE 1.0 -> 2.0 (easier actuator overdrive)
