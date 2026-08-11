@@ -229,3 +229,65 @@ completely reliable swing-up: every IC in every configuration reaches upright in
 2.4 s. That asymmetry argues for the structural change PROGRAM.md suggests —
 keep MPPI for the swing-up and hand over to a proper linear feedback stabilizer once
 the pole is caught, instead of continuing to reshape the sampler.
+
+---
+
+## Iteration 6 — hybrid MPPI swing-up + LQR stabilizer (keep, success 1.0000)
+
+**Changed:** the controller architecture. `MPPIController` became `HybridController`.
+It computes an LQR gain once in its constructor and dispatches per step: while the
+pole is not caught it plans with MPPI exactly as in iteration 2, and once the pole is
+caught it applies `u = clip(-K x, -1, 1)` with `x = [cart, wrap(angle), cart_vel,
+pole_vel]`. Handover is hysteretic — engage at `|angle| <= 0.25` rad and
+`|pole_vel| <= 1.0` rad/s, release back to MPPI only at `|angle| > 0.5` rad or
+`|pole_vel| > 2.5` rad/s, with the shelved MPPI plan zeroed on release.
+
+The gains are derived from the frozen plant, not hand-tuned: the control-period map
+is linearized by central finite differences (`mjd_transitionFD` refuses this model,
+which integrates with RK4), and the discrete Riccati equation is iterated to
+convergence with `lqr_q = (1, 50, 0.5, 5)` on `[cart, angle, cart_vel, pole_vel]` and
+`lqr_r = 0.05`. All of it happens in the constructor, so it costs nothing against the
+real-time budget.
+
+**Why:** iterations 3–5 showed that reshaping the sampler cannot make MPPI a precise
+regulator — its applied control carries the sampling noise, and every attempt to
+smooth that away cost the aggressiveness the swing-up needs. But the swing-up itself
+never failed once, in any configuration. The two phases want opposite things, so the
+fix is to stop asking one controller to do both.
+
+**Pre-checked in a scratch prototype before committing:** the linearization and
+Riccati solve give `K = [-1.325, -17.906, -2.329, -4.995]` with closed-loop
+eigenvalue moduli `[0.097, 0.981, 0.981, 0.939]` (stable). From random caught states
+the LQR holds the pole in ~85 % of cases under the engage rule chosen, and — the key
+number — whenever it holds the pole it also brings the cart inside 0.5 m in 72 of 73
+cases. Its failures were all fast-rotating poles, which is exactly what the
+`|pole_vel| <= 1.0` engage threshold excludes.
+
+**Result:** `val_success_rate = 1.0000` (best kept was 0.7000),
+`val_feasible = True`, `val_mean_cost = 8.5895` (best was 12.7649),
+`val_time_to_upright = 3.0170` (best was 6.5140), and
+`val_plan_time_ms = 2.138` of 20 ms — the metric and both tie-breakers all improved
+at once, at an eighth of the previous planning cost, because the LQR is essentially
+free and MPPI now only runs for the first couple of seconds. `test.py`, for reporting
+only, agrees: `test_success_rate = 1.0000`, `test_mean_cost = 8.5744`,
+`test_time_to_upright = 2.9445` on the 40 held-out ICs.
+
+**What the video shows:** the qualitative change is stark. All three ICs pump up over
+the rail, and the moment the pole passes near vertical the motion changes character —
+the chattering stops, the cart glides smoothly back to the middle and everything
+freezes. Final angles read 0.000 rad and final cart offsets 0.000–0.002 m, against
+the baseline's visible hunting and IC 2's runaway to the rail limit.
+
+**Kept.** New best commit and a perfect validation score, so the metric itself is now
+saturated and the search moves to the tie-breakers: `mean_cost` first, then
+`time_to_upright`. Both are dominated by the swing-up phase, which is where all the
+remaining seconds and nearly all the integrated cost live. There is a lot of freed
+budget to spend there (2.1 of 20 ms).
+
+**A note on how that freed budget will be spent.** The feasibility gate is defined on
+the *mean* per-step planning time, and MPPI now runs on only about a fifth of the
+steps, so the mean could be kept under 20 ms even with individual planning steps
+taking five times the control period. That would pass the gate while not being a
+real-time controller, which is precisely what the gate exists to prevent. So the
+self-imposed constraint from here on is that a single MPPI planning step must itself
+stay within the 20 ms control period, not merely the average over the episode.
