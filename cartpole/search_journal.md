@@ -149,3 +149,46 @@ almost passive controller. That says the normalization idea is not wrong, but th
 `0.5` fraction is far too large once the cost includes the gate. Next: keep the
 normalization and cut the fraction by an order of magnitude, to `temperature = 0.05`,
 which should restore a selective-but-not-degenerate average.
+
+---
+
+## Iteration 4 — CEM elite averaging instead of the softmax (discard)
+
+**Diagnostic first (best-kept iteration-2 controller):** the 6 remaining failures
+are no longer cart runaway. The cart bound is satisfied 94–100 % of the settle
+window on ICs 3, 13 and 14, so the gate fixed centring. What breaks now is the
+angle: ICs 3, 13 and 14 hold the pole to 0.001–0.017 rad at the end but dip out of
+the `0.05 rad` band earlier in the settle window, and on ICs 7 and 8 the pole is
+caught and then **lost late**, ending at 0.733 and 0.653 rad. So the remaining
+problem is stabilization robustness around upright.
+
+**Changed:** the MPPI update no longer softmax-weights all samples. Samples are
+ranked by cost and the nominal plan is updated with the plain mean of the noise of
+the best `elite_frac = 0.1` of them (`argpartition`, 25 of 256). `PARAMS`
+lost `temperature` and gained `elite_frac`.
+
+**Why:** two iterations had now failed on the same mechanism — the softmax's
+sensitivity to the absolute cost scale. An absolute lambda collapses onto the single
+best sample (decisive but noisy, hence chatter), a spread-normalized lambda goes
+nearly uniform (the update averages to zero, hence a passive controller). Rank-based
+elite selection is scale-free by construction: it always averages exactly 25 samples,
+so it should be both selective and much less noisy than the single-best pick.
+
+**Result:** `val_success_rate = 0.2000` (best kept: 0.7000), `val_feasible = True`,
+`val_mean_cost = 15.5873`, `val_time_to_upright = 9.0640`,
+`val_plan_time_ms = 9.970`. Discarded.
+
+**What the video shows:** the same sluggishness as iteration 3, in milder form. ICs
+0 and 1 hold the pole tidily (0.014 and 0.016 rad) but IC 1 drifts to 0.286 m and IC
+2 loses the pole completely, ending at 2.944 rad with the cart at 1.50 m — it swings
+up, fails to catch, and gives up.
+
+**Discarded**, `model.py` reset to iteration 2. Three iterations now agree on one
+mechanism, which is the real finding: *any* averaging of the plan update shrinks its
+magnitude, because averaging N zero-mean noise vectors shrinks the step by ~sqrt(N),
+and with only one update per control step the controller cannot then move its plan
+fast enough to catch the pole. Decisiveness, not smoothness, is what the single-shot
+update needs. So the chatter has to be removed from the *noise* rather than from the
+*update*: next, sample time-correlated (smoothed) control noise instead of white
+noise, which keeps the greedy update's full step size while making the sequences it
+picks from smooth.

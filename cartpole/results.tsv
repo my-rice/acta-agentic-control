@@ -3,3 +3,4 @@ iter	commit	success_rate	feasible	mean_cost	time_to_upright	plan_time_ms	test_su
 1	192777c	0.1000	True	11.9186	7.2130	10.360	NA	discard	videos/iter_01_discard.mp4	Scale the MPPI softmax temperature by the sample cost spread (costs.std()) instead of using an absolute lambda.
 2	f30c70f	0.7000	True	12.7649	6.5140	10.321	NA	keep	videos/iter_02_keep.mp4	Redesign stage_cost: cart position and cart velocity penalties gated by a near-upright factor exp(-(angle/0.4)^2), w_cart_near=20, w_cart_vel_near=2.
 3	9a1ec54	0.0000	True	17.3837	9.8680	10.046	NA	discard	videos/iter_03_discard.mp4	Re-apply cost-spread-normalized temperature (0.5*costs.std()) on top of the iteration-2 gated cart cost.
+4	d16af4a	0.2000	True	15.5873	9.0640	9.970	NA	discard	videos/iter_04_discard.mp4	Replace the softmax path-integral weighting with scale-free CEM elite averaging (mean of the best 10 percent of samples).
