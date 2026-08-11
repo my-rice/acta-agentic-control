@@ -95,3 +95,44 @@ not observable, so most of that discounted future is noise the critic cannot pre
 the horizon should cut advantage variance and let the weak per-joint signal survive.
 
 ---
+
+## Iteration 2 — shorter credit horizon, `gamma` 0.99 → 0.95 (commit `212b3a9`)
+
+**Changed**: in `train.py`, `config_pars["gamma"]` from `0.99` to `0.95`. Nothing else.
+
+**Hypothesis**: `gamma = 0.99` discounts ~100 control steps (2 s ≈ the whole episode) into every
+value estimate, but an action here stops mattering after ~10 steps, and the remainder of the
+episode is a random pose permutation the policy cannot observe. That unobservable future is pure
+advantage variance, and it is exactly what drowns the weak per-joint reach signal identified in
+iteration 1. A 20-step effective horizon should cover one move plus one hold and discard the rest.
+
+**Result**: seed A `0.371079`, seed B `0.357350`, seed C `0.435625` → **mean `0.388018`, s.e. `0.024131`**.
+Against the incumbent mean `0.536195` with s.e. `0.011834`, the improvement (`-0.148`) is ~13× the
+seed noise: **keep**. `track_rmse` `0.523 → 0.368`, `settle_time` `0.355 → 0.244 s`, and
+`success_rate` recovers `0.012 → 0.381`. The seed spread widened (seed C is a visible straggler),
+so the noise floor for later comparisons is now `s.e. ≈ 0.024`.
+
+**Video** (`videos/iter_02_keep.mp4`): distinct postures are now visible frame to frame — the thumb
+tucks and splays cleanly and the pinky curls fully — but the index, middle and ring still only
+half-close, so `fist` reads as a loose cup rather than a fist.
+
+**Per-joint diagnostic**: the thumb is essentially solved (`t-cmc` RMSE `0.042`, `t-abd` `0.047`,
+`t-pip` `0.101`, `t-mcp` `0.192`) and the pinky is close (`0.273 / 0.362`). The whole residual sits
+in the index / middle / ring `mcp` and `pip` joints (RMSE `0.35`–`0.65`, peak flexion `0.68`–`1.25`
+against a 1.4–1.5 rad reference). Separately, every joint now shows ~1.0–1.4 rad/s of hold
+velocity even where the position error is `0.013` rad — a small-amplitude, near-control-rate
+buzz — which is why `hold_vel_rmse` climbed `0.869 → 1.348`.
+
+**Key training observation**: `Episode_Reward/track_reach` is still falling essentially linearly at
+the end of the budget (`-0.193` at iteration 300, `-0.172` at 350, `-0.154` at 399), with no sign
+of a plateau, while `Mean action std` only drifts `0.50 → 0.42` across the whole run. **The runs are
+compute-limited, not converged.** That reframes the search: the most valuable changes are the ones
+that make each of the 400 frozen iterations move the policy further, not the ones that refine an
+already-converged solution.
+
+**Status**: `keep`, new best (mean `0.388018`). Seed-A checkpoint copied to `best_model/`.
+**Next**: with the `adaptive` schedule, the learning rate is servoed to hit `desired_kl`, so
+`desired_kl = 0.01` is the knob that caps how far the policy can move per iteration. Raising it
+should convert the unused headroom into progress within the frozen budget.
+
+---

@@ -2,9 +2,9 @@
 
 | | |
 |---|---|
-| **Iteration** | 01 |
-| **Commit** | `d1f3755` — enable L1 `track_reach` term at weight -1.0 |
-| **Checkpoint** | `model_399.pt` (seed-A run, `logs/orcahand_tracking/2026-08-11_17-05-59/`) |
+| **Iteration** | 02 |
+| **Commit** | `212b3a9` — gamma 0.99 -> 0.95 (shorter credit horizon) |
+| **Checkpoint** | `model_399.pt` (seed-A run of iteration 02) |
 | **Training seed** | A = 3742 |
 | **Evaluation** | `EVAL_SEED = 777`, `EVAL_NUM_ENVS = 1024` |
 
@@ -12,10 +12,10 @@
 
 | | seed A (3742) | seed B (101) | seed C (202) | mean | s.e. |
 |---|---|---|---|---|---|
-| `val_track_score` | 0.512716 | 0.550523 | 0.545346 | **0.536195** | 0.011834 |
+| `val_track_score` | 0.371079 | 0.357350 | 0.435625 | **0.388018** | 0.024131 |
 
-3-seed means of the secondary metrics: `track_rmse = 0.523165`, `hold_rmse = 0.556742`,
-`hold_vel_rmse = 0.868676`, `settle_time = 0.355203 s`, `success_rate = 0.012277`.
+3-seed means of the secondary metrics: `track_rmse = 0.367805`, `hold_rmse = 0.406153`,
+`hold_vel_rmse = 1.347529`, `settle_time = 0.243762 s`, `success_rate = 0.380952`.
 
 ## Configuration
 
@@ -26,6 +26,6 @@
 - Rewards: `track_pos` Gaussian `std = 0.15` at `+1.0`, `action_rate` at `-0.001`,
   **`track_reach` L1 at `-1.0`**, `track_vel` inactive at `0.0`
 
-`train.py` — unchanged from the baseline: `lr = 1e-3` adaptive, `gamma = 0.99`, `lam = 0.95`,
+`train.py`: `lr = 1e-3` adaptive, **`gamma = 0.95`**, `lam = 0.95`,
 `entropy_coef = 0.005`, `desired_kl = 0.01`, `clip_param = 0.2`, 5 epochs, 4 minibatches,
 hidden dims `(512, 256, 128)` ELU, `init_std = 0.5`.
