@@ -94,6 +94,24 @@ def joint_ref_vel(env: "ManagerBasedRlEnv", command_name: str = _COMMAND) -> tor
     return env.command_manager.get_term(command_name).joint_ref_vel
 
 
+def joint_ref_step_delta(
+    env: "ManagerBasedRlEnv", command_name: str = _COMMAND, steps: int = 1
+) -> torch.Tensor:
+    """How far the reference will move over the next `steps` control steps (rad).
+
+    A *delta*, not a copy of the reference, and a single horizon: 17 extra inputs
+    rather than the 51 that made iteration 4's absolute three-horizon lookahead
+    unaffordable. The residual transition error is about a third of one control
+    step of lag, so one step ahead is the horizon that matters.
+    """
+    cmd = env.command_manager.get_term(command_name)
+    t = torch.clamp(cmd.time_steps + steps, max=prepare.TRAJ_STEPS - 1)
+    env_ids = torch.arange(cmd.num_envs, device=cmd.device)
+    w_from = cmd.waypoints[env_ids, cmd.sched_from[t]]
+    w_to = cmd.waypoints[env_ids, cmd.sched_to[t]]
+    return w_from + (w_to - w_from) * cmd.sched_s[t].unsqueeze(-1) - cmd.joint_ref
+
+
 def tracking_error(
     env: "ManagerBasedRlEnv", command_name: str = _COMMAND, asset_cfg=SceneEntityCfg("robot")
 ) -> torch.Tensor:
@@ -182,6 +200,9 @@ def build_controller() -> dict:
         ),
         "track_err": ObservationTermCfg(
             func=tracking_error, params={"command_name": _COMMAND}
+        ),
+        "ref_step": ObservationTermCfg(
+            func=joint_ref_step_delta, params={"command_name": _COMMAND, "steps": 1}
         ),
         "actions": ObservationTermCfg(func=velocity_mdp.last_action),
     }
