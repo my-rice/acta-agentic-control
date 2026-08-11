@@ -185,12 +185,15 @@ def build_controller() -> dict:
         "critic": ObservationGroupCfg({**actor_terms}, enable_corruption=False),
     }
 
-    # BASELINE reward.
     rewards = {
+        # Kernel width matched to the error the policy actually operates at.
+        # With ~0.5 rad of exploration dither, a std of 0.15 returns exp(-7) and
+        # the term is switched off for the whole run, leaving only L1 — whose
+        # gradient is constant and so carries no information about being close.
         "track_pos": RewardTermCfg(
             func=joint_tracking_reward,
             weight=1.0,
-            params={"command_name": _COMMAND, "std": 0.15},
+            params={"command_name": _COMMAND, "std": 0.35},
         ),
         "action_rate": RewardTermCfg(func=env_mdp.action_rate_l2, weight=-0.001),
         # L1 far-field pull: the Gaussian above is flat beyond ~2*std, so it gives
