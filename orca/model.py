@@ -198,7 +198,7 @@ def build_controller() -> dict:
         "track_pos": RewardTermCfg(
             func=joint_tracking_reward,
             weight=1.0,
-            params={"command_name": _COMMAND, "std": 0.5},
+            params={"command_name": _COMMAND, "std": 0.35},
         ),
         "action_rate": RewardTermCfg(func=env_mdp.action_rate_l2, weight=-0.001),
         # L1 far-field pull: the Gaussian above is flat beyond ~2*std, so it gives
