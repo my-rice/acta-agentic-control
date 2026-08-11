@@ -367,3 +367,51 @@ is coming from the L1 term, whose gradient is constant and therefore says nothin
 pull that strengthens as the joint approaches its reference.
 
 ---
+
+## Iteration 9 — widen the tracking kernel, `track_pos` std 0.15 → 0.35 (commit `e24f85d`)
+
+**Changed**: in `model.py`, the `std` of the `track_pos` Gaussian from `0.15` to `0.35`. Nothing else.
+
+**Hypothesis**: as above — match the reward's resolution to the policy's. At `std = 0.15` the kernel
+returns `exp(-7) ≈ 0` at the ~0.4 rad errors that dominate training, so it was contributing nothing
+and the entire objective was effectively the L1 term, whose constant gradient cannot distinguish
+"close" from "very close".
+
+**Result**: seed A `0.112975`, seed B `0.112829`, seed C `0.112976` → **mean `0.112927`, s.e. `0.000049`**.
+Against the incumbent mean `0.166838` with s.e. `0.012564`, the improvement (`-0.054`) is ~4× the
+noise: **keep**, and the best result of the search. `track_rmse` `0.145 → 0.091`, `settle_time`
+`0.081 → 0.016 s`, and **`success_rate` reaches `1.000`** — every held pose in the validation batch
+is now reached within the threshold. The three seeds agree to five decimal places, so this
+configuration is not a lucky run: the noise floor collapses from `s.e. = 0.0126` to `0.00005`, and
+every later candidate has to clear a correspondingly tighter bar.
+
+**Video** (`videos/iter_09_keep.mp4`): clean, decisive gestures. Fingers travel to each pose and
+stop, with no visible bounce and no tremor during the holds.
+
+**Diagnostic — and a correction to iterations 3 and 6.** The per-hold breakdown was being read
+wrongly. Averaging the hold windows by their index mixes the six post-move holds with the *first*
+hold of the episode, which is not a hold at all in the relevant sense: the hand starts at a random
+posture near home and the first waypoint is a randomly chosen pose up to 1.5 rad away, so that
+window is a large step response. Separating them:
+
+| window | steps | RMSE (rad) | joint velocity (rad/s) |
+|---|---|---|---|
+| episode-start segment | 18 | `0.2726` | `3.886` |
+| move steps | 72 | `0.0719` | `3.608` |
+| post-move holds | 108 | `0.0029` | `0.027` |
+
+So what earlier entries called a "post-arrival rebound" and a "steady-state offset" was the
+episode-start transient leaking into the average. The genuine steady-state behaviour is now
+excellent — 0.003 rad of error and 0.03 rad/s of motion during a hold, i.e. the hand is
+motionless and on target. **About 78% of `track_rmse²` and essentially all of `hold_vel_rmse` now
+come from the single 18-step window at the start of the episode**, where the hand has to cross up
+to 1.5 rad from a standing start; the rest is lag during the 0.24 s min-jerk transitions.
+
+**Status**: `keep`, new best (mean `0.112927`). Seed-A checkpoint copied to `best_model/`.
+**Next**: both remaining error sources are the same physical problem — how fast the hand can cross a
+large gap — and that is set by the servo, not by the policy. At `HAND_KP = 2.0` the actuator only
+saturates its 2.5 N·m limit while the error exceeds 1.25 rad, so it decelerates early in every
+large move. Stiffen the servo to `KP = 8.0` and raise `KD` to `0.2` with it, which keeps the damping
+ratio where it is (`zeta ≈ 0.46`) instead of trading the excellent hold behaviour for overshoot.
+
+---
