@@ -291,3 +291,40 @@ taking five times the control period. That would pass the gate while not being a
 real-time controller, which is precisely what the gate exists to prevent. So the
 self-imposed constraint from here on is that a single MPPI planning step must itself
 stay within the 20 ms control period, not merely the average over the episode.
+
+---
+
+## Iteration 7 — trade samples for foresight in the swing-up planner (keep)
+
+**Changed:** `horizon` 40 -> 80 control steps (0.8 s -> 1.6 s) and `n_samples`
+256 -> 128. Rollout work is horizon x samples, so this is deliberately
+compute-neutral per planning step: it buys foresight by giving up sample count.
+
+**Why:** with the metric saturated the objective is now `mean_cost`, and essentially
+all of that integrated cost is accrued during the swing-up, while the pole angle is
+large. Swinging up sooner is therefore the whole game. The planner was myopic for
+this maneuver: a 0.8 s horizon cannot see past a single pump, while the swing-up takes
+about 2 s, so the sampler could not evaluate a complete pump-pump-catch sequence.
+Halving the samples is affordable because the swing-up does not need a fine search —
+the baseline solved it from every IC — whereas the horizon was the binding limit.
+
+**Result:** `val_success_rate = 1.0000` (tie), `val_feasible = True`,
+`val_mean_cost = 7.9577` (down from 8.5895, so tie-break 1 improved),
+`val_time_to_upright = 2.4730` (down from 3.0170), `val_plan_time_ms = 1.887`.
+`test.py` for reporting: `test_success_rate = 1.0000`, `test_mean_cost = 7.9092`,
+`test_time_to_upright = 2.5005`.
+
+On the self-imposed per-step constraint: MPPI now runs for roughly the first 2.5 s of
+each 10 s episode, about 22 % of the steps, and the LQR steps are effectively free, so
+the 1.887 ms average implies a single MPPI planning step of order 8-9 ms — comfortably
+inside the 20 ms control period, as intended.
+
+**What the video shows:** the same clean two-phase behaviour as iteration 6, but the
+pump sequence is visibly more purposeful and the catch happens noticeably earlier;
+all three ICs finish at 0.000 rad and 0.000 m. There is no longer any visible hunting
+at any point.
+
+**Kept.** New best commit. The trade worked in the direction predicted, so the next
+step is to push it further — a longer horizon still, paid for with fewer samples —
+and after that to shape the swing-up cost itself, since the current quadratic angle
+error is not an especially good objective for pumping energy into the pole.
