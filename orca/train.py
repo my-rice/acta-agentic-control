@@ -22,7 +22,11 @@ config_pars = {
     # unpredictable future reward, i.e. advantage variance.
     "gamma": 0.95,
     "lam": 0.95,
-    "entropy_coef": 0.005,
+    # Reach is solved by the L1 term and the large KL step, so the entropy
+    # bonus now buys exploration the policy no longer needs. It was holding
+    # the action std near 0.5 rad, far above the ~0.13 rad residual error
+    # being chased, which leaves the track_pos kernel (std 0.15) saturated.
+    "entropy_coef": 0.0005,
     # The adaptive schedule servos the learning rate to this KL, so it is the
     # real cap on how far the policy can move per iteration. The runs are
     # compute-limited (the error is still falling at iteration 399), so spend
