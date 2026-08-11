@@ -27,8 +27,12 @@ if TYPE_CHECKING:
 # Tunable low-level controller (PD position servos).
 # ===========================================================================
 
-HAND_KP = 2.0   # PD proportional gain (stiffness).
-HAND_KD = 0.1   # PD derivative gain (damping).
+# At KP = 2.0 the servo only saturates its 2.5 N.m limit while the error exceeds
+# 1.25 rad, so it starts decelerating early in every large move; the remaining
+# error is almost entirely gap-crossing. KD rises with KP to hold the damping
+# ratio at ~0.46, so the excellent hold behaviour is not traded for overshoot.
+HAND_KP = 8.0   # PD proportional gain (stiffness).
+HAND_KD = 0.2   # PD derivative gain (damping).
 
 # The 17 actuated hand joints (hardware — keep this covering all of them).
 HAND_ACTUATOR_TARGETS = prepare.HAND_ACTUATOR_TARGETS
