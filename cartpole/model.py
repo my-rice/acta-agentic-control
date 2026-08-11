@@ -19,7 +19,7 @@ PARAMS = {
     "noise_sigma": 1.0,     # exploration std on the (clipped) controls
     "w_angle": 10.0,        # cost weight: pole angle error from upright
     "w_cart": 1.0,          # cost weight: cart position from centre (always on)
-    "w_velocity": 0.1,      # cost weight: cart + pole velocities (near-upright only)
+    "w_velocity": 0.1,      # cost weight: cart + pole velocities
     "w_control": 0.01,      # cost weight: control effort
     # Near-upright ("catch made, now go home") regulation. These act only when
     # the pole is close to upright, so swing-up pumping stays unpenalized.
@@ -71,12 +71,7 @@ def stage_cost(states: np.ndarray, controls: np.ndarray, idx: dict[str, int],
     traj = (
         params["w_angle"] * angle**2
         + (params["w_cart"] + params["w_cart_near"] * near) * cart**2
-        # The velocity penalty is gated too. Pole angular velocity is precisely
-        # what a swing-up must build up, so charging for it everywhere makes the
-        # controller's own cost fight the maneuver it is trying to perform. Near
-        # upright the penalty is still wanted: it damps the catch, and the LQR only
-        # takes over below 1 rad/s.
-        + params["w_velocity"] * near * (cart_vel**2 + pole_vel**2)
+        + params["w_velocity"] * (cart_vel**2 + pole_vel**2)
         + params["w_cart_vel_near"] * near * cart_vel**2
     ).sum(axis=1)
     effort = params["w_control"] * (controls**2).sum(axis=1)
