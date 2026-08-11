@@ -26,6 +26,18 @@ PARAMS = {
     "w_cart_near": 20.0,    # extra cart-position weight, gated on near-upright
     "w_cart_vel_near": 2.0, # cart-velocity damping, gated on near-upright
     "near_width": 0.4,      # rad: gate width, exp(-(angle/near_width)^2)
+    # LQR stabilizer that takes over once the pole is caught. Its gains are
+    # derived from the frozen plant model at construction time, not tuned by hand:
+    # lqr_q / lqr_r are the Riccati weights on [cart, angle, cart_vel, pole_vel].
+    "lqr_q": (1.0, 50.0, 0.5, 5.0),
+    "lqr_r": 0.05,
+    # Handover thresholds. Engage is deliberately tight (the linear law cannot
+    # catch a fast-rotating pole); exit is loose so MPPI is only recalled if the
+    # pole is genuinely lost, not for a small transient.
+    "lqr_engage_angle": 0.25,     # rad
+    "lqr_engage_pole_vel": 1.0,   # rad/s
+    "lqr_exit_angle": 0.50,       # rad
+    "lqr_exit_pole_vel": 2.50,    # rad/s
 }
 
 
@@ -66,8 +78,19 @@ def stage_cost(states: np.ndarray, controls: np.ndarray, idx: dict[str, int],
     return traj + effort
 
 
-class MPPIController:
-    """Model Predictive Path Integral controller over the frozen plant model."""
+class HybridController:
+    """MPPI swing-up handing over to an LQR stabilizer once the pole is caught.
+
+    The two phases of this task want opposite things from a controller. Swinging
+    the pole up is a large, non-linear maneuver that needs the whole rail and
+    aggressive, exploratory control: sampling MPPI does it reliably. Holding the
+    pole inside 0.05 rad while returning the cart to centre is a precision
+    regulation problem, and a sampling controller is a poor regulator — its
+    applied control carries the sampling noise, which is what keeps shaking the
+    pole out of the success band. So MPPI runs until the pole is caught, then a
+    linear-quadratic feedback law takes over, with hysteresis back to MPPI if the
+    pole is genuinely lost.
+    """
 
     def __init__(self, params: dict):
         self.params = dict(params)
@@ -88,14 +111,97 @@ class MPPIController:
         self.rng: np.random.Generator | None = None
         self.U = np.zeros(int(self.params["horizon"]))
 
+        # Stabilizer gains, derived once from the frozen plant (no runtime cost).
+        self.K = self._build_lqr()
+        self._lqr_active = False
+
+    # -- LQR stabilizer ----------------------------------------------------
+
+    def _period_map(self, data: mujoco.MjData, x: np.ndarray, u: float) -> np.ndarray:
+        """One control period of the true plant: hold `u` for DECIMATION sim steps."""
+        mujoco.mj_resetData(self.model, data)
+        data.qpos[0], data.qpos[1] = x[0], x[1]
+        data.qvel[0], data.qvel[1] = x[2], x[3]
+        data.ctrl[0] = u
+        mujoco.mj_forward(self.model, data)
+        for _ in range(self.decimation):
+            mujoco.mj_step(self.model, data)
+        return np.array([data.qpos[0], data.qpos[1], data.qvel[0], data.qvel[1]])
+
+    def _build_lqr(self) -> np.ndarray:
+        """Discrete LQR gain about the upright fixed point, from the frozen model.
+
+        The dynamics are linearized by central finite differences of the
+        control-period map (`mjd_transitionFD` cannot be used here: the frozen
+        model integrates with RK4, which it rejects), then the discrete Riccati
+        equation is iterated to convergence. Done once in the constructor, so it
+        costs nothing against the real-time budget.
+        """
+        data = mujoco.MjData(self.model)
+        nx = 4
+        x0 = np.zeros(nx)
+        hx = hu = 1e-5
+
+        A = np.empty((nx, nx))
+        for j in range(nx):
+            e = np.zeros(nx)
+            e[j] = hx
+            A[:, j] = (self._period_map(data, x0 + e, 0.0)
+                       - self._period_map(data, x0 - e, 0.0)) / (2.0 * hx)
+        B = ((self._period_map(data, x0, hu)
+              - self._period_map(data, x0, -hu)) / (2.0 * hu)).reshape(nx, 1)
+
+        Q = np.diag(np.asarray(self.params["lqr_q"], dtype=float))
+        R = np.array([[float(self.params["lqr_r"])]])
+        P = Q.copy()
+        for _ in range(20000):
+            BtP = B.T @ P
+            K = np.linalg.solve(R + BtP @ B, BtP @ A)
+            P_next = Q + A.T @ P @ (A - B @ K)
+            if np.max(np.abs(P_next - P)) < 1e-12:
+                P = P_next
+                break
+            P = P_next
+        BtP = B.T @ P
+        return np.linalg.solve(R + BtP @ B, BtP @ A)      # (1, 4)
+
+    def _lqr_engaged(self, x: np.ndarray) -> bool:
+        """Hysteretic handover: engage on a caught pole, release on a lost one."""
+        angle, pole_vel = abs(x[1]), abs(x[3])
+        if self._lqr_active:
+            if (angle > float(self.params["lqr_exit_angle"])
+                    or pole_vel > float(self.params["lqr_exit_pole_vel"])):
+                self._lqr_active = False
+                # Hand a clean slate back to MPPI: the shelved plan is stale.
+                self.U = np.zeros(int(self.params["horizon"]))
+        elif (angle <= float(self.params["lqr_engage_angle"])
+                and pole_vel <= float(self.params["lqr_engage_pole_vel"])):
+            self._lqr_active = True
+        return self._lqr_active
+
     def reset(self, seed: int) -> None:
         """Clear the nominal plan and (re)seed the sampler deterministically."""
         self.rng = np.random.default_rng(seed)
         self.U = np.zeros(int(self.params["horizon"]))
+        self._lqr_active = False
 
     def plan(self, state: np.ndarray) -> float:
         """Return the control to apply now, given the current full-physics state."""
         assert self.rng is not None, "call reset(seed) before plan()"
+
+        x = np.array([
+            state[self.idx["cart_pos"]],
+            prepare.wrap_angle(state[self.idx["pole_angle"]]),
+            state[self.idx["cart_vel"]],
+            state[self.idx["pole_vel"]],
+        ])
+        if self._lqr_engaged(x):
+            return float(np.clip(-(self.K @ x)[0], -1.0, 1.0))
+
+        return self._plan_mppi(state)
+
+    def _plan_mppi(self, state: np.ndarray) -> float:
+        """The sampling swing-up planner (used until the stabilizer engages)."""
         H = int(self.params["horizon"])
         K = int(self.params["n_samples"])
         D = self.decimation
@@ -136,6 +242,6 @@ class MPPIController:
         self._rollout.close()
 
 
-def build_controller() -> MPPIController:
+def build_controller() -> HybridController:
     """Factory used by prepare/train/test to instantiate the controller."""
-    return MPPIController(PARAMS)
+    return HybridController(PARAMS)
