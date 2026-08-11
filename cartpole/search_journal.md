@@ -430,3 +430,32 @@ the timing of the catch rather than in anything visible in the final state.
 the next idea is to stop the controller's own cost from fighting the pumping: the
 `w_velocity` term penalizes pole angular velocity everywhere, and angular velocity is
 exactly the quantity a swing-up has to build up.
+
+---
+
+## Iteration 11 — gate the velocity penalty on near-upright too (discard)
+
+**Changed:** in `stage_cost`, the velocity term became
+`w_velocity * near * (cart_vel^2 + pole_vel^2)` instead of applying at all angles.
+
+**Why:** pole angular velocity is the quantity a swing-up must build, so charging for
+it throughout the maneuver has the controller's own cost fighting the maneuver. Near
+upright the penalty is still useful — it damps the catch, and the LQR only engages
+below 1 rad/s — so gating rather than removing it seemed like the right shape.
+
+**Result:** `val_success_rate = 1.0000` (tie), `val_mean_cost = 7.8983` against the
+7.8832 best, so tie-break 1 goes the wrong way by about 0.2 %,
+`val_time_to_upright = 2.4580` (better than 2.4810), `val_plan_time_ms = 2.829`.
+Tie-break 1 is decided before tie-break 2, so this is a discard.
+
+**What the video shows:** nothing distinguishable from iteration 10 — pump, catch,
+centre, freeze, 0.000 rad and 0.000 m on all three ICs.
+
+**Discarded**, reset to iteration 10. The honest reading is that this change is
+neutral: it buys a slightly earlier catch and pays for it with slightly more
+integrated cost, and both differences are a fraction of a percent. The velocity
+penalty was not the obstacle. That also suggests the remaining cost is not going to
+move via small reweightings of the existing quadratic terms — the swing-up transit
+itself is what costs, so the next attempt should give the planner a genuinely
+different objective for that phase: an energy-shaping term that asks for the energy
+needed to reach upright rather than for a smaller angle error.
