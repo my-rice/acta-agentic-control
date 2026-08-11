@@ -13,8 +13,8 @@ import prepare
 # ===========================================================================
 
 PARAMS = {
-    "horizon": 130,         # planning horizon [control steps]
-    "n_samples": 80,        # MPPI rollouts per control step
+    "horizon": 80,          # planning horizon [control steps]
+    "n_samples": 128,       # MPPI rollouts per control step
     "temperature": 0.5,     # MPPI lambda (softmax temperature)
     "noise_sigma": 1.0,     # exploration std on the (clipped) controls
     "w_angle": 10.0,        # cost weight: pole angle error from upright
