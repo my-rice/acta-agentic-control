@@ -6,3 +6,4 @@ iter	commit	track_score	score_sem	score_seedA	score_seedB	score_seedC	track_rmse
 04	a2fce47	0.317627	0.027738	0.265988	0.325889	0.361003	0.292054	0.328781	1.704820	0.219309	0.515578	NA	discard	videos/iter_04_discard.mp4	add reference-lookahead observation at t+3/6/12 steps (51 extra obs dims)
 05	95f20a0	0.260860	0.018796	0.227617	0.262284	0.292680	0.242066	0.268407	1.252951	0.168620	0.619048	NA	discard	videos/iter_05_discard.mp4	enable track_vel Gaussian velocity kernel at weight +0.5
 06	94b0186	0.166838	0.012564	0.167228	0.144885	0.188402	0.144583	0.164357	1.483692	0.080632	0.809524	NA	keep	videos/iter_06_keep.mp4	desired_kl 0.03 -> 0.06 (push the winning learning-speed knob further)
+07	99495de	0.351395	0.037719	0.276175	0.384047	0.393963	0.329080	0.369756	1.487674	0.206426	0.529902	NA	discard	videos/iter_07_discard.mp4	entropy_coef 0.005 -> 0.0005 (anneal exploration for precision)

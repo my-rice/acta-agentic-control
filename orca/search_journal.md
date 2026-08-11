@@ -293,3 +293,39 @@ entropy bonus is now buying exploration the policy does not need at a price (pre
 longer afford.
 
 ---
+
+## Iteration 7 — `entropy_coef` 0.005 → 0.0005 (commit `99495de`)
+
+**Changed**: in `train.py`, `config_pars["entropy_coef"]` from `0.005` to `0.0005`. Nothing else.
+
+**Hypothesis**: from iteration 6, the policy is resolution-limited by its own exploration noise
+(±0.28 rad at the end of training against a 0.135 rad residual). Weakening the entropy bonus by 10×
+should let the action std anneal much further and expose the fine gradient of the `track_pos`
+kernel.
+
+**Result**: seed A `0.276175`, seed B `0.384047`, seed C `0.393963` → **mean `0.351395`, s.e. `0.037719`**.
+Against the incumbent mean `0.166838` with s.e. `0.012564`, this is `+0.185`, ~15× the noise in the
+wrong direction and the worst regression of the search: **discard**. `success_rate` falls
+`0.810 → 0.530`, `track_rmse` `0.145 → 0.329`.
+
+**Why it failed — and what it revealed**: the final action std is barely different (`0.25` here
+against `0.28` for the incumbent), so the change did *not* do what it was meant to do. What it
+removed was the *shape* of the schedule. With `entropy_coef = 0.005` the std **rises** from `0.50`
+to `0.58` over the first ~150 iterations and only then anneals; with `0.0005` it decays
+monotonically from the start. That mid-training widening is not incidental — it is when the policy
+is learning to reach the far poses, and suppressing it costs half the successes. Exploration, not
+precision, is still the scarce resource at this budget.
+
+**Video** (`videos/iter_07_discard.mp4`): back to loose, half-formed gestures; `fist` does not
+close and several counting poses are ambiguous.
+
+**Status**: `discard`. The incumbent (iteration 6, `94b0186`, mean `0.166838`) stands. One
+consecutive iteration with no new best.
+**Next**: the resolution limit is real but the entropy coefficient is the wrong instrument, because
+it controls exploration and precision with a single number. `HAND_ACTION_SCALE` separates them: the
+distribution's std lives in *action* units, so halving the scale to `0.5` halves the exploration
+noise measured in *radians of joint target* — the precision that matters — while leaving the
+entropy bonus, and therefore the exploration schedule that iteration 7 just proved valuable,
+completely untouched. The policy simply has to output ~2.8 instead of ~1.4 for full flexion.
+
+---
