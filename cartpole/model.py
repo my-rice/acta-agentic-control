@@ -15,7 +15,7 @@ import prepare
 PARAMS = {
     "horizon": 40,          # planning horizon [control steps]
     "n_samples": 256,       # MPPI rollouts per control step
-    "elite_frac": 0.1,      # fraction of best-ranked samples averaged per update
+    "temperature": 0.5,     # MPPI lambda (softmax temperature)
     "noise_sigma": 1.0,     # exploration std on the (clipped) controls
     "w_angle": 10.0,        # cost weight: pole angle error from upright
     "w_cart": 1.0,          # cost weight: cart position from centre (always on)
@@ -100,7 +100,7 @@ class MPPIController:
         K = int(self.params["n_samples"])
         D = self.decimation
         sigma = float(self.params["noise_sigma"])
-        n_elite = max(1, int(round(float(self.params["elite_frac"]) * K)))
+        temperature = float(self.params["temperature"])
 
         # Sample noisy control sequences around the nominal plan, clip to range.
         eps = self.rng.normal(0.0, sigma, size=(K, H))
@@ -120,15 +120,12 @@ class MPPIController:
 
         costs = stage_cost(out_state, V, self.idx, self.params)
 
-        # CEM-style elite averaging instead of a softmax over all samples. The
-        # softmax weighting is sensitive to the absolute cost scale, and the cost
-        # here is a horizon sum: an absolute lambda collapses onto the single best
-        # sample (noisy, jittery control) while a spread-normalized lambda goes
-        # nearly uniform (the update averages to zero and the plan stalls). Ranking
-        # is scale-free: always average exactly the best `n_elite` samples, which
-        # stays selective while cutting the sampling noise in the applied control.
-        elite = np.argpartition(costs, n_elite - 1)[:n_elite]
-        self.U = self.U + eps[elite].mean(axis=0)               # (H,)
+        # Path-integral (softmax) weighting; shift by the min for stability.
+        beta = costs.min()
+        weights = np.exp(-(costs - beta) / max(temperature, 1e-6))
+        weights /= weights.sum()
+
+        self.U = self.U + (weights[:, None] * eps).sum(axis=0)  # (H,)
         u0 = float(np.clip(self.U[0], -1.0, 1.0))
 
         # Receding-horizon warm start: shift the plan, append a zero.
