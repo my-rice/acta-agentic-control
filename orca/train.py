@@ -27,7 +27,7 @@ config_pars = {
     # real cap on how far the policy can move per iteration. The runs are
     # compute-limited (the error is still falling at iteration 399), so spend
     # the frozen budget on larger steps.
-    "desired_kl": 0.03,
+    "desired_kl": 0.06,
     "clip_param": 0.2,
     "num_learning_epochs": 5,
     "num_mini_batches": 4,
