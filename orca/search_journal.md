@@ -329,3 +329,41 @@ entropy bonus, and therefore the exploration schedule that iteration 7 just prov
 completely untouched. The policy simply has to output ~2.8 instead of ~1.4 for full flexion.
 
 ---
+
+## Iteration 8 — `HAND_ACTION_SCALE` 1.0 → 0.5 (commit `a3a3c70`)
+
+**Changed**: in `model.py`, `HAND_ACTION_SCALE` from `1.0` to `0.5`. Nothing else.
+
+**Hypothesis**: as set out above — halve the radians of joint target that one unit of exploration
+noise corresponds to, buying precision without touching the entropy schedule.
+
+**Result**: seed A `0.189623`, seed B `0.360772`, seed C `0.250837` → **mean `0.267077`, s.e. `0.050069`**.
+Against the incumbent mean `0.166838` with s.e. `0.012564`: `+0.100`, **discard**. Note the seed
+spread is the widest of the whole search (`0.19` to `0.36`), which is itself a symptom.
+
+**Why it failed**: the entropy bonus regulates entropy in *action* units, so PPO simply inflated the
+distribution to compensate. `Mean action std` climbs to `0.88` here against `0.58` for the
+incumbent — in joint-target radians that is `0.44` versus `0.58`, i.e. the intended halving never
+happened and what actually changed was that the network now has to emit outputs twice as large to
+reach the same poses. Less exploration in joint space, a harder mapping to fit, and the same
+precision.
+
+Taken with iteration 7, this closes off the whole approach: the entropy bonus pins the exploration
+at roughly 0.5 rad of joint-space dither no matter how the action is scaled, and every attempt to
+go below that has cost more in reach than it returned in precision. **Exploration is the scarce
+resource at this budget, and ~0.5 rad is close to the right amount.**
+
+**Video** (`videos/iter_08_discard.mp4`): fingers move sluggishly and stop short; several poses are
+only approximated, and the run-to-run inconsistency visible in the seed spread shows up as a
+generally unconvincing `fist`.
+
+**Status**: `discard`. The incumbent (iteration 6, `94b0186`, mean `0.166838`) stands. Two
+consecutive iterations with no new best.
+**Next**: stop trying to shrink the noise and instead shape the reward to match it. During training
+the typical joint error is ~0.4 rad, but `track_pos` is a Gaussian with `std = 0.15`, so it returns
+`exp(-7) ≈ 0.0008` — the kernel is switched off for essentially the entire run and all the shaping
+is coming from the L1 term, whose gradient is constant and therefore says nothing about being
+*close*. Widening it to `std = 0.35` puts the kernel back inside the operating range and restores a
+pull that strengthens as the joint approaches its reference.
+
+---
