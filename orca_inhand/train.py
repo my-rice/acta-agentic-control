@@ -14,7 +14,11 @@ from mjlab.rl import RslRlModelCfg, RslRlOnPolicyRunnerCfg, RslRlPpoAlgorithmCfg
 
 config_pars = {
     # PPO algorithm.
-    "learning_rate": 1e-3,
+    # Lowered from 1e-3, which is high for PPO: the adaptive-KL schedule reacts
+    # after a large update rather than preventing one, so a lower base rate lets
+    # the policy refine its strategy within the fixed budget instead of thrashing
+    # around it. Iteration 10 showed loosening the search hurts; this sharpens it.
+    "learning_rate": 3e-4,
     "schedule": "adaptive",          # "adaptive" | "fixed"
     "gamma": 0.99,
     "lam": 0.95,
