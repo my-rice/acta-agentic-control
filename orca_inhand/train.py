@@ -26,7 +26,11 @@ config_pars = {
     "max_grad_norm": 1.0,
     "value_loss_coef": 1.0,
     # Actor / critic network.
-    "hidden_dims": (512, 256, 128),
+    # Widened, paired with the wider reorient kernel in model.py. Solo
+    # (iteration 12) this was +0.032, failing by seed-dependent instability
+    # rather than consistently — the signature of a network under-constrained by
+    # its learning signal.
+    "hidden_dims": (1024, 512, 256),
     "activation": "elu",
     "obs_normalization": True,
     # Action distribution of model.ClampedLogStdGaussian

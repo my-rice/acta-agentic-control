@@ -193,8 +193,12 @@ def build_controller() -> dict:
 
     # BASELINE reward: reach the target yaw, keep the cube held, stay smooth.
     rewards = {
+        # std widened from 0.25, paired with the wider network in train.py.
+        # Solo (iteration 9) this was +0.026; the pairing tests whether the denser
+        # reward gradient a wide kernel gives across the whole error range is what
+        # the larger network needed to train reliably.
         "reorient": RewardTermCfg(
-            func=reorient_reward, weight=1.0, params={"std": 0.25}
+            func=reorient_reward, weight=1.0, params={"std": 0.35}
         ),
         # Raised from 0.5: the L1 term below pushes harder near the target and
         # shakes the cube loose more often, so the anti-drop side has to hold up
