@@ -182,6 +182,76 @@ still working continuously, including during the hold windows when the cube is a
 exactly the `action_slew` of 0.126 that is eating the gain.
 
 **Status.** `tie` — the incumbent baseline stands and `best_model/` is unchanged, despite the candidate being
-better on all six sub-metrics. Reset to the best kept commit before the next candidate.
+better on all six sub-metrics. Reset to the best kept commit before the next candidate (`574338a`).
+
+**Feedback / next.** The user chose to pair the two smoothness levers: `action_rate` to `-0.20` and
+`init_std` to `0.3`. That became iteration 3.
+
+---
+
+### Iteration 3 — smoothness push: `action_rate -0.20` + `init_std 0.3` (`030c617`)
+
+**What was changed.** Built on iteration 2's reward (L1 `reorient_reach = -2.0`, `keep_held = 1.5`), then two
+edits: `action_rate` weight from `-0.05` to `-0.20` in `model.py`, and `init_std` from `0.5` to `0.3` in
+`train.py`'s `config_pars`.
+
+A protocol note, recorded so the history is honest: Section 1 says not to build further work on a `tie`
+candidate, and this iteration does exactly that by stacking on iteration 2's reward. It was run this way on
+the user's explicit instruction. The reasoning offered at the time was that iteration 2's tie was a failure to
+*resolve* a difference rather than evidence against the candidate — it beat the baseline on all six
+sub-metrics — and that the decision here is still made against the baseline incumbent, so the decision rule
+itself is not compromised. The risk being accepted is that a chain built on unresolved ground can drift away
+from the incumbent without any single step being caught.
+
+**Why.** After iteration 2, smoothness was the only component still worse than baseline: `action_slew` 0.1257
+against the baseline's 0.1022, costing `+0.007` in the composite, and the video showed exactly where it came
+from — fingers working continuously through the hold windows when the cube was already on target. A 4x heavier
+action-rate penalty attacks that directly, and the lower `init_std` reduces the exploration noise injected into
+the actions, which usually shows up as slew too.
+
+**What happened.** All three runs completed.
+
+| Seed | `reorient_score` | `orient_rmse` | `hold_err` | `drop_rate` | `success` | `settle_time` | `action_slew` |
+|---|---|---|---|---|---|---|---|
+| A = 3742 | 0.336279 | 0.232234 | 0.204076 | 0.081055 | 0.744873 | 0.145562 | 0.076634 |
+| B = 101  | 0.342949 | 0.237717 | 0.211648 | 0.083008 | 0.748779 | 0.148823 | 0.074081 |
+| C = 202  | 0.366341 | 0.251516 | 0.226364 | 0.092773 | 0.718750 | 0.165137 | 0.073507 |
+
+**Mean = 0.348523, s.e. = 0.009115**, against the incumbent's `0.311981 +/- 0.025353`. That is above
+`0.337334`, so this is a **discard** — the first unambiguous verdict of the experiment.
+
+The smoothness lever worked, and overshot spectacularly. `action_slew` fell from 0.1257 to 0.0747, comfortably
+the smoothest policy of any iteration and well under the baseline's 0.1022 — a `-0.015` gain in the composite,
+slightly more than predicted. Everything else collapsed to pay for it. `orient_rmse` rose from 0.2066 to
+0.2405 (worse than the baseline's 0.2192, and worse than any previous iteration), `hold_err` from 0.1768 to
+0.2140, `settle_time` from 0.115 s to 0.153 s, and `success` fell from 0.812 to 0.737. The drop rate went the
+wrong way too, from 0.0449 back up to 0.0856, undoing all of iteration 2's containment gain. Net: `-0.015` of
+smoothness bought `+0.034` of orientation and `+0.041` of drops.
+
+The mechanism is straightforward in hindsight. This task is manipulated entirely through repeated
+make-and-break finger contacts — the hand *has* to move its fingers to turn the cube, and every one of those
+contact cycles registers as action rate. Penalizing action rate at `-0.20` therefore does not penalize
+"chatter" specifically; it penalizes manipulation itself. The optimizer found the obvious solution: stop
+manipulating. And a hand that stops working its fingers also stops actively re-cradling the cube, which is why
+the drops came back even with `keep_held` still at `1.5`.
+
+Because the two levers were paired, this run cannot separate their contributions. Both plausibly push the same
+way — a lower `init_std` also reduces action variation — so the `-0.20` weight is the prime suspect but is not
+proven to be the sole cause. If this direction is ever revisited, they should be split.
+
+The useful conclusion is a bound rather than a candidate: `action_slew` around 0.075 is achievable but costs
+far more than it is worth at `SMOOTH_LAMBDA = 0.3`. Smoothness is a `0.03`-scale term in this metric while
+orientation is a `0.21`-scale one, so trading accuracy for smoothness is structurally a bad deal. Iteration
+2's `0.126` slew is not the problem worth solving.
+
+**What the video shows.** `videos/iter_03_discard.mp4`. The contrast with iteration 2 is stark and it is
+exactly what the numbers say. The fingers are largely extended and static, held out fairly flat instead of
+curling around the cube, and they no longer make the repeated working contacts that turned it. The cube sits
+lower and less enveloped in the palm, and the hand looks passive — it is holding a pose rather than
+manipulating. The cube's yaw barely tracks the goal switches. It is a visibly smoother policy and a visibly
+worse one.
+
+**Status.** `discard`. The incumbent baseline stands, `best_model/` is unchanged, and both `model.py` and
+`train.py` are reset to the incumbent state before the next candidate.
 
 **Feedback / next.** Awaiting the user's feedback.
