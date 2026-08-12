@@ -26,6 +26,7 @@ if TYPE_CHECKING:
 # Low-level controller (PD position servos)
 # ===========================================================================
 
+# FROZEN low-level control, imported from prepare
 HAND_KP = prepare.HAND_KP
 HAND_KD = prepare.HAND_KD
 HAND_ACTION_SCALE = prepare.HAND_ACTION_SCALE

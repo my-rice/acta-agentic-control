@@ -78,7 +78,7 @@ A `tie` counts as "no new best" for the stop conditions.
 |---|---|---|
 | `prepare.py` | The task: the palm-up hand and the cube, the goal generator, the metric, the actuator hardware, the seeds, the episode length, the control rate, the compute budget, the training driver, and the ground-truth scorer `score_checkpoint`. | **No** |
 | `assets/` | The vendored Orcahand MJCF + meshes. | **No** |
-| `model.py` | The controller: observations, rewards, PD gains, action scale, action distribution. | **Yes** |
+| `model.py` | The controller: observations, rewards, action distribution. The PD gains and the action scale are imported from `prepare.py` and are frozen. | **Yes** |
 | `train.py` | Single-run PPO trainer (one invocation, one run, one seed) + the `config_pars` learning setup. | **Yes** |
 | `test.py` | Held-out final evaluation, for reporting only. Never used to decide. | **No** |
 | `view_policy.py` | Viewing utility: live viewer, or headless mp4 of a trained policy. Used to record the per-iteration video. | **No** |
@@ -102,6 +102,7 @@ The training seed is selected with `--seed` and is restricted to
 - The evaluation protocol and the metric.
 - The compute budget (`TRAIN_NUM_ENVS`, `NUM_STEPS_PER_ENV`, `MAX_ITERATIONS`), so that every run costs the same.
 - The actuator hardware imported from `prepare.py`: the torque limit (`HAND_EFFORT_LIMIT`), the armature (`HAND_ARMATURE`), and the friction loss (`HAND_FRICTIONLOSS`).
+- The low-level control imported from `prepare.py`: the PD gains (`HAND_KP`, `HAND_KD`) and the action scale (`HAND_ACTION_SCALE`).
 - The palm-up mounting, the cube, and the grasp pose.
 - `test.py`, which must stay untouched, and `train.py`'s role as a **single-run** trainer (one invocation, one run, one seed from the allowed set).
 - No new packages or dependencies: use only what the project already provides.
@@ -117,7 +118,6 @@ In `model.py`:
 
 - the **observation** terms and the noise added to each. The current set is `joint_pos`, `joint_vel`, `cube_pos`, `cube_quat`, `cube_ang_vel`, `target_yaw`, `yaw_err`, `actions`;
 - the **reward** terms, their weights and their functional forms. The baseline dict holds `reorient` (Gaussian kernel on the folded yaw error, tunable `std`), `keep_held` (Gaussian kernel on cube slip from the rest pose), `action_rate` (action-rate penalty), and `reorient_reach` (L1 yaw-error penalty, which is inactive and can be enabled with a **negative** weight);
-- the low-level gains `HAND_KP`, `HAND_KD` and the action scale `HAND_ACTION_SCALE`. They default to the values in `prepare.py`, but they are a controller choice, not hardware: override them in `model.py` if a stiffer or more compliant hand helps. The torque limit still caps what they can deliver;
 - the numeric parameters of the exploration distribution `ClampedLogStdGaussian` (`init_std`, `log_std_min`, `log_std_max`).
 
 In `train.py`:
@@ -128,10 +128,10 @@ Larger, structural changes are explicitly in scope. For example, you may:
 
 - rewrite the reward from scratch: a different reorientation kernel or a different reach/hold/anti-drop trade-off, terms on contact or grip quality, finger-gaiting incentives, angular-velocity shaping, curriculum-like schedules, anything you can justify;
 - add, remove or redesign observation terms, including new quantities you compute yourself (error derivatives, goal lookahead, observation histories, contact features);
-- change the action interface: a different action term, a different offset convention, action filtering or rate limiting;
+- change the action interface: a different action term, a different offset convention, action filtering or rate limiting, as long as the effective joint-offset scale stays `HAND_ACTION_SCALE` (see the frozen list above);
 - change the learning setup materially: network size and shape, the exploration schedule, learning-rate and KL schedules, PPO epochs and minibatching.
 
-The only hard interface constraints are that `build_controller()` must keep returning a dict with the keys `actuators`, `actions`, `observations`, `rewards`, `sensors`, because `prepare.build_env_cfg` consumes exactly those, and the actuator target expressions must keep covering all 17 hand joints.
+The only hard interface constraints are that `build_controller()` must keep returning a dict with the keys `actuators`, `actions`, `observations`, `rewards`, `sensors`, and that the actuator target expressions must keep covering all 17 hand joints.
 
 Prefer changes with a realistic chance of a substantial improvement. 
 Avoid tiny parameter nudges until a promising controller family has been found.
@@ -197,7 +197,7 @@ At the end of every iteration, before doing anything else, post to the user:
 - **The videos**: the path of this iteration's video and of the current best policy's video (`best_model/policy.mp4`), so the user can watch them.
 - **A concrete suggestion** for what to try next, and then an explicit request for the user's feedback.
 
-Then **stop and wait**. The user replies with simple, high-level feedback (for example: "it's dropping too much, prioritize keeping it held", "try stiffer fingers", "reorientation looks good, reduce the chatter", "explore more"). 
+Then **stop and wait**. The user replies with simple, high-level feedback (for example: "it's dropping too much, prioritize keeping it held", "it under-rotates on the big targets", "reorientation looks good, reduce the chatter", "explore more"). 
 Translate that feedback into the next single experimental change. Do not run another training iteration until the user has responded.
 
 Never batch several iterations without pausing, and never continue past the presentation step on your own initiative.
@@ -309,4 +309,4 @@ At convergence, make sure `best_model/` (checkpoint + card + video) is committed
 
 1. First find a regime that reorients the cube toward the target at all while keeping it held (low `drop_rate`). A policy that reorients well but drops often scores badly, and so does one that never turns the cube.
 2. Once it reorients without dropping, push the error down: tune the reward terms (reorientation kernel width, the `keep_held` weight, the optional `reorient_reach` L1 lever, smoothness), add informative observations, and refine the PPO hyperparameters.
-3. Repeat: explore materially different ideas: the reach/hold/anti-drop trade-off, the observation set, stiff vs. compliant gains, network size, learning-rate / KL schedules, exploration; then refine only the candidates that show clear promise.
+3. Repeat: explore materially different ideas: the reach/hold/anti-drop trade-off, the observation set, the action interface, network size, learning-rate / KL schedules, exploration; then refine only the candidates that show clear promise.
