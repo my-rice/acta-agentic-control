@@ -26,7 +26,12 @@ config_pars = {
     "max_grad_norm": 1.0,
     "value_loss_coef": 1.0,
     # Actor / critic network.
-    "hidden_dims": (512, 256, 128),
+    # Widened from (512, 256, 128). The reward and the observation set have both
+    # been ruled out as the binding constraint, which leaves representational
+    # capacity as the remaining candidate. learning_rate stays at 1e-3: iteration
+    # 11 showed 3e-4 under-trains at this fixed budget, so pairing them would
+    # confound the result.
+    "hidden_dims": (1024, 512, 256),
     "activation": "elu",
     "obs_normalization": True,
     # Action distribution of model.ClampedLogStdGaussian
