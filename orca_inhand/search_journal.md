@@ -732,4 +732,64 @@ an under-trained run looks like.
 **Status.** `discard`. Iteration 5 remains the confirmed best; `best_model/` unchanged; `train.py` reset to
 the baseline learning setup.
 
-**Feedback / next.** Awaiting the user's feedback. Network capacity is queued next, as the user requested.
+**Feedback / next.** The user approved running the queued capacity change. That became iteration 12.
+
+---
+
+### Iteration 12 — widen the network to `(1024, 512, 256)` (`037c22a`)
+
+**What was changed.** `config_pars["hidden_dims"]`, `(512, 256, 128) -> (1024, 512, 256)`, for both actor and
+critic. `learning_rate` deliberately left at `1e-3` rather than paired with the lower rate originally
+suggested: iteration 11 had just shown `3e-4` under-trains at this budget, so pairing them would have masked
+the capacity effect and reintroduced the iteration-3 confound.
+
+**Why.** By elimination. The reward has been ruled out (iterations 1-4, 8, 9), the observation set has been
+ruled out (5, 6), the strategy cannot be constrained (7), and the search dynamics have been ruled out (10, 11).
+That leaves representational capacity as the last in-scope candidate for the binding constraint. The argument
+against it made at iteration 5 — a 71-dim input does not obviously need more than `(512, 256, 128)` — still
+holds, but the evidence has shifted enough to make it worth testing rather than assuming.
+
+**What happened.** All three runs completed.
+
+| Seed | `reorient_score` | `orient_rmse` | `hold_err` | `drop_rate` | `success` | `settle_time` | `action_slew` |
+|---|---|---|---|---|---|---|---|
+| A = 3742 | 0.330916 | 0.229429 | 0.201153 | 0.065430 | 0.756592 | 0.137339 | 0.120192 |
+| B = 101  | 0.268824 | 0.209669 | 0.175850 | 0.024414 | 0.794922 | 0.136128 | 0.115803 |
+| C = 202  | 0.267624 | 0.196150 | 0.156736 | 0.032227 | 0.852051 | 0.107310 | 0.130828 |
+
+**Mean = 0.289121, s.e. = 0.020900**, against the best's `0.257361 +/- 0.004000`. That is `+0.032`, a
+**discard** — but with the widest seed spread since the baseline itself, and the spread is the finding.
+
+The prediction made before the run was that a fixed-budget capacity increase would either show the iteration-11
+signature (thin losses everywhere, no behavioral change, ambiguous) or a clean "capacity does not help". It
+showed neither cleanly, and the honest answer is the ambiguous one, leaning toward *unreliable training*
+rather than *useless capacity*:
+
+- Seed C reached `orient_rmse` 0.1962, matching the incumbent's 0.1957, and `success` 0.852, which actually
+  **beats** the incumbent's 0.836 — the best success rate recorded in the experiment. Its composite of 0.2676
+  is only 0.010 behind the best.
+- Seed B is right behind it at 0.2688, with the second-lowest drop rate of the experiment (0.0244).
+- Seed A collapsed to 0.3309, with `drop_rate` 0.0654 (nearly triple its siblings) and `success` 0.757.
+
+So two of three runs landed essentially at incumbent quality and one landed badly, which is what an
+under-constrained optimization looks like at a fixed budget, not what a capacity ceiling looks like. A network
+that genuinely could not represent a better solution would fail consistently; this one succeeds or fails
+depending on the seed. The wider network has more parameters to fit from the same 2048x32x400 samples, so it is
+plausibly both slower to converge and more sensitive to initialization.
+
+What this does *not* support is the idea that more capacity unlocks anything. Even the good seeds only match
+the incumbent; none of them beat it on the composite. The most that can be claimed is that `(1024, 512, 256)`
+is roughly as good as `(512, 256, 128)` when training goes well, and worse when it does not — so the smaller
+network is the right choice at this budget. Testing capacity properly would need a longer budget, which is
+frozen, the same limitation that made iteration 11 uninterpretable.
+
+**What the video shows.** `videos/iter_12_discard.mp4` (seed A, the failed seed). The cube is noticeably
+less well seated than in iteration 5 — it tips onto an edge at several points, sitting cocked in the palm
+rather than square, and one goal transition is a visible scramble to recover it rather than a turn. The finger
+work is otherwise the familiar sweep pattern. Since this is the outlier seed, the video is not representative
+of the configuration as a whole; seeds B and C would look much closer to the incumbent.
+
+**Status.** `discard`. Iteration 5 remains the confirmed best; `best_model/` unchanged; `train.py` reset to
+the baseline network.
+
+**Feedback / next.** Awaiting the user's feedback.
