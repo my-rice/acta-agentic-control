@@ -15,7 +15,6 @@ from mjlab.envs.mdp.actions import JointPositionActionCfg
 from mjlab.managers.action_manager import ActionTermCfg
 from mjlab.managers.observation_manager import ObservationGroupCfg, ObservationTermCfg
 from mjlab.managers.reward_manager import RewardTermCfg
-from mjlab.managers.scene_entity_config import SceneEntityCfg
 from mjlab.tasks.velocity import mdp as velocity_mdp
 from mjlab.utils.noise import UniformNoiseCfg as Unoise
 
@@ -128,24 +127,6 @@ def reorient_l1(env: "ManagerBasedRlEnv") -> torch.Tensor:
     return err.abs()
 
 
-def joint_deviation_l2(
-    env: "ManagerBasedRlEnv", asset_cfg: SceneEntityCfg
-) -> torch.Tensor:
-    """Squared deviation of the selected joints from their default pose.
-
-    A penalty; give it a NEGATIVE weight. Used on the finger ABDUCTION joints:
-    a per-joint diagnostic on the iteration-5 policy showed the reorientation is
-    driven mostly by lateral abduction sweeps (r-abd 0.70, m-abd 0.69 mean
-    |action|) rather than by fingertip flexion (pip 0.38-0.44), i.e. the cube is
-    shoved sideways by the flanks of the fingers instead of being rolled. Making
-    lateral travel expensive leaves fingertip flexion as the cheap way to turn it.
-    """
-    asset: Entity = env.scene[asset_cfg.name]
-    q = asset.data.joint_pos[:, asset_cfg.joint_ids]
-    q0 = asset.data.default_joint_pos[:, asset_cfg.joint_ids]
-    return torch.square(q - q0).sum(dim=-1)
-
-
 def keep_held_reward(env: "ManagerBasedRlEnv", std: float = 0.04) -> torch.Tensor:
     """Gaussian kernel on how far the cube has slipped from its resting pose.
 
@@ -226,22 +207,6 @@ def build_controller() -> dict:
         # error goes to zero, so the last few degrees earn almost nothing; L1 keeps
         # a constant-magnitude pull all the way onto the target.
         "reorient_reach": RewardTermCfg(func=reorient_l1, weight=-2.0),
-        # Penalize lateral finger travel so the cube has to be rolled with the
-        # fingertips rather than swept sideways by the flanks of the fingers.
-        # The thumb's abduction is deliberately excluded: it is opposition, i.e.
-        # what pins the cube against the palm, not part of the sweeping shortcut.
-        "abduction_deviation": RewardTermCfg(
-            func=joint_deviation_l2,
-            weight=-0.15,
-            params={
-                "asset_cfg": SceneEntityCfg(
-                    "robot",
-                    joint_names=(
-                        "right_i-abd", "right_m-abd", "right_r-abd", "right_p-abd",
-                    ),
-                )
-            },
-        ),
     }
 
     return {
