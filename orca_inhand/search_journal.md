@@ -387,4 +387,78 @@ iteration 1.
 **Status.** **`keep`** — the new confirmed best. `best_model/` refreshed with the seed-A checkpoint
 (`model.pt`), the model card, and `policy.mp4`.
 
+**Feedback / next.** The user asked to extend the history to 5 steps and add `cube_quat` to the terms carrying
+it, and separately observed from the video that the hand does not appear to manipulate the cube with its
+fingers or fingertips but rather to align it with whole-hand movements/oscillations — a suspected reward
+workaround.
+
+That observation was checked directly with a one-off per-joint diagnostic on `best_model/model.pt`
+(256 envs at the eval seed; scratch script, not added to the repo). The whole-hand part does not hold up:
+
+| group | mean `|action|` | share of total step-to-step action change |
+|---|---|---|
+| wrist (1 joint) | 0.235 — the lowest of all 17 | 4.2% |
+| thumb (4) | 0.452 | 21.3% |
+| fingers (12) | 0.504 | 74.5% |
+
+The wrist travels 0.222 rad over an entire rollout, and structurally it could not produce the behavior anyway:
+`right_wrist` is a hinge about `(-1, 0, 0)`, a flexion/extension axis perpendicular to the palm normal, and the
+hand is welded at its base, so there is no whole-hand yaw available at all.
+
+The instinct behind the observation is nonetheless correct, about a different joint set. The magnitude is
+concentrated in the **abduction** joints — `right_r-abd` 0.70, `right_m-abd` 0.69, `right_i-abd` 0.37,
+`right_p-mcp` 0.90 — while the distal `pip` joints sit at 0.38-0.44. Abduction swings the fingers sideways
+across the palm, so the policy is sweeping the cube around with the *sides* of the fingers as a group rather
+than rolling it with the fingertips. That is still a shortcut relative to real finger gaiting; it is executed
+by lateral finger sweeps, not by hand oscillation, and the two look similar on video. Worth returning to as a
+target for a future iteration.
+
+---
+
+### Iteration 6 — history to 5 steps, `cube_quat` added to the history terms (`6898980`)
+
+**What was changed.** On the new best (iteration 5): `history_length` raised from `3` to `5` on `yaw_err` and
+`cube_ang_vel`, and `history_length=5` added to `cube_quat`. Actor observation dim `71 -> 95`, verified with
+`prepare.py` before training. Nothing else touched.
+
+**Why.** Iteration 5 established that temporal information was the binding constraint — two past steps were
+worth `-0.032` against iteration 2. The open question was whether the policy was still information-limited or
+whether a 3-frame window already saturates what it can use. Widening the window to 5 and adding the cube's own
+orientation history was the cheapest way to find the ceiling of the only direction that has produced a keep.
+
+**What happened.** All three runs completed.
+
+| Seed | `reorient_score` | `orient_rmse` | `hold_err` | `drop_rate` | `success` | `settle_time` | `action_slew` |
+|---|---|---|---|---|---|---|---|
+| A = 3742 | 0.348755 | 0.224294 | 0.197029 | 0.082031 | 0.769287 | 0.128018 | 0.141434 |
+| B = 101  | 0.323961 | 0.229869 | 0.206441 | 0.055664 | 0.737305 | 0.141831 | 0.128092 |
+| C = 202  | 0.282316 | 0.212445 | 0.177968 | 0.030273 | 0.802979 | 0.126973 | 0.131992 |
+
+**Mean = 0.318344, s.e. = 0.019384**, against the best's `0.257361 +/- 0.004000`. That is `+0.061` — more than
+fifteen times `sem_best` — so this is a clear **discard**. It is worse than the *baseline*, and every
+sub-metric regressed: `orient_rmse` 0.1957 -> 0.2222, `hold_err` 0.1580 -> 0.1938, `drop_rate` 0.0225 ->
+0.0560, `success` 0.836 -> 0.770.
+
+So the answer to the question is emphatic: the policy was not information-limited at 3 frames, and more
+history actively hurts. Two things plausibly drive that, and this run cannot separate them because the window
+width and the extra term were changed together. First, the observation grew by 34% (71 -> 95 dims) against a
+frozen compute budget and an unchanged network, so the same 400 iterations now have to learn a wider input
+with the same samples. Second, `cube_quat` is the worst candidate for a history buffer here: it is 4
+dimensions of largely redundant information (the yaw is already extracted into `yaw_err`, and the cube's tilt
+barely changes while it is cradled), carrying `+-0.01` observation noise on each of 5 copies, so 16 of the 24
+new dimensions are mostly noise.
+
+The seed spread is the other tell: s.e. jumped from 0.0040 to 0.0194, the second-noisiest iteration of the
+experiment after the baseline, and the seeds ranged over 0.066. Iteration 5's tight agreement was a sign of a
+well-conditioned learning problem; this undid it. Seed C at 0.2823 was not catastrophic, which suggests the
+configuration is trainable but no longer reliably so.
+
+**What the video shows.** `videos/iter_06_discard.mp4`. The regression is visible as a loss of the containment
+that made iteration 5 good: the fingers sit splayed wide and flatter, the cube rides lower and is no longer
+deeply cupped, and the deliberate re-gripping motion of iteration 5 is replaced by looser, less coordinated
+sweeps. The yaw arrows separate visibly at several goal switches, which they almost never did in iteration 5.
+
+**Status.** `discard`. Iteration 5 remains the confirmed best; `best_model/` is unchanged, and `model.py` is
+reset to the iteration-5 state before the next candidate.
+
 **Feedback / next.** Awaiting the user's feedback.
