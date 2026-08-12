@@ -319,4 +319,72 @@ the L1 term buys accuracy and costs drops (iter 1); a heavier `keep_held` pays t
 narrower kernel (iter 4) — have made things worse by disturbing the same reach/hold balance. The reward-tuning
 direction looks close to exhausted. The untried levers are the observation set and the learning setup.
 
+**Feedback / next.** The user asked what a larger network would do. The argument against it was that nothing
+in the evidence points at capacity — the failures have all been reward-balance failures with coherent,
+well-executed behavior, the input is only 63-dim into `(512, 256, 128)`, and the frozen compute budget means a
+larger network gets the same samples and fewer gradient steps, while needing a coupled learning-rate change.
+The user accepted that reasoning and chose the observation-history option. That became iteration 5.
+
+---
+
+### Iteration 5 — 3-step observation history on `yaw_err` and `cube_ang_vel` (`8459f46`)
+
+**What was changed.** Restored iteration 2's reward (L1 `reorient_reach = -2.0`, `keep_held = 1.5`, everything
+else baseline) and set `history_length=3` on two observation terms: `yaw_err` and `cube_ang_vel`. `mjlab`'s
+`ObservationTermCfg` supports this natively; the circular buffer holds the current step plus the two previous
+ones and is flattened into the observation, so the actor observation grows from 63 to 71 dims (`yaw_err` 1 -> 3,
+`cube_ang_vel` 3 -> 9). Verified with `prepare.py` before training: `actor_obs_dim = 71`. `train.py` untouched.
+
+**Why.** Every previous iteration changed what the policy is *paid*; this one changes what it *knows*. From a
+single frame the policy cannot tell whether the cube is rotating toward the target or has already passed it —
+it sees an instantaneous error and an instantaneous angular velocity, but not how the error is evolving. That
+is exactly the information a controller needs to avoid overshooting and to damp out a residual offset, and
+"lunges at the target, then parks at an offset" was the behavior the videos kept showing. Two past steps is
+enough to give a finite-difference view of the error derivative.
+
+**What happened.** All three runs completed.
+
+| Seed | `reorient_score` | `orient_rmse` | `hold_err` | `drop_rate` | `success` | `settle_time` | `action_slew` |
+|---|---|---|---|---|---|---|---|
+| A = 3742 | 0.265072 | 0.202792 | 0.164598 | 0.022461 | 0.823730 | 0.114575 | 0.132731 |
+| B = 101  | 0.255350 | 0.194187 | 0.162602 | 0.020508 | 0.828369 | 0.110737 | 0.135516 |
+| C = 202  | 0.251661 | 0.190161 | 0.146810 | 0.024414 | 0.857178 | 0.115361 | 0.123618 |
+
+**Mean = 0.257361, s.e. = 0.004000**, against the incumbent's `0.311981 +/- 0.025353`. The gap is `-0.0546`,
+more than twice `sem_best`, so this is a **keep** — the first of the experiment, and by a clear margin rather
+than a hair.
+
+The improvement is `-17.5%` on the selection metric and it is not concentrated in one lucky seed: the *worst*
+of the three seeds (0.2651) beats the baseline's *best* seed (0.2622) almost exactly, and beats the baseline
+mean by 0.047. The s.e. of 0.0040 is the tightest of the experiment.
+
+Where it came from is worth recording precisely, because it is not what the hypothesis predicted. The
+hypothesis was about accuracy near the target, and accuracy did improve: `orient_rmse` 0.2192 -> 0.1957,
+`hold_err` 0.1893 -> 0.1580 (the best of any iteration, a residual of ~9 deg against the baseline's ~11), and
+`success` 0.781 -> 0.836. But the single largest contribution is the **drop rate**, which fell from 0.0622 to
+0.0225 — better than iteration 2's 0.0449, which had been the best so far and which came from a reward term
+explicitly designed to prevent drops. Knowing which way the cube is already turning apparently helps the
+policy keep it more than it helps the policy aim it, which in hindsight makes sense: most drops happen when
+the hand pushes a cube that is already moving.
+
+Accounting against the baseline: orientation `-0.0234`, drops `-0.0397`, smoothness `+0.0086`. The smoothness
+regression is real (`action_slew` 0.1022 -> 0.1306, the busiest policy of the experiment) and it is simply not
+expensive at `SMOOTH_LAMBDA = 0.3`. Iteration 3 established that trying to buy it back costs far more than it
+returns, so it is being left alone deliberately.
+
+Against iteration 2 specifically — the reward this was built on — the history is worth `-0.0319`, which
+retroactively justifies having kept that unresolved configuration alive.
+
+**What the video shows.** `videos/iter_05_keep.mp4` (also `best_model/policy.mp4`). The clearest containment
+of the whole experiment: the cube sits high and square in the palm, deeply cupped, with the fingers curled
+underneath and around it rather than pushing at its face, and it stays there through every goal switch. The
+lunging of iteration 4 is gone — the reorientation is a steady, continuous turn with the fingers re-gripping
+as they go, and the cube tracks the goal without visible overshoot-and-return. The target and current yaw
+arrows stay overlapped for nearly the entire rollout. The fingers are still busy, which is where the
+`action_slew` of 0.131 comes from, but it now reads as continuous manipulation rather than the idle chatter of
+iteration 1.
+
+**Status.** **`keep`** — the new confirmed best. `best_model/` refreshed with the seed-A checkpoint
+(`model.pt`), the model card, and `policy.mp4`.
+
 **Feedback / next.** Awaiting the user's feedback.
