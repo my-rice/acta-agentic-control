@@ -21,11 +21,7 @@ config_pars = {
     "entropy_coef": 0.005,
     "desired_kl": 0.01,
     "clip_param": 0.2,
-    # Raised from 5: iterations 11 and 12 both ran into the frozen sample budget.
-    # More passes over each collected batch is the one remaining way to extract
-    # more optimization from the same samples rather than less. The adaptive KL
-    # schedule is the guard against the extra passes overshooting.
-    "num_learning_epochs": 8,
+    "num_learning_epochs": 5,
     "num_mini_batches": 4,
     "max_grad_norm": 1.0,
     "value_loss_coef": 1.0,
