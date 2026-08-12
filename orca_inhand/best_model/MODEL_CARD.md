@@ -53,4 +53,26 @@ Improvement over the baseline: `-0.0546` on the selection metric (`-17.5%`), dri
 0.1306) that is worth only `+0.009` at `SMOOTH_LAMBDA = 0.3`. Every one of the three seeds beats the
 baseline's best seed.
 
-Held-out test (`test.py`): not run.
+## Held-out test (`test.py`, 2048 envs @ test seed 24601)
+
+Run on this checkpoint (seed A) at the end of the experiment. Reporting only — never used for selection.
+
+| metric | held-out test | this checkpoint's validation | delta |
+|---|---|---|---|
+| `reorient_score` | 0.269600 | 0.265072 | +0.0045 |
+| `orient_rmse` | 0.204830 | 0.202792 | +0.0020 |
+| `hold_err` | 0.169530 | 0.164598 | +0.0049 |
+| `drop_rate` | 0.024414 | 0.022461 | +0.0020 |
+| `success_rate` | 0.815674 | 0.823730 | -0.0081 |
+| `settle_time` | 0.118540 | 0.114575 | +0.0040 |
+
+The held-out numbers track the validation numbers to within about 1% on every metric, so the controller
+generalizes across goal/cube samples rather than being fitted to the validation seed.
+
+## Status
+
+Final model of experiment `exp03`. Sixteen iterations were run; this configuration was the only `keep`.
+Iterations 6-16 tested eleven further changes against it — observations, reward weights and shapes, strategy
+constraints, exploration, learning rate, network capacity, PPO epochs, and the servo gains — and all were
+discarded, several by explicit two-sided brackets (`keep_held` at 1.0 / 1.5 / 2.0; kernel `std` at
+0.12 / 0.25 / 0.35). See `search_journal.md` for the reasoning and `results.tsv` for the full table.

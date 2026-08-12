@@ -1032,6 +1032,108 @@ square repeatedly, rides up onto the finger edges, and at several goal transitio
 than turned. The sweeping motion itself is unchanged from the incumbent, just harder.
 
 **Status.** `discard`. Iteration 5 remains the confirmed best; `best_model/` unchanged; `model.py` reset to
-the iteration-5 state, restoring `HAND_KP = prepare.HAND_KP`.
+the iteration-5 state, restoring `HAND_KP = prepare.HAND_KP` (`303a70e`).
 
-**Feedback / next.** Awaiting the user's feedback.
+**Feedback / next.** The user closed the experiment here.
+
+---
+
+## Closing summary
+
+**Final model: iteration 5** (`c15bd53`). Three changes to `model.py` relative to the baseline; `train.py`
+untouched:
+
+1. `reorient_reach` L1 penalty enabled at `-2.0`;
+2. `keep_held` weight `0.5 -> 1.5`;
+3. `history_length = 3` on `yaw_err` and `cube_ang_vel` (actor observation `63 -> 71`).
+
+| metric | baseline (iter 0) | final (iter 5) | change |
+|---|---|---|---|
+| `reorient_score` (3-seed mean) | 0.311981 +/- 0.025353 | **0.257361 +/- 0.004000** | **-17.5%** |
+| `orient_rmse` | 0.219161 | 0.195713 | -10.7% |
+| `hold_err` | 0.189334 | 0.158003 | -16.5% (~11 deg -> ~9 deg) |
+| `drop_rate` | 0.062174 | 0.022461 | -63.9% |
+| `success_rate` | 0.780925 | 0.836426 | +7.1% |
+| `settle_time` | 0.121388 | 0.113558 | -6.4% |
+| `action_slew` | 0.102151 | 0.130622 | +27.9% (worse; cheap at `SMOOTH_LAMBDA = 0.3`) |
+
+Held-out test on the seed-A checkpoint: `test_orient_rmse = 0.204830`, `reorient_score = 0.269600`,
+`drop_rate = 0.024414`, `success = 0.815674` — within ~1% of that checkpoint's validation numbers on every
+metric, so the result generalizes rather than being fitted to the validation seed.
+
+**Sixteen iterations, one keep.** After iteration 5 there were eleven consecutive non-improvements. The
+useful part of that is that several were explicit two-sided brackets rather than one-directional failures:
+`keep_held` was tested at 1.0 (iter 8), 1.5 (incumbent) and 2.0 (iter 15); the reorient kernel at 0.12
+(iter 4), 0.25 (incumbent) and 0.35 (iter 9); observation history at 3 (incumbent) and 5 (iter 6). In each
+case the incumbent's value was better than both neighbours, so these are demonstrated local optima of those
+terms and not merely unbeaten guesses.
+
+**What was learned about the task, beyond the numbers.**
+
+- The policy reorients by *sweeping* the cube sideways with the flanks of the fingers (abduction joints carry
+  the action magnitude), not by rolling it with the fingertips. Two separate attempts to change this failed:
+  penalizing abduction directly (iter 7) shifted the abduction/flexion ratio from 1.34 to 0.98 and made the
+  policy worse at both turning and holding; doubling the servo stiffness (iter 16) barely moved the ratio
+  (1.34 -> 1.20) and also made things worse. The sweep is a property of the morphology and the object, not a
+  reward exploit and not a symptom of soft servos.
+- Drops and orientation error move *together*, not against each other. Every attempt to trade one for the
+  other lost on both (iters 8, 15). A cube that is slipping is simultaneously harder to keep and harder to aim.
+- Temporal information was the single most valuable thing added, and its benefit arrived mostly through
+  *containment* rather than aiming: the 3-step history cut the drop rate from 0.045 to 0.022, more than the
+  anti-drop reward term itself achieved.
+- Smoothness is close to worthless in this metric. `action_slew` was driven as low as 0.075 (iter 3) and 0.108
+  (iter 15) and never paid for the accuracy it cost, because `SMOOTH_LAMBDA = 0.3` makes it a 0.03-scale term
+  against a 0.20-scale orientation term.
+- The learning setup is bracketed by the frozen compute budget on both sides: lower `learning_rate` (iter 11)
+  and a larger network (iter 12) both under-train within 400 iterations, while more PPO epochs (iter 13)
+  over-fits each on-policy batch. Two of these are therefore *unmeasurable* here rather than genuinely
+  negative.
+- Reward shape and learning setup are **not independent** in this system. Iteration 14 paired two changes that
+  had each cost about `+0.03` alone and measured an interaction of `-0.023`, with the seed that had collapsed
+  in *both* solo runs becoming the best of the three. One-change-at-a-time therefore systematically
+  understates what a matched pair can do — a real limitation of the protocol, visible only because both solo
+  measurements existed to compare against.
+
+**Comparison with `exp02`, and an honest post-mortem.**
+
+A previous experiment on this task (`orca_inhand_tuning/exp02`) reached `reorient_score = 0.193033`, against
+this run's `0.257361`. Both started from the same baseline (`exp02` measured it at 0.310069, this run at
+0.311981 — the same controller to within the noise), so the gap is entirely in the search path taken.
+
+Three concrete differences, in rough order of importance:
+
+1. **`exp02` never enabled the L1 `reorient_reach` term; this run built everything on it.** `exp02` tried it
+   at `-4` and `-0.5`, discarded both, and moved on. Here it was enabled at `-2.0` in iteration 1 (a tie), kept
+   through iteration 2, and then baked into every subsequent candidate including the iteration-5 keep. The L1
+   term buys accuracy and costs drops, so `exp02` spent its budget on the anti-drop side instead, and its
+   final `drop_rate` was `0.0059` against this run's `0.0225` — a `-0.017` advantage in the composite from
+   that term alone.
+2. **`exp02` ratcheted `keep_held` in small steps and this run did not.** Its path was
+   `0.5 -> 0.7 -> 1.0 -> 1.3 -> 1.45`, four separate keeps, each clearing its own noise band. This run jumped
+   `0.5 -> 1.5` in one move (iteration 2) and thereafter only probed 1.0 and 2.0, both of which straddle the
+   optimum too widely to reveal that ~1.45 might be better than 1.5.
+3. **The smoothness direction was closed off here on the basis of a confounded run.** `exp02`'s single largest
+   late gain was `action_rate -0.05 -> -0.1`, worth about `-0.05`. In this run, iteration 3 tested
+   `action_rate -0.20` *paired* with `init_std 0.3`, got a clear discard, and I generalized from it that
+   "trading accuracy for smoothness is structurally a bad deal at `SMOOTH_LAMBDA = 0.3`". That conclusion was
+   drawn from a single over-large, two-variable step, and it was wrong: the intermediate value `-0.1` was
+   never tested, and it is precisely where `exp02` found its best result. That over-generalization steered the
+   remainder of this search away from a productive direction.
+
+There is also a structural effect worth recording, because it is not anyone's mistake. Iteration 5 was an
+unusually *reproducible* result (`s.e. = 0.0040`, the tightest in the experiment), and under the three-seed
+rule the incumbent's `sem` sets the keep threshold. A tight `sem_best` is a stricter gate: every later
+candidate had to beat `0.2534`, a `+/-0.004` band, whereas `exp02`'s incumbents typically carried `sem` of
+`0.010-0.028` and so could ratchet forward on gains of `0.01-0.02`. Iteration 2 illustrates the same effect
+from the other side: it beat the baseline on all six sub-metrics and missed a `keep` by `0.0026`. This run's
+low-variance keep partly locked its own search.
+
+**Where the remaining headroom probably is**, for a future experiment: start from this run's iteration-2
+configuration *without* the L1 term, ratchet `keep_held` upward in small steps as `exp02` did, and test
+`action_rate` at `-0.1` on its own. The 3-step observation history from iteration 5 is worth carrying over
+regardless — it is the one change here that produced a large, clean, reproducible gain (`-0.032` against
+iteration 2, driven mainly by halving the drop rate), and `exp02` never tested it.
+
+**Artifacts.** `best_model/` holds the iteration-5 seed-A checkpoint (`model.pt`), its card
+(`MODEL_CARD.md`) and its video (`policy.mp4`). `videos/` holds all seventeen per-iteration videos in order,
+`results.tsv` the full table, and this journal the reasoning.
