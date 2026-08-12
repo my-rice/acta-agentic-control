@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Iteration | 5 (`keep`) |
-| Commit | `COMMIT_PLACEHOLDER` |
+| Commit | `c15bd53` |
 | Branch | `orca_inhand_tuning/exp03` |
 | Checkpoint | seed-A (3742) run, `model_399.pt` |
 | Video | `best_model/policy.mp4` |
