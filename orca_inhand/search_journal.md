@@ -67,4 +67,61 @@ error budget goes.
 **Status.** `baseline`. It is the current best by definition, so its seed-A checkpoint, card and video are in
 `best_model/`.
 
+**Feedback / next.** The user chose the L1 lever: enable `reorient_reach` at `-2.0`, and explicitly asked to
+leave the PD gains and the action scale alone for now. That became iteration 1.
+
+---
+
+### Iteration 1 — enable `reorient_reach` L1 at `-2.0` (`9d789c0`)
+
+**What was changed.** One line in `model.py`: the `reorient_reach` reward term's weight went from `0.0`
+(inactive) to `-2.0`. Nothing else moved — the `reorient` Gaussian kept `weight=1.0, std=0.25`, `keep_held`
+kept `weight=0.5`, `action_rate` kept `-0.05`, and `HAND_KP` / `HAND_KD` / `HAND_ACTION_SCALE` stayed at their
+`prepare.py` defaults, per the user's instruction. Keeping it to a single lever was deliberate: the baseline's
+noise band is wide, and bundling a narrower Gaussian into the same run would have made an ambiguous result
+uninterpretable.
+
+**Why.** The baseline's error budget was dominated by a steady-state residual, not by slow reaching: it
+settled in 0.12 s and then parked at a `hold_err` of ~0.19 rad (~11 deg). The Gaussian kernel
+`exp(-e^2 / std^2)` has a gradient proportional to `e`, so it flattens exactly where the remaining error lives;
+the last few degrees earn almost no reward and the `action_rate` penalty is enough to out-vote closing them.
+An L1 term has constant-magnitude gradient at any distance, so the hypothesis was that it would keep pulling
+the cube onto the target through that flat region and convert the residual offset into real convergence.
+
+**What happened.** All three runs completed.
+
+| Seed | `reorient_score` | `orient_rmse` | `hold_err` | `drop_rate` | `success` | `settle_time` | `action_slew` |
+|---|---|---|---|---|---|---|---|
+| A = 3742 | 0.313084 | 0.206867 | 0.182007 | 0.071289 | 0.806152 | 0.102285 | 0.116426 |
+| B = 101  | 0.319569 | 0.206650 | 0.178895 | 0.078125 | 0.815918 | 0.104614 | 0.115978 |
+| C = 202  | 0.344761 | 0.219483 | 0.196921 | 0.085938 | 0.779541 | 0.110771 | 0.131133 |
+
+**Mean = 0.325805, s.e. = 0.009661**, against the incumbent's `0.311981 +/- 0.025353`. The gap is `+0.0138`,
+well inside `sem_best = 0.0254`, so this is a **tie** and the baseline stands.
+
+The mechanism did roughly what it was supposed to, and it just did not pay. The L1 term bought exactly what
+was predicted on the error side: `hold_err` improved from 0.1893 to 0.1859, `orient_rmse` from 0.2192 to
+0.2110, `success` from 0.781 to 0.801, and `settle_time` from 0.121 s to 0.106 s — every orientation number
+moved the right way, and consistently across all three seeds. But it paid for that with the other two
+components. `action_slew` rose from 0.1022 to 0.1212 (the constant gradient keeps commanding corrections even
+when the error is tiny, so the fingers never stop fidgeting), and `drop_rate` rose from 0.0622 to 0.0785 (the
+extra pushing near the target shakes the cube loose more often). In the composite, `-0.008` of orientation
+gain was cancelled by `+0.016` of drop and `+0.006` of smoothness. The reward pressure is real but it is
+currently being spent on chatter rather than on accuracy.
+
+One genuinely useful side effect: the seed spread collapsed. The s.e. fell from 0.0254 to 0.0097, and the
+three seeds now sit within 0.032 of each other instead of 0.083. The L1 term makes training much more
+reproducible even though it does not make it better, which supports the earlier reading that the baseline's
+variance was mostly variance in how often each seed learned to drop.
+
+**What the video shows.** `videos/iter_01_tie.mp4`. Side by side with the baseline the strategy is the same —
+thumb and wrist pin the cube, fingers walk the yaw over in increments — but the fingers are visibly busier and
+more splayed, working almost continuously instead of settling once the cube is near the target. That is the
+`action_slew` increase made visible. The cube is held for the whole rendered episode; the extra drops show up
+only in the batch statistics, not on camera.
+
+**Status.** `tie` — the difference is below the seed noise, so this protocol cannot resolve it and the
+incumbent baseline remains the best model. `best_model/` is unchanged. Per Section 9 the branch is reset back
+to the baseline reward before the next candidate is built.
+
 **Feedback / next.** Awaiting the user's feedback.
