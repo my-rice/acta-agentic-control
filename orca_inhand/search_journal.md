@@ -677,6 +677,59 @@ across the rollout: it drifts toward each target rather than being turned onto i
 iteration 5, the difference reads as reluctance rather than incapacity.
 
 **Status.** `discard`. Iteration 5 remains the confirmed best; `best_model/` unchanged; `train.py` reset to
+the baseline learning setup (`bdc07f1`).
+
+**Feedback / next.** The user chose to try the learning rate first and network capacity after. That became
+iterations 11 and 12.
+
+---
+
+### Iteration 11 — lower `learning_rate` to `3e-4` (`953286d`)
+
+**What was changed.** `config_pars["learning_rate"]`, `1e-3 -> 3e-4`, on the iteration-5 best with
+`entropy_coef` back at its baseline `0.005`.
+
+**Why.** `1e-3` is high for PPO. The `adaptive` KL schedule is a reactive guard — it shrinks the rate *after*
+an update has already moved the policy too far — so a high base rate can let the policy repeatedly overshoot
+and be pulled back rather than settle. A lower base rate should let it refine the sweep strategy within the
+same 400 iterations. This also runs in the opposite direction from iteration 10: that loosened the search and
+produced a hesitant policy, so sharpening it was the natural complement.
+
+**What happened.** All three runs completed.
+
+| Seed | `reorient_score` | `orient_rmse` | `hold_err` | `drop_rate` | `success` | `settle_time` | `action_slew` |
+|---|---|---|---|---|---|---|---|
+| A = 3742 | 0.311826 | 0.214376 | 0.182640 | 0.061523 | 0.800293 | 0.126240 | 0.119753 |
+| B = 101  | 0.297032 | 0.210856 | 0.180850 | 0.051758 | 0.797363 | 0.128384 | 0.114725 |
+| C = 202  | 0.285844 | 0.205044 | 0.171676 | 0.041992 | 0.804932 | 0.123657 | 0.129358 |
+
+**Mean = 0.298234, s.e. = 0.007524**, against the best's `0.257361 +/- 0.004000`. That is `+0.041`, a
+**discard**.
+
+Unlike iteration 10, nothing dramatic broke: `settle_time` (0.126 s) and `success` (0.801) are close to the
+incumbent's, and `action_slew` actually improved to 0.1213 (from 0.1306), the best of any post-iteration-5
+candidate. The loss is spread thinly instead — `orient_rmse` 0.1957 -> 0.2101, `hold_err` 0.1580 -> 0.1784,
+and `drop_rate` 0.0225 -> 0.0518, with the drop term contributing about `+0.029` of the `+0.041` gap. The
+policy is a little smoother and a little worse at everything that matters.
+
+The most likely reading is simply that the budget is fixed. At `3e-4` the policy is still improving when the
+400 iterations run out, so it is an under-trained version of the same controller rather than a better-converged
+one. That is consistent with the smoothness gain: a less-converged policy commits less hard, which reads as
+smoother and also as worse at holding the cube. It is also consistent with the seed ordering being identical to
+iteration 5's (A worst, C best), i.e. no change in the character of the solution, just less of it.
+
+This is worth stating plainly for the record: the learning rate could not be tested properly here. Testing it
+fairly would require extending `MAX_ITERATIONS`, which is frozen, so what was measured is "lower rate at a
+fixed budget", not "lower rate". The result argues that `1e-3` is well matched to the 400-iteration budget,
+which is a narrower conclusion than "1e-3 is the right learning rate".
+
+**What the video shows.** `videos/iter_11_discard.mp4`. Very close to iteration 5 in style — the same
+cupping, the same continuous lateral finger work — but slightly slack: the cube sits marginally lower, is
+re-caught rather than held through a couple of the goal transitions, and the turns are a touch less complete.
+There is no new behavior here, just a slightly less finished version of the best policy, which is exactly what
+an under-trained run looks like.
+
+**Status.** `discard`. Iteration 5 remains the confirmed best; `best_model/` unchanged; `train.py` reset to
 the baseline learning setup.
 
-**Feedback / next.** Awaiting the user's feedback.
+**Feedback / next.** Awaiting the user's feedback. Network capacity is queued next, as the user requested.
