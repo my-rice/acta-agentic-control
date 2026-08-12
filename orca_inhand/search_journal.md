@@ -522,6 +522,52 @@ securely cupped, sits lower, and tips more, and the reorientation is slower and 
 dexterous-looking motion and the worse policy.
 
 **Status.** `discard`. Iteration 5 remains the confirmed best; `best_model/` unchanged; `model.py` reset to
+the iteration-5 state (`04f7848`).
+
+**Feedback / next.** The user chose to ease `keep_held` from `1.5` to `1.0`. That became iteration 8.
+
+---
+
+### Iteration 8 — ease `keep_held` from `1.5` to `1.0` (`3c59e8f`)
+
+**What was changed.** One number on the iteration-5 best: the `keep_held` reward weight, `1.5 -> 1.0`.
+
+**Why.** The `1.5` weight was set in iteration 2, when drops were the dominant problem (6.2% at baseline) and
+the L1 term was making them worse. By iteration 5 the drop rate had fallen to 2.2% and the error budget had
+become `0.196` orientation against `0.022` drops, so the anti-drop term looked over-weighted for the regime it
+was now operating in — plausibly holding the cube more rigidly than the score requires and costing rotation
+authority. Unlike iterations 6 and 7, which added constraints and both failed, this one *removes* pressure,
+which is the direction that had been working.
+
+**What happened.** All three runs completed.
+
+| Seed | `reorient_score` | `orient_rmse` | `hold_err` | `drop_rate` | `success` | `settle_time` | `action_slew` |
+|---|---|---|---|---|---|---|---|
+| A = 3742 | 0.316005 | 0.218341 | 0.189440 | 0.060547 | 0.773193 | 0.123545 | 0.123726 |
+| B = 101  | 0.301713 | 0.208636 | 0.180774 | 0.056641 | 0.803955 | 0.102705 | 0.121457 |
+| C = 202  | 0.279430 | 0.200866 | 0.167784 | 0.039062 | 0.828125 | 0.105381 | 0.131671 |
+
+**Mean = 0.299049, s.e. = 0.010642**, against the best's `0.257361 +/- 0.004000`. That is `+0.042`, a
+**discard**.
+
+The hypothesis was wrong in an informative way. Easing the anti-drop weight did exactly what it says on the
+tin — the drop rate more than doubled, 0.0225 -> 0.0521 — but it bought **nothing** in exchange:
+`orient_rmse` got *worse*, 0.1957 -> 0.2093, and so did `hold_err`, 0.1580 -> 0.1793, and `success` fell from
+0.836 to 0.802. There was no containment-for-rotation trade to be had. That is the part worth remembering:
+`keep_held = 1.5` is not merely buying a low drop rate that could be spent elsewhere, it is what makes the cube
+sit stably enough in the palm to be turned accurately at all. A cube that is slipping is both more likely to
+fall out and harder to aim, so the two error terms move together rather than trading against each other.
+
+Combined with iterations 6 and 7 this closes off the neighborhood of the iteration-5 configuration fairly
+convincingly. Adding information hurt it, constraining its strategy hurt it, and relaxing its grip hurt it.
+Three different directions, three discards, each worse than the incumbent by well more than the noise.
+
+**What the video shows.** `videos/iter_08_discard.mp4`. Closest of the recent discards to the iteration-5
+behavior — the fingers still curl and work the cube in the same style — but the cube is noticeably less
+settled: it rides lower in the palm, shifts around between goals, and is caught rather than cradled at several
+points. The reorientation is correspondingly less crisp, with the yaw arrows separating at the goal switches.
+
+**Status.** `discard`. Iteration 5 remains the confirmed best; `best_model/` unchanged; `model.py` reset to
 the iteration-5 state.
 
 **Feedback / next.** Awaiting the user's feedback.
