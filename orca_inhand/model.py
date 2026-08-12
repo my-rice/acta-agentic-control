@@ -196,11 +196,11 @@ def build_controller() -> dict:
         "reorient": RewardTermCfg(
             func=reorient_reward, weight=1.0, params={"std": 0.25}
         ),
-        # Raised from 0.5: the L1 term below pushes harder near the target and
-        # shakes the cube loose more often, so the anti-drop side has to hold up
-        # its end of the trade.
+        # Raised from the 0.5 default to 1.5 to pay for the drops the L1 term
+        # below causes, then eased back to 1.0 once the drop rate had fallen to
+        # ~2%: holding the cube more rigidly than that costs rotation authority.
         "keep_held": RewardTermCfg(
-            func=keep_held_reward, weight=1.5, params={"std": 0.04}
+            func=keep_held_reward, weight=1.0, params={"std": 0.04}
         ),
         "action_rate": RewardTermCfg(func=env_mdp.action_rate_l2, weight=-0.05),
         # L1 reorientation penalty. The Gaussian kernel above flattens out as the
