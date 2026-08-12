@@ -252,6 +252,71 @@ manipulating. The cube's yaw barely tracks the goal switches. It is a visibly sm
 worse one.
 
 **Status.** `discard`. The incumbent baseline stands, `best_model/` is unchanged, and both `model.py` and
-`train.py` are reset to the incumbent state before the next candidate.
+`train.py` are reset to the incumbent state before the next candidate (`a370b31`).
+
+**Feedback / next.** The user chose the reward-shape lever over the observation-history one: narrow the
+reorient Gaussian to `std = 0.12`. That became iteration 4.
+
+---
+
+### Iteration 4 — narrow the reorient Gaussian to `std = 0.12` (`6537351`)
+
+**What was changed.** Restored iteration 2's reward (L1 `reorient_reach = -2.0`, `keep_held = 1.5`,
+`action_rate = -0.05`, `init_std` back to `0.5`) and changed one parameter: the `reorient` Gaussian kernel's
+`std` from `0.25` to `0.12`. This again stacks on the iteration-2 tie, with the same caveat recorded under
+iteration 3.
+
+**Why.** The idea was about the *shape* of the reward rather than its magnitude, so that it would not simply
+repeat the L1 experiment. With `std = 0.25` the kernel `exp(-e^2 / std^2)` is close to flat over the whole
+`+-0.6` rad target range: it barely distinguishes a cube that is close from one that is exactly on target.
+Halving the width was meant to move the kernel's steep region onto the ~0.18 rad residual `hold_err` where the
+error actually lives, sharpening the gradient exactly where iteration 2 was leaving accuracy behind.
+
+**What happened.** All three runs completed.
+
+| Seed | `reorient_score` | `orient_rmse` | `hold_err` | `drop_rate` | `success` | `settle_time` | `action_slew` |
+|---|---|---|---|---|---|---|---|
+| A = 3742 | 0.328270 | 0.211911 | 0.184208 | 0.080078 | 0.802979 | 0.102290 | 0.120935 |
+| B = 101  | 0.312410 | 0.202157 | 0.166930 | 0.076172 | 0.848145 | 0.098633 | 0.113602 |
+| C = 202  | 0.320002 | 0.226696 | 0.203929 | 0.056641 | 0.768311 | 0.121812 | 0.122217 |
+
+**Mean = 0.320227, s.e. = 0.004580.** Against the incumbent's `0.311981 +/- 0.025353` the gap is `+0.0082`,
+inside the noise band, so formally another **tie** and the baseline stands.
+
+The formal verdict understates what happened. Measured against iteration 2 — the configuration this was built
+on and meant to improve — it is a clear regression: `0.3202` against `0.2893`, a `+0.031` step backwards that
+is more than four times iteration 2's own s.e. The narrower kernel did not buy the accuracy it was supposed to
+buy. `orient_rmse` went slightly the *wrong* way (0.2136 against iteration 2's 0.2066) and `hold_err` likewise
+(0.1850 against 0.1768). What it did instead was raise the drop rate from 0.0449 to 0.0710, and that accounts
+for essentially the whole regression.
+
+The likely explanation is that at `std = 0.12` the kernel is nearly zero over most of the error range the
+policy actually encounters early in an episode — a 0.3 rad error scores `exp(-6.25) ~= 0.002`. The dense
+signal that used to guide the approach from far away is gone, leaving the L1 term as the only gradient over
+most of the range and turning the Gaussian into a narrow bonus that only pays out at the very end. That
+sharpens the incentive to lunge for the target, which is precisely the behavior that shakes the cube loose.
+Iteration 1 taught that a constant-gradient pull raises drops; this narrowed the one term that was counteracting
+it, so it is really the same lesson arriving from the other side.
+
+Note the trend in the s.e. column: 0.0254, 0.0097, 0.0069, 0.0091, 0.0046. Every candidate family since
+iteration 1 trains far more reproducibly than the baseline. The noise band that keeps blocking these
+candidates belongs to the incumbent alone.
+
+**What the video shows.** `videos/iter_04_tie.mp4`. Broadly the iteration-2 strategy — fingers curled and
+actively working the cube, thumb pinning it — but the containment is visibly looser: the cube rides a little
+lower and less deeply cupped than in iteration 2, and the reaching motions look more abrupt, with the fingers
+making larger committed pushes rather than the steady incremental work of iteration 2. That is the lunging
+behavior the drop-rate number reports.
+
+**Status.** `tie` against the incumbent (and a regression against iteration 2). The baseline stands,
+`best_model/` is unchanged, and `model.py` is reset to the incumbent before the next candidate.
+
+**State of the search after five iterations.** No candidate has yet cleared the keep threshold of `0.286628`.
+Iteration 2 remains the strongest configuration measured (`0.289264 +/- 0.006886`, better than the baseline on
+all six sub-metrics) but is unresolvable under this protocol. Three things have been learned about the reward:
+the L1 term buys accuracy and costs drops (iter 1); a heavier `keep_held` pays that cost back with interest
+(iter 2); and both attempts to push further on a *reward weight or width* — heavier smoothness (iter 3),
+narrower kernel (iter 4) — have made things worse by disturbing the same reach/hold balance. The reward-tuning
+direction looks close to exhausted. The untried levers are the observation set and the learning setup.
 
 **Feedback / next.** Awaiting the user's feedback.
