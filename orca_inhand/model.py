@@ -26,17 +26,8 @@ if TYPE_CHECKING:
 # Low-level controller (PD position servos)
 # ===========================================================================
 
-# Servo gains. PROGRAM.md section 3 lists these as a controller choice rather
-# than hardware, to be overridden here rather than in prepare.py, which is left
-# untouched. Stiffness doubled from prepare.HAND_KP = 3.0: iteration 7 showed
-# the hand lacks the contact authority to roll the cube with its fingertips and
-# has to sweep it sideways instead, and stiffness is what buys that authority.
-# HAND_KD is scaled by sqrt(2) alongside so the damping ratio is unchanged —
-# otherwise doubling KP alone would halve it, and an oscillating result could
-# not be told apart from stiffness simply being wrong.
-# The frozen effort_limit (2.5 N.m) still caps what these can deliver.
-HAND_KP = 6.0             # prepare.HAND_KP = 3.0
-HAND_KD = 0.283           # prepare.HAND_KD = 0.2, scaled by sqrt(2)
+HAND_KP = prepare.HAND_KP
+HAND_KD = prepare.HAND_KD
 HAND_ACTION_SCALE = prepare.HAND_ACTION_SCALE
 
 # The 17 actuated hand joints (keep this covering all of them).
