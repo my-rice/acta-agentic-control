@@ -171,20 +171,19 @@ def build_controller() -> dict:
         "cube_pos": ObservationTermCfg(
             func=cube_pos_rel, noise=Unoise(n_min=-0.002, n_max=0.002)
         ),
-        # 5-step history (current + 4 past) on the three terms that carry the
-        # error dynamics. A 3-step window on yaw_err/cube_ang_vel was worth
-        # -0.032; this widens the window and adds the cube's own orientation to
-        # it, to find out whether the policy is still information-limited.
         "cube_quat": ObservationTermCfg(
-            func=cube_quat, noise=Unoise(n_min=-0.01, n_max=0.01),
-            history_length=5,
+            func=cube_quat, noise=Unoise(n_min=-0.01, n_max=0.01)
         ),
+        # 3-step history (current + 2 past) on the two terms that carry the
+        # error dynamics: from a single frame the policy cannot tell whether the
+        # cube is turning toward the target or already past it, which is what a
+        # policy that lunges and then parks at an offset would be missing.
         "cube_ang_vel": ObservationTermCfg(
             func=cube_ang_vel, noise=Unoise(n_min=-0.05, n_max=0.05),
-            history_length=5,
+            history_length=3,
         ),
         "target_yaw": ObservationTermCfg(func=target_yaw),
-        "yaw_err": ObservationTermCfg(func=yaw_error, history_length=5),
+        "yaw_err": ObservationTermCfg(func=yaw_error, history_length=3),
         "actions": ObservationTermCfg(func=velocity_mdp.last_action),
     }
     observations = {
