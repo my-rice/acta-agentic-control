@@ -960,6 +960,78 @@ cube's yaw creeps toward each target, and several goals end with the cube clearl
 iteration 10 looked reluctant, this looks clamped.
 
 **Status.** `discard`. Iteration 5 remains the confirmed best; `best_model/` unchanged; both files reset to
-the iteration-5 state.
+the iteration-5 state (`16a0a3f`).
+
+**Feedback / next.** The user chose to reopen the `HAND_KP` question. That became iteration 16.
+
+---
+
+### Iteration 16 — stiffer servos: `HAND_KP = 6.0`, `HAND_KD = 0.283` (`da11245`)
+
+**What was changed.** The servo gains, overridden in `model.py` on the iteration-5 best: `HAND_KP` from
+`prepare.HAND_KP = 3.0` to `6.0`, and `HAND_KD` from `0.2` to `0.283`. `prepare.py` was not touched.
+
+On the authority for this: `PROGRAM.md` section 3 lists `HAND_KP`, `HAND_KD` and `HAND_ACTION_SCALE` as free,
+describing them as "a controller choice, not hardware" and saying explicitly to override them in `model.py`,
+while `prepare.py`'s own comments call them frozen. The contradiction was flagged to the user at iteration 0
+and they ruled the gains constant at that time; at iteration 16 they reopened it. The override lives in
+`model.py` only, and the genuinely frozen `effort_limit` of 2.5 N.m still caps what the gains can deliver.
+
+`HAND_KD` was scaled by `sqrt(2)` alongside the doubled `HAND_KP` deliberately, so the damping ratio is
+unchanged. Doubling `KP` alone would have halved it, and an oscillating result would then have been
+un-attributable between "stiffness is wrong" and "the servo is under-damped". Scaling both makes this one
+controlled change — a stiffer hand — rather than two.
+
+**Why.** This was the only remaining lever with a mechanism behind it. Iteration 7 established that the
+policy reorients by sweeping the cube sideways with the flanks of the fingers, that forcing it toward
+fingertip rolling makes it worse, and the interpretation offered then was that the hand lacks the contact
+authority for fingertip manipulation at `HAND_KP = 3.0` with a 2.5 N.m limit. If that interpretation was
+right, stiffer servos should buy the authority and let a better strategy emerge.
+
+**What happened.** All three runs completed.
+
+| Seed | `reorient_score` | `orient_rmse` | `hold_err` | `drop_rate` | `success` | `settle_time` | `action_slew` |
+|---|---|---|---|---|---|---|---|
+| A = 3742 | 0.326574 | 0.233037 | 0.209737 | 0.060547 | 0.754639 | 0.128755 | 0.109968 |
+| B = 101  | 0.273405 | 0.214830 | 0.186990 | 0.025391 | 0.780762 | 0.120146 | 0.110617 |
+| C = 202  | 0.341269 | 0.224863 | 0.199870 | 0.083984 | 0.770020 | 0.124902 | 0.108074 |
+
+**Mean = 0.313749, s.e. = 0.020613**, against the best's `0.257361 +/- 0.004000`. That is `+0.056`, a clear
+**discard**, and worse than the baseline.
+
+The hypothesis was tested directly with the per-joint diagnostic, and it failed on its own terms. If stiffness
+were buying contact authority, the strategy should have shifted toward fingertip flexion. It barely moved:
+
+| quantity | iteration 5 (`KP = 3`) | iteration 16 (`KP = 6`) | iteration 7 (forced) |
+|---|---|---|---|
+| mean `|action|`, abduction | 0.556 | 0.502 | 0.454 |
+| mean `|action|`, distal `pip` | 0.414 | 0.420 | 0.462 |
+| abduction / pip ratio | 1.34 | 1.20 | 0.98 |
+
+Doubling the stiffness moved the ratio from 1.34 to 1.20 — a fraction of the shift that iteration 7's explicit
+penalty forced — and the policy still reorients by sweeping. So the sweep strategy is not a workaround for
+soft servos. It is what this morphology does with this object: a 4.4 cm cube resting in a cupped palm is
+manipulated by the sides of the fingers because that is where the contacts are, and stiffening the joints does
+not change where the fingers touch the cube.
+
+Meanwhile every error metric regressed — `orient_rmse` 0.1957 -> 0.2242, `hold_err` 0.1580 -> 0.1989,
+`drop_rate` 0.0225 -> 0.0566 — and the seed spread is the widest of any iteration except the baseline
+(s.e. 0.0206, seeds ranging over 0.068). Stiffer servos track the commanded offsets more aggressively, so the
+same policy output produces harder contacts, which knocks the cube loose more often; the drop rate more than
+doubled. `action_slew` fell to 0.1096, but as everywhere else in this experiment that is worth almost nothing
+in the composite.
+
+This closes the last lever with a mechanism story, and it closes it informatively rather than ambiguously: the
+contact-authority explanation for the sweep behavior is wrong, and the frozen `HAND_KP = 3.0` is not what is
+limiting this task.
+
+**What the video shows.** `videos/iter_16_discard.mp4`. The stiffness is visible — the fingers hold their
+commanded shapes crisply instead of complying around the cube, and the hand looks more mechanical, less
+adaptive. The cube is pushed more forcefully and correspondingly less well controlled: it is knocked out of
+square repeatedly, rides up onto the finger edges, and at several goal transitions is visibly bounced rather
+than turned. The sweeping motion itself is unchanged from the incumbent, just harder.
+
+**Status.** `discard`. Iteration 5 remains the confirmed best; `best_model/` unchanged; `model.py` reset to
+the iteration-5 state, restoring `HAND_KP = prepare.HAND_KP`.
 
 **Feedback / next.** Awaiting the user's feedback.
