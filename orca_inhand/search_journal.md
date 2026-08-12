@@ -837,6 +837,75 @@ the palm on each turn and recovered rather than controlled, and it does not sett
 Nothing qualitatively new; a coarser version of the same controller.
 
 **Status.** `discard`. Iteration 5 remains the confirmed best; `best_model/` unchanged; `train.py` reset to
-the baseline learning setup.
+the baseline learning setup (`7bd5cbd`).
+
+**Feedback / next.** The user asked to combine the kernel change and the network change to see whether they
+work better together. That became iteration 14.
+
+---
+
+### Iteration 14 — wider kernel (`std = 0.35`) combined with the wider network (`1024, 512, 256`) (`9f15702`)
+
+**What was changed.** Both at once, on the iteration-5 best: `reorient` Gaussian `std` `0.25 -> 0.35` in
+`model.py` (iteration 9's change) and `hidden_dims` `(512, 256, 128) -> (1024, 512, 256)` in `train.py`
+(iteration 12's change).
+
+**Why, and why pairing is legitimate here.** Elsewhere in this experiment pairing has been avoided, because
+two simultaneous unknowns produce an uninterpretable result — that was iteration 3's lesson. This case is the
+exception: both components have already been measured on their own against the same incumbent (iteration 9 at
+`+0.026`, iteration 12 at `+0.032`), so the combination does not add unknowns. It isolates the **interaction**
+term. If the effects were independent, the additive prediction is `0.257361 + 0.0256 + 0.0318 = 0.3147`;
+anything materially below that is evidence of a real interaction.
+
+The mechanism proposed in advance: iteration 12's failure was seed-dependent instability rather than
+consistent weakness — seeds B and C reached incumbent quality while seed A collapsed — which is the signature
+of a network under-constrained by its learning signal. A wider kernel supplies a denser reward gradient across
+the whole error range. So the wider kernel was predicted to give the larger network the signal it was
+starving for.
+
+**What happened.** All three runs completed.
+
+| Seed | `reorient_score` | `orient_rmse` | `hold_err` | `drop_rate` | `success` | `settle_time` | `action_slew` |
+|---|---|---|---|---|---|---|---|
+| A = 3742 | 0.278048 | 0.202714 | 0.170959 | 0.041016 | 0.823730 | 0.118716 | 0.114393 |
+| B = 101  | 0.305751 | 0.214121 | 0.184105 | 0.057617 | 0.789551 | 0.132974 | 0.113377 |
+| C = 202  | 0.290144 | 0.217926 | 0.185345 | 0.037109 | 0.777588 | 0.147412 | 0.117029 |
+
+**Mean = 0.291314, s.e. = 0.008019**, against the best's `0.257361 +/- 0.004000`. That is `+0.034`, a
+**discard**. Iteration 5 still stands.
+
+But the prediction was right, and this is the most interesting negative result of the experiment. The additive
+forecast was `0.3147`; the combination landed at `0.2913`. **The interaction term is `-0.023`** — the two
+changes together are substantially better than the sum of their separate harms, and the effect is more than
+five times `sem_best`, so it is not noise.
+
+The seed-level evidence is sharper still. Seed A was the *collapse* seed in both solo runs — 0.3148 under the
+wide kernel alone, 0.3309 under the wide network alone — and in combination it became the **best** of the
+three at 0.2781, an improvement of 0.037 and 0.053 over its own solo results. The instability that sank both
+solo attempts on that seed is gone: the spread across seeds fell to 0.028 (s.e. 0.0080) from 0.0159 and 0.0209
+in the solos. So the wider kernel really did stabilize the wider network, exactly as hypothesized. There is
+also a clean secondary effect: `action_slew` dropped to 0.1149, the lowest of any configuration in the
+experiment other than the deliberately over-smoothed iteration 3, worth about `-0.005` in the composite.
+
+What the interaction could not do is overcome the size of the deficit it started from. Both components cost
+roughly `+0.03` on their own, and a `-0.023` interaction recovers most of one of them but not both. Every
+error metric remains worse than the incumbent's — `orient_rmse` 0.2116 against 0.1957, `drop_rate` 0.0452
+against 0.0225 — so the combined controller is a stable, smooth, and genuinely mediocre policy rather than an
+unstable one.
+
+The finding worth carrying forward is methodological: in this system the learning setup and the reward shape
+are **not** independent, and testing them one at a time systematically understates what a matched pair can do.
+That is a real limitation of the one-change-per-iteration protocol, and it was only visible because both solo
+measurements existed to compare against.
+
+**What the video shows.** `videos/iter_14_discard.mp4`. Visibly the calmest policy of the experiment — the
+finger motion is smooth and unhurried, with none of the frantic quality of the earlier candidates, which is
+the low `action_slew` made visible. The cube is held securely and squarely. But the turns are slow and often
+incomplete: the hand works the cube gently toward each target and frequently runs out of time before arriving,
+which is what the 0.133 s `settle_time` and the 0.797 success rate report. It is a policy that looks better
+than it scores.
+
+**Status.** `discard`. Iteration 5 remains the confirmed best; `best_model/` unchanged; `model.py` and
+`train.py` both reset to the iteration-5 state.
 
 **Feedback / next.** Awaiting the user's feedback.
