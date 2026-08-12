@@ -459,6 +459,69 @@ deeply cupped, and the deliberate re-gripping motion of iteration 5 is replaced 
 sweeps. The yaw arrows separate visibly at several goal switches, which they almost never did in iteration 5.
 
 **Status.** `discard`. Iteration 5 remains the confirmed best; `best_model/` is unchanged, and `model.py` is
-reset to the iteration-5 state before the next candidate.
+reset to the iteration-5 state before the next candidate (`d6aea83`).
+
+**Feedback / next.** The user chose to act on the abduction finding: add a small penalty on abduction-joint
+deviation from the grasp pose. That became iteration 7.
+
+---
+
+### Iteration 7 — penalize finger abduction deviation at `-0.15` (`416a380`)
+
+**What was changed.** On the iteration-5 best, a new reward term in `model.py`. `joint_deviation_l2` was
+written from scratch — squared deviation of selected joints from their default pose, resolved through a
+`SceneEntityCfg` so the joint ids are looked up once at setup — and added as `abduction_deviation` with weight
+`-0.15`, restricted to the four finger abduction joints `right_{i,m,r,p}-abd`. The thumb's `t-abd` was
+deliberately excluded: thumb abduction is opposition, i.e. what pins the cube against the palm, not part of
+the sweeping shortcut. Nothing else changed.
+
+**Why.** The per-joint diagnostic recorded under iteration 6 showed the reorientation is driven mostly by
+lateral abduction sweeps rather than fingertip flexion — the cube is shoved sideways by the flanks of the
+fingers instead of being rolled. Making lateral travel expensive was meant to leave fingertip flexion as the
+cheap way to turn the cube, i.e. to buy a qualitatively more dexterous strategy. It was also framed in advance
+as a genuinely two-sided experiment: if the error held while the abduction share fell, the strategy had really
+changed; if the error blew up, the sweeping was load-bearing and the task needs it.
+
+**What happened.** All three runs completed.
+
+| Seed | `reorient_score` | `orient_rmse` | `hold_err` | `drop_rate` | `success` | `settle_time` | `action_slew` |
+|---|---|---|---|---|---|---|---|
+| A = 3742 | 0.363338 | 0.228797 | 0.203814 | 0.094727 | 0.766357 | 0.117271 | 0.132715 |
+| B = 101  | 0.335591 | 0.222852 | 0.195152 | 0.075195 | 0.769775 | 0.131470 | 0.125146 |
+| C = 202  | 0.299592 | 0.216342 | 0.190069 | 0.040039 | 0.773926 | 0.125908 | 0.144036 |
+
+**Mean = 0.332840, s.e. = 0.018453**, against the best's `0.257361 +/- 0.004000`. That is `+0.075`, so a clear
+**discard** — and, like iteration 6, worse than the baseline.
+
+The interesting part is that the intervention *worked mechanically*. Re-running the per-joint diagnostic on
+this policy's seed-A checkpoint and comparing with iteration 5:
+
+| quantity | iteration 5 (best) | iteration 7 |
+|---|---|---|
+| mean `|action|`, abduction (i,m,r,p) | 0.556 | 0.454 (-18%) |
+| mean `|action|`, distal `pip` flexion | 0.414 | 0.462 (+12%) |
+| abduction / pip ratio | 1.34 | 0.98 |
+
+So the policy really did shift away from lateral sweeping and toward fingertip flexion, which is exactly what
+the term was designed to do — and it got worse at the task anyway. `orient_rmse` rose 0.1957 -> 0.2227 and
+`drop_rate` rose 0.0225 -> 0.0700, i.e. the new strategy is worse at *both* turning the cube and holding on to
+it. That is the second branch of the experiment, and it is a real finding rather than a failed tuning attempt:
+**the abduction sweep is load-bearing**. With this hand geometry, these PD gains, this action scale and a 4.4
+cm cube resting in a cupped palm, sweeping the cube with the sides of the fingers is not a reward exploit that
+happens to score well — it is how this system can actually rotate the object. Fingertip rolling of the kind
+the term was pushing toward needs precise, high-bandwidth control of individual contact points, and at
+`HAND_KP = 3.0` with a 2.5 N.m torque limit the hand does not have the authority for it.
+
+The seed spread widened again (s.e. 0.0185 against the best's 0.0040), the same signature seen in iteration 6:
+constraining the strategy the policy had found makes the learning problem harder and less reproducible.
+
+**What the video shows.** `videos/iter_07_discard.mp4`. The penalty is plainly visible — the fingers stay
+much closer together laterally, no longer splaying sideways across the palm, and they curl and uncurl more
+than they sweep. It does look more like a hand trying to roll an object. But the cube is visibly less
+securely cupped, sits lower, and tips more, and the reorientation is slower and less complete. It is the more
+dexterous-looking motion and the worse policy.
+
+**Status.** `discard`. Iteration 5 remains the confirmed best; `best_model/` unchanged; `model.py` reset to
+the iteration-5 state.
 
 **Feedback / next.** Awaiting the user's feedback.
