@@ -790,6 +790,53 @@ work is otherwise the familiar sweep pattern. Since this is the outlier seed, th
 of the configuration as a whole; seeds B and C would look much closer to the incumbent.
 
 **Status.** `discard`. Iteration 5 remains the confirmed best; `best_model/` unchanged; `train.py` reset to
-the baseline network.
+the baseline network (`eff6b08`).
+
+**Feedback / next.** The user chose to run `num_learning_epochs 5 -> 8`. That became iteration 13.
+
+---
+
+### Iteration 13 — raise `num_learning_epochs` to `8` (`17f267b`)
+
+**What was changed.** `config_pars["num_learning_epochs"]`, `5 -> 8`, on the iteration-5 best with everything
+else at baseline.
+
+**Why.** Iterations 11 and 12 both ran into the same wall: the sample budget is frozen, so a lower learning
+rate and a bigger network each ended up under-trained rather than properly tested. More epochs is the one
+remaining knob that extracts *more* optimization from the same samples instead of less — each collected batch
+is reused three more times — with the adaptive KL schedule acting as the guard against the extra passes
+pushing the policy too far.
+
+**What happened.** All three runs completed.
+
+| Seed | `reorient_score` | `orient_rmse` | `hold_err` | `drop_rate` | `success` | `settle_time` | `action_slew` |
+|---|---|---|---|---|---|---|---|
+| A = 3742 | 0.302323 | 0.219298 | 0.189371 | 0.043945 | 0.779297 | 0.129014 | 0.130268 |
+| B = 101  | 0.292246 | 0.205138 | 0.174093 | 0.047852 | 0.821045 | 0.109766 | 0.130856 |
+| C = 202  | 0.344211 | 0.227696 | 0.202659 | 0.076172 | 0.755127 | 0.132163 | 0.134476 |
+
+**Mean = 0.312927, s.e. = 0.015910**, against the best's `0.257361 +/- 0.004000`. That is `+0.056`, a
+**discard**, and the worst of the four learning-setup attempts.
+
+The mechanism appears to be over-fitting to each batch rather than better use of it. Every seed is worse than
+the incumbent on every error metric, with drops taking the largest hit (0.0225 -> 0.0560), and the seed spread
+is wide (0.052 between best and worst). Reusing an on-policy batch eight times pushes the policy further from
+the data-collecting policy than five passes do; the adaptive KL schedule reacts by cutting the learning rate,
+which means the extra epochs are partly self-cancelling, and what survives is a policy fitted more tightly to
+each batch's particular contact events. On a contact-rich task where consecutive batches differ substantially,
+that is a recipe for a worse policy, not a better-optimized one. The failure is not the under-training
+signature of iterations 11 and 12 — it is a distinct, more decisive negative.
+
+That also closes the "extract more from the frozen budget" idea. Fewer samples per update (11, 12) under-trains;
+more passes per sample (13) over-fits. The baseline's `lr = 1e-3`, `(512, 256, 128)`, 5 epochs sit at a
+reasonable point for this budget, and the learning setup is not where this task's headroom is.
+
+**What the video shows.** `videos/iter_13_discard.mp4`. Much like the incumbent to look at — the same cupped
+grasp and the same lateral finger sweeps — but with the cube handled more roughly: it is pushed further out of
+the palm on each turn and recovered rather than controlled, and it does not settle as square between goals.
+Nothing qualitatively new; a coarser version of the same controller.
+
+**Status.** `discard`. Iteration 5 remains the confirmed best; `best_model/` unchanged; `train.py` reset to
+the baseline learning setup.
 
 **Feedback / next.** Awaiting the user's feedback.
