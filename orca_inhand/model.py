@@ -193,13 +193,8 @@ def build_controller() -> dict:
 
     # BASELINE reward: reach the target yaw, keep the cube held, stay smooth.
     rewards = {
-        # std widened from 0.25. With the L1 term below supplying the gradient
-        # near zero, this kernel's remaining job is approach guidance over the
-        # full +-0.6 rad target range, which a wider kernel does better.
-        # (Narrowing it to 0.12 in iteration 4 failed for the mirror-image
-        # reason: it went near-zero across the working range.)
         "reorient": RewardTermCfg(
-            func=reorient_reward, weight=1.0, params={"std": 0.35}
+            func=reorient_reward, weight=1.0, params={"std": 0.25}
         ),
         # Raised from 0.5: the L1 term below pushes harder near the target and
         # shakes the cube loose more often, so the anti-drop side has to hold up
