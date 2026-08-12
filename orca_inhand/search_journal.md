@@ -906,6 +906,60 @@ which is what the 0.133 s `settle_time` and the 0.797 success rate report. It is
 than it scores.
 
 **Status.** `discard`. Iteration 5 remains the confirmed best; `best_model/` unchanged; `model.py` and
-`train.py` both reset to the iteration-5 state.
+`train.py` both reset to the iteration-5 state (`2d18d8f`).
+
+**Feedback / next.** The user chose to extend the pairing with a heavier grip. That became iteration 15.
+
+---
+
+### Iteration 15 — iteration 14's pairing plus `keep_held` raised to `2.0` (`cd66a84`)
+
+**What was changed.** Iteration 14's configuration restored (reorient `std = 0.35`, network
+`(1024, 512, 256)`) and one further change on top: `keep_held` weight `1.5 -> 2.0`.
+
+**Why.** Iteration 14 produced a stable, smooth, low-slew policy whose remaining deficit against the incumbent
+was concentrated in drops (0.0452 against 0.0225) and incomplete turns. `keep_held` had been tested downward
+in iteration 8 — which showed it is load-bearing, since lowering it cost both drops *and* accuracy — but never
+upward. The hypothesis was that iteration 14's calmer policy could afford a heavier grip in a way the
+twitchier incumbent could not, and that this would close the drop half of the deficit. The odds were stated in
+advance as poor: a three-way pairing chasing a `+0.034` deficit with a lever plausibly worth `-0.02`, so a tie
+was the realistic best case.
+
+**What happened.** All three runs completed.
+
+| Seed | `reorient_score` | `orient_rmse` | `hold_err` | `drop_rate` | `success` | `settle_time` | `action_slew` |
+|---|---|---|---|---|---|---|---|
+| A = 3742 | 0.327766 | 0.238433 | 0.216835 | 0.055664 | 0.701416 | 0.169902 | 0.112229 |
+| B = 101  | 0.280234 | 0.221680 | 0.190417 | 0.028320 | 0.772705 | 0.157842 | 0.100778 |
+| C = 202  | 0.279197 | 0.223403 | 0.196607 | 0.022461 | 0.741943 | 0.159145 | 0.111111 |
+
+**Mean = 0.295732, s.e. = 0.016020**, against the best's `0.257361 +/- 0.004000`. That is `+0.038`, a
+**discard**, and `+0.004` against iteration 14 — i.e. flat.
+
+The lever did what it was asked to do and it did not help. `drop_rate` fell from 0.0452 to 0.0355, and on
+seeds B and C it reached 0.0283 and 0.0225 — the latter exactly matching the incumbent's drop rate, the
+best containment of any non-incumbent configuration. But the gain was cancelled almost exactly by the cost:
+`orient_rmse` rose 0.2116 -> 0.2278, `hold_err` 0.1801 -> 0.2013, `success` fell 0.797 -> 0.739, and
+`settle_time` rose 0.133 s -> 0.162 s, the second-slowest of the experiment. `-0.010` of drops bought
+`+0.016` of orientation error.
+
+This is the same wall iteration 8 hit from the opposite side, and together the two runs bracket it cleanly.
+Lowering `keep_held` to 1.0 cost drops *and* accuracy; raising it to 2.0 buys drops and loses accuracy; only
+at 1.5 are both good simultaneously. The incumbent's setting is not a lucky guess but a genuine optimum of
+that term, and the drop/accuracy trade-off around it is sharp in both directions.
+
+Seed A behaved differently again (0.3278 against B and C at ~0.280), and the spread widened back to s.e.
+0.0160 from iteration 14's 0.0080 — so the stabilizing effect that the kernel/network pairing bought was
+partly undone by the heavier grip. `action_slew` fell further to 0.1080, the lowest of any configuration in
+the experiment; at `SMOOTH_LAMBDA = 0.3` that is worth only `-0.007` and cannot pay for the rest.
+
+**What the video shows.** `videos/iter_15_discard.mp4`. The cube is held very securely — it barely moves
+relative to the palm, which is precisely what a `keep_held` of 2.0 asks for — and the fingers move slowly and
+deliberately. But it is now visibly *too* gripped to turn: the fingers press and hold rather than sweep, the
+cube's yaw creeps toward each target, and several goals end with the cube clearly short of the mark. Where
+iteration 10 looked reluctant, this looks clamped.
+
+**Status.** `discard`. Iteration 5 remains the confirmed best; `best_model/` unchanged; both files reset to
+the iteration-5 state.
 
 **Feedback / next.** Awaiting the user's feedback.
