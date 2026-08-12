@@ -625,5 +625,58 @@ without changing what the policy is trying to do.
 **Status.** `discard`. Iteration 5 remains the confirmed best; `best_model/` unchanged; `model.py` reset to
 the iteration-5 state.
 
-**Feedback / next.** Awaiting the user's feedback. The entropy change (`entropy_coef 0.005 -> 0.015`) remains
-queued as the next candidate.
+**Feedback / next.** The user approved running the queued entropy change. That became iteration 10.
+
+---
+
+### Iteration 10 — raise `entropy_coef` to `0.015` (`0578851`)
+
+**What was changed.** The first change to `train.py` in the entire experiment: `config_pars["entropy_coef"]`
+from `0.005` to `0.015`. `model.py` left at the iteration-5 best.
+
+**Why.** Iterations 6-9 all changed what the policy is *asked to do* — more information, a constrained
+strategy, a looser grip, a wider kernel — and all four landed worse than iteration 5 by more than the noise.
+That pattern is evidence that the reward is not the binding constraint and that iteration 5 sits in a local
+optimum the reward cannot be nudged out of. A higher entropy coefficient changes *how the policy searches*
+instead: it sustains exploration deeper into the fixed 400-iteration budget rather than committing early to
+the finger-sweep strategy and spending the rest of the budget refining it. It was the one lever with a
+plausible mechanism for reaching a different solution basin.
+
+**What happened.** All three runs completed.
+
+| Seed | `reorient_score` | `orient_rmse` | `hold_err` | `drop_rate` | `success` | `settle_time` | `action_slew` |
+|---|---|---|---|---|---|---|---|
+| A = 3742 | 0.281695 | 0.222445 | 0.192642 | 0.021484 | 0.748535 | 0.194639 | 0.125888 |
+| B = 101  | 0.311897 | 0.228774 | 0.204037 | 0.040039 | 0.708496 | 0.186416 | 0.143615 |
+| C = 202  | 0.322853 | 0.244476 | 0.222081 | 0.041016 | 0.660889 | 0.244854 | 0.124539 |
+
+**Mean = 0.305482, s.e. = 0.012307**, against the best's `0.257361 +/- 0.004000`. That is `+0.048`, a
+**discard**.
+
+The failure mode is distinctive and worth recording, because it is not the one the previous four discards
+showed. Containment was preserved — `drop_rate` 0.0342, close to the incumbent's 0.0225 and better than every
+other iteration except 5 — and smoothness was untouched (`action_slew` 0.1313 against 0.1306). What collapsed
+was the *reorientation* itself: `settle_time` nearly doubled, 0.1136 s -> 0.2086 s, by far the worst of the
+experiment, and `success` fell from 0.836 to 0.706, also the worst. `orient_rmse` rose to 0.2319.
+
+In other words, the extra entropy did not find a different strategy; it produced a *tentative* version of the
+same one. The policy still cradles the cube well but no longer commits to turning it, dithering after each
+goal switch instead of driving the cube over. This is what a persistently high-entropy policy looks like on a
+task where the payoff comes from decisive contact: the exploration bonus keeps the action distribution wide,
+the mean action stays hedged, and a task that needs committed pushes gets hesitant ones. Note that the
+smoothness metric does not catch this at all — the policy is exactly as busy as before, just less effective —
+which is a reminder that `action_slew` measures activity, not purpose.
+
+There is no sign here that a better basin exists nearby and was merely being missed for want of exploration.
+More search produced a worse policy of the same family, not a different family.
+
+**What the video shows.** `videos/iter_10_discard.mp4`. The cube is held securely and sits deep in the palm
+throughout — containment genuinely looks as good as iteration 5. But the fingers are held more upright and
+extended, doing much less lateral work against the cube, and the cube's orientation changes noticeably less
+across the rollout: it drifts toward each target rather than being turned onto it. Watching it next to
+iteration 5, the difference reads as reluctance rather than incapacity.
+
+**Status.** `discard`. Iteration 5 remains the confirmed best; `best_model/` unchanged; `train.py` reset to
+the baseline learning setup.
+
+**Feedback / next.** Awaiting the user's feedback.
