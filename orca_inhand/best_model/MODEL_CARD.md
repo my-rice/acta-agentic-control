@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Iteration | 0 (baseline) |
-| Commit | `3e41b38` |
+| Commit | `df89069` |
 | Branch | `orca_inhand_tuning/exp03` |
 | Checkpoint | seed-A (3742) run, `model_399.pt` |
 | Video | `best_model/policy.mp4` |
