@@ -568,6 +568,62 @@ settled: it rides lower in the palm, shifts around between goals, and is caught 
 points. The reorientation is correspondingly less crisp, with the yaw arrows separating at the goal switches.
 
 **Status.** `discard`. Iteration 5 remains the confirmed best; `best_model/` unchanged; `model.py` reset to
+the iteration-5 state (`2084604`).
+
+**Feedback / next.** The user rejected the suggestion to wrap up — "we are far from having a solid result" —
+and proposed two further levers: widening the reorient kernel to `0.35` and changing the entropy coefficient.
+These were split into two iterations rather than run together, on the precedent of iteration 3, where pairing
+two levers produced a discard that could not be attributed to either. Iteration 9 is the kernel; the entropy
+change is queued behind it.
+
+---
+
+### Iteration 9 — widen the reorient Gaussian to `std = 0.35` (`9d9f59a`)
+
+**What was changed.** One parameter on the iteration-5 best: the `reorient` Gaussian kernel's `std`,
+`0.25 -> 0.35`.
+
+**Why.** This is the mirror image of iteration 4, and better founded than that attempt was. Narrowing to
+`0.12` failed because the kernel went effectively to zero across the error range the policy actually traverses
+(a 0.3 rad error scores `exp(-6.25)`), stripping out the dense guidance that steers the approach and leaving
+the cube to be lunged at. Widening should do the opposite. It is also a better idea now than it would have
+been at the baseline: with the L1 term supplying a constant-magnitude gradient near zero since iteration 2,
+this kernel no longer needs to sharpen the endgame at all — its only remaining job is approach guidance over
+the full `+-0.6` rad target range, which a wider kernel does better.
+
+**What happened.** All three runs completed.
+
+| Seed | `reorient_score` | `orient_rmse` | `hold_err` | `drop_rate` | `success` | `settle_time` | `action_slew` |
+|---|---|---|---|---|---|---|---|
+| A = 3742 | 0.314785 | 0.224971 | 0.199166 | 0.047852 | 0.747559 | 0.129961 | 0.139876 |
+| B = 101  | 0.265782 | 0.194376 | 0.157897 | 0.032227 | 0.844971 | 0.106533 | 0.130597 |
+| C = 202  | 0.268279 | 0.198804 | 0.165935 | 0.031250 | 0.823975 | 0.119834 | 0.127418 |
+
+**Mean = 0.282949, s.e. = 0.015934**, against the best's `0.257361 +/- 0.004000`. The gap is `+0.026`, so a
+**discard** — but the closest-run discard of the four, and the seed structure matters here.
+
+Seeds B and C landed at 0.2658 and 0.2683, only ~0.010 behind the incumbent and better than every
+configuration in the experiment other than iteration 5 itself. Seed A landed at 0.3148, an outlier that is
+0.049 worse than its own siblings and the sole reason the mean sits where it does. Its sub-metrics show a
+genuinely worse policy rather than a scoring artifact — `orient_rmse` 0.2250 and `success` 0.748 against
+B/C's ~0.196 and ~0.83 — so this is not a fluke of the evaluation but a training run that ended up in a worse
+place. The honest reading is that the wider kernel is roughly neutral-to-slightly-negative on this
+configuration and additionally makes training less reliable: s.e. 0.0159, four times the incumbent's.
+
+That said, the directional hypothesis was not refuted the way iteration 4's was. Iteration 4 (narrow) hurt
+every seed and raised drops sharply; iteration 9 (wide) keeps drops low (0.0371, second-best of the
+experiment) and two of three seeds land close to the best. The kernel width appears to be near-flat in the
+region `0.25-0.35`, with `0.25` still the better setting, and the search is not going to be won here.
+
+**What the video shows.** `videos/iter_09_discard.mp4` (seed A, the outlier seed). The cube is held
+reasonably well but is visibly tipped off-square in several frames, rocking onto an edge rather than sitting
+flat in the palm as it does in iteration 5, and the yaw tracking is looser through the goal switches. The
+fingers work continuously in the iteration-5 style. It looks like a slightly degraded version of the best
+policy rather than a different strategy, which is consistent with a reward change that shifted the balance
+without changing what the policy is trying to do.
+
+**Status.** `discard`. Iteration 5 remains the confirmed best; `best_model/` unchanged; `model.py` reset to
 the iteration-5 state.
 
-**Feedback / next.** Awaiting the user's feedback.
+**Feedback / next.** Awaiting the user's feedback. The entropy change (`entropy_coef 0.005 -> 0.015`) remains
+queued as the next candidate.
