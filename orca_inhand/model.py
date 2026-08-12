@@ -193,14 +193,19 @@ def build_controller() -> dict:
 
     # BASELINE reward: reach the target yaw, keep the cube held, stay smooth.
     rewards = {
+        # std widened from 0.25, paired with the wider network in train.py.
+        # Solo (iteration 9) this was +0.026; the pairing tests whether the denser
+        # reward gradient a wide kernel gives across the whole error range is what
+        # the larger network needed to train reliably.
         "reorient": RewardTermCfg(
-            func=reorient_reward, weight=1.0, params={"std": 0.25}
+            func=reorient_reward, weight=1.0, params={"std": 0.35}
         ),
-        # Raised from 0.5: the L1 term below pushes harder near the target and
-        # shakes the cube loose more often, so the anti-drop side has to hold up
-        # its end of the trade.
+        # 0.5 -> 1.5 (iteration 2) to pay for the drops the L1 term causes, now
+        # 1.5 -> 2.0: iteration 14's calmer, more stable policy still loses on
+        # drops, and iteration 8 showed this term is load-bearing in both
+        # directions. It has never been tested upward.
         "keep_held": RewardTermCfg(
-            func=keep_held_reward, weight=1.5, params={"std": 0.04}
+            func=keep_held_reward, weight=2.0, params={"std": 0.04}
         ),
         "action_rate": RewardTermCfg(func=env_mdp.action_rate_l2, weight=-0.05),
         # L1 reorientation penalty. The Gaussian kernel above flattens out as the
