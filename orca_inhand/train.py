@@ -18,11 +18,7 @@ config_pars = {
     "schedule": "adaptive",          # "adaptive" | "fixed"
     "gamma": 0.99,
     "lam": 0.95,
-    # Raised from 0.005: iterations 6-9 all changed what the policy is asked to
-    # do and all landed worse, so the reward is probably not the binding
-    # constraint. This sustains exploration deeper into the fixed 400-iteration
-    # budget instead of committing early to the finger-sweep strategy.
-    "entropy_coef": 0.015,
+    "entropy_coef": 0.005,
     "desired_kl": 0.01,
     "clip_param": 0.2,
     "num_learning_epochs": 5,
