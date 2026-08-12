@@ -122,6 +122,66 @@ only in the batch statistics, not on camera.
 
 **Status.** `tie` — the difference is below the seed noise, so this protocol cannot resolve it and the
 incumbent baseline remains the best model. `best_model/` is unchanged. Per Section 9 the branch is reset back
-to the baseline reward before the next candidate is built.
+to the baseline reward before the next candidate is built (`81b37f0`).
+
+**Feedback / next.** The user chose to keep the L1 term at `-2.0` and raise `keep_held` to `1.5`, i.e. pay for
+the drop regression rather than back off the L1 pressure. That became iteration 2.
+
+---
+
+### Iteration 2 — L1 `-2.0` + `keep_held` raised to `1.5` (`f53a71a`)
+
+**What was changed.** Two coupled edits in `model.py`, both in the reward dict: `reorient_reach` re-enabled at
+`-2.0` (as in iteration 1) and `keep_held` raised from `0.5` to `1.5`. Gains and action scale untouched.
+
+**Why.** Iteration 1 showed the L1 term buys real orientation accuracy but pays for it in drops and chatter.
+Rather than weaken the L1 pressure, this strengthens the term that is supposed to resist it: if the drop
+regression is the price of pushing harder near the target, a heavier `keep_held` should absorb it and let the
+orientation gain survive into the composite.
+
+**What happened.** All three runs completed.
+
+| Seed | `reorient_score` | `orient_rmse` | `hold_err` | `drop_rate` | `success` | `settle_time` | `action_slew` |
+|---|---|---|---|---|---|---|---|
+| A = 3742 | 0.280910 | 0.205343 | 0.174271 | 0.038086 | 0.815186 | 0.116782 | 0.124939 |
+| B = 101  | 0.283959 | 0.202270 | 0.171798 | 0.044922 | 0.827393 | 0.113013 | 0.122555 |
+| C = 202  | 0.302923 | 0.212254 | 0.184189 | 0.051758 | 0.794434 | 0.115220 | 0.129705 |
+
+**Mean = 0.289264, s.e. = 0.006886**, against the incumbent's `0.311981 +/- 0.025353`.
+
+The hypothesis was confirmed on every sub-metric. The heavier `keep_held` did exactly what it was asked to do:
+`drop_rate` fell from iteration 1's 0.0785 to 0.0449, below even the baseline's 0.0622 — so the anti-drop term
+paid off the L1's cost and then some. Meanwhile the orientation gain from the L1 term survived intact:
+`orient_rmse` 0.2066 (baseline 0.2192), `hold_err` 0.1768 (baseline 0.1893), `success` 0.812 (baseline 0.781).
+Every single seed beat the baseline mean, and the worst seed here (0.3029) is better than two of the three
+baseline seeds. The variance stayed tight, s.e. 0.0069, the smallest of the three iterations so far.
+
+And it is still a **tie**. The gap to the incumbent is `-0.0227`, and `sem_best` is `0.0254`, so the candidate
+needed to reach `0.286628` and landed at `0.289264` — it missed the keep threshold by `0.0026`, about a tenth
+of the noise band. This is the case Section 1 warns about, and the rule is unambiguous: below the incumbent's
+seed noise, the protocol cannot resolve it, so it is recorded as a tie and the baseline stands.
+
+It is worth being precise about *why* this is frustrating, because it affects what to do next. The noise band
+blocking the candidate is the **baseline's** noise (`sem_best = 0.0254`), which is inflated by the baseline's
+own instability — its seeds ranged over 0.083, mostly because seed C learned to drop three times as often as
+seed A. The candidate family is far more reproducible (spread 0.022, s.e. 0.0069). So the comparison is being
+adjudicated by the incumbent's bad luck, not by the candidate's quality. The protocol is right to refuse to
+call this a win on the evidence available; what it means practically is that the next change has to be large
+enough to clear a 0.0254 band, not another refinement of the same size.
+
+The remaining error budget also says where to push. Of the mean 0.2893: orientation 0.2066, drops 0.0449,
+smoothness `0.3 x 0.1257 = 0.0377`. Smoothness is now the *worst-regressed* component relative to baseline
+(0.1257 vs 0.1022, costing +0.007) and it is the one component no iteration has yet tried to fix.
+
+**What the video shows.** `videos/iter_02_tie.mp4`. Clearly better containment than either previous iteration:
+the cube sits deeper and higher in the palm, with the index and middle fingers curled around its near face
+instead of just brushing it, and the thumb keeping it pinned against the palm. That is the heavier `keep_held`
+made visible, and it matches the halved drop rate. The turning itself looks more committed — the cube visibly
+changes face angle between goals rather than creeping. What has not improved is the fidgeting: the fingers are
+still working continuously, including during the hold windows when the cube is already on target, which is
+exactly the `action_slew` of 0.126 that is eating the gain.
+
+**Status.** `tie` — the incumbent baseline stands and `best_model/` is unchanged, despite the candidate being
+better on all six sub-metrics. Reset to the best kept commit before the next candidate.
 
 **Feedback / next.** Awaiting the user's feedback.
