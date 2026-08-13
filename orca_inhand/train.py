@@ -26,13 +26,7 @@ config_pars = {
     "max_grad_norm": 1.0,
     "value_loss_coef": 1.0,
     # Actor / critic network.
-    # The 400-iteration budget is the binding constraint (iterations 3 and 4):
-    # the actor is still improving steeply when training stops. A network with
-    # roughly a quarter of the parameters converges further within the same
-    # budget, so more of it is spent on a finished policy than on a partly
-    # trained large one. The critic is not the bottleneck -- iteration 3 drove
-    # its loss from 0.066 to 0.018 just by adding epochs.
-    "hidden_dims": (256, 128),
+    "hidden_dims": (512, 256, 128),
     "activation": "elu",
     "obs_normalization": True,
     # Action distribution of model.ClampedLogStdGaussian
