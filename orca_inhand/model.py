@@ -204,28 +204,36 @@ def cube_ang_vel(env: "ManagerBasedRlEnv") -> torch.Tensor:
 
 
 def goal_lookahead(env: "ManagerBasedRlEnv") -> torch.Tensor:
-    """The WHOLE goal schedule and its timing, shape (num_envs, 2 * N_GOALS).
+    """The NEXT target yaw and how soon it arrives, shape (num_envs, 2).
 
-    Iteration 12's one-step version (next target + time to it) turned the goal
-    switch from a reaction into a feedforward move. Iteration 13 widened it to
-    the full schedule and missed a keep by 0.001 while posting the best
-    success_rate and hold_err of the search; it is retried here in combination
-    with the grasp-risk critic term, the other near-miss.
+    The goal schedule is a deterministic piecewise-constant clock that the task
+    hands to the policy, so the next target and its timing are legitimately
+    knowable in advance. Without them the policy can only react to a goal switch
+    after it has happened, which is what the remaining error is: orient_rmse
+    (0.170) sits well above hold_err (0.107), i.e. the residual lives almost
+    entirely in the ~5.7 control steps of catching up after each switch. With
+    them the switch becomes a feedforward move instead of a reaction.
 
-    Layout: ``[yaw_0 .. yaw_{N-1}, dt_0 .. dt_{N-1}]`` where ``dt_k`` is the
-    number of control steps until goal ``k`` begins, divided by GOAL_STEPS --
-    negative for goals already under way, zero at a switch, positive for future
-    ones, so the policy can tell which entries still matter.
+    Returned as [next_target_yaw (rad), steps_until_switch / GOAL_STEPS]. On the
+    final goal there is no further switch, so ``next`` clamps to the current goal
+    and the countdown simply runs out with the episode.
     """
     cmd = _cmd(env)
-    t = cmd.time_steps.float().unsqueeze(-1)                     # (num_envs, 1)
-    starts = (
-        prepare.SETTLE_STEPS
-        + torch.arange(prepare.N_GOALS, device=t.device, dtype=t.dtype)
-        * float(prepare.GOAL_STEPS)
-    )                                                            # (N_GOALS,)
-    dt = (starts.unsqueeze(0) - t) / float(prepare.GOAL_STEPS)   # (num_envs, N_GOALS)
-    return torch.cat([cmd.goal_yaws, dt], dim=-1)
+    t = cmd.time_steps
+    cur_goal = cmd.sched_goal[t].clamp(min=0)
+    next_goal = torch.clamp(cur_goal + 1, max=prepare.N_GOALS - 1)
+    next_yaw = cmd.goal_yaws.gather(1, next_goal.unsqueeze(-1)).squeeze(-1)
+
+    tf = t.float()
+    within = (tf - prepare.SETTLE_STEPS).clamp(min=0.0) % float(prepare.GOAL_STEPS)
+    steps_to_switch = float(prepare.GOAL_STEPS) - within
+    # During the settle window the first switch is a full goal further out.
+    steps_to_switch = torch.where(
+        tf < prepare.SETTLE_STEPS,
+        float(prepare.SETTLE_STEPS + prepare.GOAL_STEPS) - tf,
+        steps_to_switch,
+    )
+    return torch.stack([next_yaw, steps_to_switch / float(prepare.GOAL_STEPS)], dim=-1)
 
 
 # ---------------------------------------------------------------------------
@@ -238,22 +246,6 @@ def goal_lookahead(env: "ManagerBasedRlEnv") -> torch.Tensor:
 def cube_lin_vel(env: "ManagerBasedRlEnv") -> torch.Tensor:
     """Cube linear velocity in the world frame (m/s). Not observed by the actor."""
     return env.scene[_OBJECT].data.root_link_lin_vel_w
-
-
-def grasp_risk(env: "ManagerBasedRlEnv") -> torch.Tensor:
-    """How close the cube is to being lost, shape (num_envs, 2).
-
-    The cube's height above the drop threshold and its slip distance from the
-    rest pose -- the two ground-truth quantities that make a near-drop
-    predictable, and precisely what `keep_held` is computed from. With that
-    reward halved, this lets the critic still price the risk the actor is
-    taking. Introduced in iteration 19, where it cut drop_rate to 0.0094.
-    """
-    cube: Entity = env.scene[_OBJECT]
-    height = cube.data.root_link_pos_w[:, 2] - env.scene.env_origins[:, 2]
-    margin = (height - prepare.DROP_HEIGHT).unsqueeze(-1)
-    slip = cube_pos_rel(env).norm(dim=-1, keepdim=True)
-    return torch.cat([margin, slip], dim=-1)
 
 
 def goal_yaws_all(env: "ManagerBasedRlEnv") -> torch.Tensor:
@@ -377,7 +369,6 @@ def build_controller() -> dict:
         "cube_lin_vel": ObservationTermCfg(func=cube_lin_vel),
         "goal_yaws": ObservationTermCfg(func=goal_yaws_all),
         "phase": ObservationTermCfg(func=episode_phase),
-        "grasp_risk": ObservationTermCfg(func=grasp_risk),
     }
     observations = {
         "actor": ObservationGroupCfg(actor_terms, enable_corruption=True),
@@ -391,10 +382,8 @@ def build_controller() -> dict:
         "reorient": RewardTermCfg(
             func=reorient_reward, weight=1.0, params={"std": 0.25}
         ),
-        # 0.25 rather than the baseline 0.5, paired with the critic's
-        # `grasp_risk` term as in iteration 19.
         "keep_held": RewardTermCfg(
-            func=keep_held_reward, weight=0.25, params={"std": 0.04}
+            func=keep_held_reward, weight=0.5, params={"std": 0.04}
         ),
         "action_rate": RewardTermCfg(func=env_mdp.action_rate_l2, weight=-0.05),
         # Optional lever: L1 reorientation penalty (enable with a NEGATIVE weight).
