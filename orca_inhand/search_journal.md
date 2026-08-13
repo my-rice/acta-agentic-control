@@ -682,3 +682,77 @@ more from frame to frame than in iteration 8, matching a policy making coarser p
 
 **Status.** `discard`. 0.222324 > 0.214079. Iteration 8 remains the incumbent, `best_model/` is
 unchanged, and `model.py` is reset to the iteration-8 state (`DELTA_SCALE = 0.2`).
+
+**Next.** The action interface is tuned out. Retry iteration 1's reorientation shaping on top of it —
+the L1 limit cycle that cancelled its gain under an absolute interface should be structurally damped
+by a rate-limited integrator, and its premise is now the dominant error source.
+
+**User feedback.** "Revisit the iteration-1 reward shaping without the keep_held increase."
+
+---
+
+### Iteration 10 — iteration-1 reward shaping on the delta interface (`2e8df4b`) — discard
+
+**What was changed.** From the iteration-8 best, `model.py` reward dict only:
+
+| Term | Iteration 8 | Iteration 10 |
+|---|---|---|
+| `reorient` (Gaussian) | w=1.0, std=0.25 | w=1.0, **std=0.12** |
+| `reorient_reach` (L1) | w=0.0 (inactive) | **w=-4.0** |
+| `keep_held` (Gaussian) | w=0.5, std=0.04 | w=0.5, std=0.04 (unchanged) |
+| `action_rate` (L2) | w=-0.05 | w=-0.05 (unchanged) |
+
+Identical to iteration 1 except that `keep_held` stays at the baseline 0.5 — with drops already at
+1.4% there was no grasp to defend, and raising it would only have confounded the test.
+
+**Why.** Iteration 1 was a `tie`: the sharper kernel and the L1 pull did reduce error and drops, but
+the L1 gradient does not vanish at zero, so the policy overshot, was pushed back, and settled into a
+limit cycle whose extra slew (0.101 → 0.141) cancelled the gain exactly. The hypothesis was that an
+integrating interface rate-limited to `DELTA_SCALE = 0.2` structurally cannot oscillate at that
+amplitude, so the cost side of the trade should shrink while the benefit remains — and the benefit is
+now where the remaining error lives, since `orient_rmse` (0.174) sits well above `hold_err` (0.108).
+
+**What happened.** The hypothesis was wrong, and cleanly so.
+
+| Seed | `reorient_score` | `orient_rmse` | `hold_err` | `drop_rate` | `success` | `settle_time` | `action_slew` |
+|---|---|---|---|---|---|---|---|
+| A = 3742 | 0.305814 | 0.226167 | 0.184596 | 0.051758 | 0.807129 | 0.179248 | 0.092962 |
+| B = 101 | 0.246896 | 0.172519 | 0.119901 | 0.047852 | 0.925049 | 0.098071 | 0.088418 |
+| C = 202 | 0.214114 | 0.166266 | 0.105285 | 0.022461 | 0.957031 | 0.100420 | 0.084622 |
+| **mean** | **0.255608 ± 0.026828** | 0.188317 | 0.136594 | 0.040690 | 0.896403 | 0.125913 | 0.088667 |
+
+0.255608 against 0.206135, so +0.0495 — well past the discard line, and worse in relative terms than
+iteration 1 was against its own incumbent (which was merely a tie).
+
+**The limit cycle came back undamped.** `action_slew` rose 0.0596 → 0.0887, +49%, in every seed
+(0.093 / 0.088 / 0.085 — a tight band). This is the same signature as iteration 1's 0.101 → 0.141,
++39%. The rate limit did not absorb it. In hindsight the reasoning was wrong: `DELTA_SCALE = 0.2`
+limits how far a *single* step can move the target, but an oscillation at a period of several control
+steps is entirely within that budget, and the integrator does nothing to prevent the policy driving
+back and forth across the target — it only bounds the per-step slope. Rate limiting caps amplitude
+per step, not the existence of a cycle.
+
+Worse, the shaping did not even deliver its intended benefit this time. `hold_err` *rose* 0.108 →
+0.137 and `drop_rate` nearly tripled, 0.0143 → 0.0407. Under the absolute interface iteration 1 at
+least bought real accuracy (rmse 0.214 → 0.209, drops 0.067 → 0.061) before paying it back in slew;
+here it bought nothing and paid anyway. The interaction is plausibly that a constant-magnitude pull
+combined with a hold-by-default integrator makes the policy keep winding the integrator toward the
+target while the cube is still moving, so it overshoots harder and loses the grip that the delta
+interface had won.
+
+Note also the seed spread: s.e. 0.0268 is the second largest of the search, driven by seed A
+(0.3058, `settle_time` 0.179 and `success` 0.807) behaving much worse than seeds B and C. Adding the
+L1 term makes the outcome markedly less reproducible as well as worse on average.
+
+**Conclusion for the search.** The L1 reach lever has now been tested twice, under both action
+interfaces, and it has never produced a `keep`. It should be considered closed.
+
+**What the video shows** (`videos/iter_10_discard.mp4`). Clearly a step back from iteration 8. In
+several sampled frames the orange current-yaw arrow is visible *beside* the green target arrow rather
+than hidden under it, so the cube is sitting at a real residual error at moments when iteration 8 was
+already aligned. The fingers are also noticeably more splayed and vary more between frames than in
+iteration 8's tight closed cupping posture — the visual counterpart of the 49% slew increase and the
+tripled drop rate.
+
+**Status.** `discard`. 0.255608 > 0.214079. Iteration 8 remains the incumbent, `best_model/` is
+unchanged, and `model.py` is reset to the iteration-8 state.
