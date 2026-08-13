@@ -625,3 +625,60 @@ change (iterations 0-6 vs 7-8), but iteration 8 vs iteration 7 is a like-for-lik
 using the delta convention, so the 0.0660 → 0.0596 improvement is real. Against the original
 baseline, holding `action_slew` fixed at 0.1012 would still give iteration 8 a score of 0.2186 vs
 0.3119, so the headline result does not rest on that term.
+
+**Next.** 0.1 → 0.2 improved every metric at once, so the optimum was never bracketed. Push to 0.35:
+either it improves again, or it brackets the optimum between 0.2 and 0.35.
+
+**User feedback.** "Let's push to 0.35."
+
+---
+
+### Iteration 9 — DELTA_SCALE 0.2 → 0.35 (`3b45964`) — discard
+
+**What was changed.** One constant in `model.py`: `DELTA_SCALE` 0.2 → 0.35. A sustained unit action
+now crosses the full offset range in about 1.4 control steps (0.03 s). Nothing else touched.
+
+**Why.** Purely to bracket the optimum. Iteration 8's move from 0.1 to 0.2 improved *every* metric
+simultaneously with no trade-off visible, which means the search had not yet found the turning point
+— the cheapest available information was to overshoot deliberately and see where it degrades.
+
+**What happened.** It degraded, which is the answer the iteration was designed to get.
+
+| Seed | `reorient_score` | `orient_rmse` | `hold_err` | `drop_rate` | `success` | `settle_time` | `action_slew` |
+|---|---|---|---|---|---|---|---|
+| A = 3742 | 0.239348 | 0.192160 | 0.139743 | 0.029297 | 0.902832 | 0.119683 | 0.059637 |
+| B = 101 | 0.204617 | 0.179015 | 0.124594 | 0.009766 | 0.923340 | 0.122969 | 0.052788 |
+| C = 202 | 0.223006 | 0.185097 | 0.129703 | 0.018555 | 0.926270 | 0.117939 | 0.064512 |
+| **mean** | **0.222324 ± 0.010032** | 0.185424 | 0.131347 | 0.019206 | 0.917481 | 0.120197 | 0.058979 |
+
+0.222324 against iteration 8's 0.206135, so +0.0162 — past the discard line of 0.214079. Every seed
+is worse than its iteration-8 counterpart.
+
+The shape of the regression is informative. `settle_time` is 0.1202 against iteration 8's 0.1154:
+**it did not improve at all**, in fact it is marginally worse. So between 0.2 and 0.35 the rate limit
+has stopped being the constraint on goal-switch speed — something else is (the physical time needed
+to rotate the cube through the contacts). Meanwhile `drop_rate` rose 0.0143 → 0.0192 and `orient_rmse`
+rose 0.1739 → 0.1854. Past 0.2 the extra authority buys nothing and only costs grip precision: a
+single control step can now move a joint target by up to 0.35 rad, which is coarse relative to the
+adjustments needed to keep a 4.4 cm cube seated.
+
+Together with iterations 7 and 8 this maps the parameter cleanly:
+
+| `DELTA_SCALE` | steps to cross range | score | `settle_time` | `drop_rate` |
+|---|---|---|---|---|
+| 0.1 (iter 7) | 5.0 | 0.230362 | 0.1418 | 0.0169 |
+| **0.2 (iter 8)** | **2.5** | **0.206135** | **0.1154** | **0.0143** |
+| 0.35 (iter 9) | 1.4 | 0.222324 | 0.1202 | 0.0192 |
+
+A clean interior optimum at 0.2, with a fairly flat basin — both neighbours are within 0.024 of it.
+The optimum is now bracketed on both sides, so any further refinement of this parameter would be a
+sub-noise nudge inside [0.2, 0.35] and is not worth an iteration.
+
+**What the video shows** (`videos/iter_09_discard.mp4`). Hard to distinguish from iteration 8 at a
+glance — the cube is held throughout, fingers wrapped closed, target arrow short in nearly every
+frame. That is consistent with the numbers: this is not a failure mode, it is a slightly worse
+version of the same competent behavior. The visible difference is in the finger postures, which vary
+more from frame to frame than in iteration 8, matching a policy making coarser per-step corrections.
+
+**Status.** `discard`. 0.222324 > 0.214079. Iteration 8 remains the incumbent, `best_model/` is
+unchanged, and `model.py` is reset to the iteration-8 state (`DELTA_SCALE = 0.2`).
