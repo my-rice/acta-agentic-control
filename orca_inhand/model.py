@@ -382,14 +382,8 @@ def build_controller() -> dict:
         "reorient": RewardTermCfg(
             func=reorient_reward, weight=1.0, params={"std": 0.25}
         ),
-        # Halved from the baseline 0.5. keep_held penalises the cube moving from
-        # its rest pose, which is partly what reorienting it requires, so it
-        # trades accuracy for grip. That was the right trade when the baseline
-        # dropped 6.7% of episodes; recent configurations drop 0.9-1.5%, so the
-        # term is now buying safety that is no longer at risk, plausibly at the
-        # cost of the finger motion needed for finer reorientation.
         "keep_held": RewardTermCfg(
-            func=keep_held_reward, weight=0.25, params={"std": 0.04}
+            func=keep_held_reward, weight=0.5, params={"std": 0.04}
         ),
         "action_rate": RewardTermCfg(func=env_mdp.action_rate_l2, weight=-0.05),
         # Optional lever: L1 reorientation penalty (enable with a NEGATIVE weight).
