@@ -53,6 +53,7 @@ batch (`TEST_IC_SEED`, 40 ICs) is reserved for final reporting only.
 | `train.py` | Single-run driver: scores the current controller on the validation ICs and prints the composite metric to stdout. | **No** |
 | `test.py` | Held-out final evaluation, for reporting only. Never used to decide. | **No** |
 | `view_policy.py` | Viewing utility: live viewer, or headless mp4 of the controller. Used to record the per-iteration video. | **No** |
+| `record_video.py` | Records this iteration's video: derives the output name from the records, then calls `view_policy.py`. Argument-free. | **No** |
 
 Runtime outputs: `run.log` (git-ignored), and the tracked records `results.tsv`,
 `search_journal.md`, `videos/`.
@@ -77,6 +78,7 @@ Runtime outputs: `run.log` (git-ignored), and the tracked records `results.tsv`,
 - `train.py` and `test.py`.
 - No new packages or dependencies: use only what the project already provides.
 - No loop script anywhere in the repository: **you** are the loop.
+- `record_video.py`.
 
 ### Free — everything else
 
@@ -136,11 +138,12 @@ One iteration:
 4. Decide `keep` or `discard`:
    - if `val_feasible` is `False`, **discard** it because it is not a real-time controller;
    - otherwise keep it only if `val_success_rate` improved on the current best, or tied and a tie-breaker (`val_mean_cost`, then `val_time_to_upright`) improved.
-5. Record the video for this iteration (Section 6).
-6. Append a row to `results.tsv` and an entry to `search_journal.md`.
-7. Optionally run `test.py` to monitor `test_success_rate` and record it. `test.py` cannot be run to decide keep/discard.
-8. If the iteration is a `discard`, reset the repository to the current best kept commit before starting the next candidate.
-9. Continue with the next iteration unless a real blocker requires a decision from the user.
+5. Append this iteration's row to `results.tsv` (the recorder reads the iteration number and status from it).
+6. Record the video for this iteration (Section 6).
+7. Write this iteration's `search_journal.md` entry, including what the video shows.
+8. Optionally run `test.py` to monitor `test_success_rate` and record it. `test.py` cannot be run to decide keep/discard.
+9. If the iteration is a `discard`, reset the repository to the current best kept commit before starting the next candidate.
+10. Continue with the next iteration unless a real blocker requires a decision from the user.
 
 ---
 
@@ -149,19 +152,18 @@ One iteration:
 **Every** iteration, including the baseline, records a video of that iteration's controller. 
 The videos are the qualitative record of the search: played in order, they show how the behavior changed from the default configuration to the final one, which the metric alone cannot convey.
 
-Render it after the run, with the controller code that produced the result still in place:
+Record it after the run, with the controller code that produced the result still in place:
 
 ```bash
-MUJOCO_GL=egl uv run python view_policy.py --render videos/iter_<NN>_<status>.mp4
+uv run python record_video.py
 ```
 
-- `<NN>` is the iteration number, matching the row in `results.tsv`;
-- `<status>` is `baseline` for iteration 0, otherwise `keep` or `discard`.
-
-So the sequence looks like `videos/iter_00_baseline.mp4`, `videos/iter_01_discard.mp4`, `videos/iter_02_keep.mp4`, and so on.
+Videos are stored in `videos/` as `iter_<NN>_<status>.mp4`, where `<NN>` is the iteration number and `<status>` is `baseline`, `keep` or `discard`.
 
 The renderer replays the first 3 validation ICs with the same per-IC sampler seeds the scorer uses, so every video is directly comparable to every other one and to the scored run. 
 Do not change its framing, its IC selection, or its episode count between iterations, that comparability is the point.
+
+The recorder also leaves a 5x3 contact sheet at `checkpoints/video_grid.png` (git-ignored) for the qualitative note.
 
 `videos/` is tracked by Git and committed with the iteration it belongs to.
 

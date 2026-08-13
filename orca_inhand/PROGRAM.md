@@ -84,6 +84,7 @@ A `tie` counts as "no new best" for the stop conditions.
 | `view_policy.py` | Viewing utility: live viewer, or headless mp4 of a trained policy. Used to record the per-iteration video. | **No** |
 | `view_untrained.py`, `score_untrained.py` | Viewer / scorer for a zero or random policy — the task-difficulty sanity check and the metric floor. | **No** |
 | `probe_actions.py`, `tune_smoothness.py` | Optional diagnostics: control-smoothness measurement, action-rate sweep. | **No** |
+| `record_video.py` | Records this iteration's video: derives the output name and the seed-A checkpoint from the records, then calls `view_policy.py`. Argument-free. | **No** |
 
 Runtime outputs: `run_s<seed>.log`, `logs/`, `checkpoints/` (all git-ignored),
 and the tracked records `results.tsv`, `search_journal.md`, `videos/`,
@@ -107,6 +108,7 @@ The training seed is selected with `--seed` and is restricted to
 - `test.py`, which must stay untouched, and `train.py`'s role as a **single-run** trainer (one invocation, one run, one seed from the allowed set).
 - No new packages or dependencies: use only what the project already provides.
 - No loop script anywhere in the repository.
+- `record_video.py`.
 
 ### Free — everything else
 
@@ -176,11 +178,12 @@ For every later iteration, make one experimental change to `model.py` and/or `tr
 
    If a grep is empty, that run crashed, and a crash at one seed invalidates the whole iteration.
 5. Compute the 3-seed mean of `val_reorient_score` and its standard error (`std(ddof=1) / sqrt(3)`). Classify the iteration `keep`, `tie` or `discard` against the current best using the three-seed decision rule in Section 1.
-6. **Record the video** for this iteration (Section 7).
-7. Append a row to `results.tsv` and an entry to `search_journal.md`.
-8. When a candidate becomes the **new confirmed best**, copy its checkpoint into `best_model/` and refresh its card and video (Section 9).
-9. **Present the current best model to the user and STOP** (Section 6).
-10. Wait for the user's feedback, then use it to choose the next change and continue from step 2.
+6. Append this iteration's row to `results.tsv` (the recorder reads the iteration number and status from it).
+7. **Record the video** for this iteration (Section 7).
+8. Write this iteration's `search_journal.md` entry, including what the video shows.
+9. When a candidate becomes the **new confirmed best**, copy its checkpoint into `best_model/` and refresh its card and video (Section 9).
+10. **Present the current best model to the user and STOP** (Section 6).
+11. Wait for the user's feedback, then use it to choose the next change and continue from step 2.
 
 If the iteration is a `discard` or a `tie`, reset the repository to the current best kept commit before starting the next candidate.
 
@@ -208,20 +211,18 @@ Never batch several iterations without pausing, and never continue past the pres
 
 Every iteration, including the baseline, records a video of that iteration's policy. The videos are the qualitative record of the search: played in order, they show how the behavior changed from the default configuration to the final one, which the metric alone cannot convey.
 
-Render the **seed-A** checkpoint of the iteration, so the videos are comparable across iterations. Each run writes both `checkpoints/last_run.json` (the most recent run) and `checkpoints/last_run_s<seed>.json` (per seed), so read the checkpoint path out of `last_run_s<sA>.json` rather than relying on which seed happened to run last:
+Record it with:
 
 ```bash
-# <ckpt> is the "checkpoint" field of checkpoints/last_run_s<sA>.json
-MUJOCO_GL=egl uv run python view_policy.py --render videos/iter_<NN>_<status>.mp4 --checkpoint <ckpt>
+uv run python record_video.py
 ```
 
-- `<NN>` is the iteration number, matching the row in `results.tsv`;
-- `<status>` is `baseline` for iteration 0, otherwise `keep`, `tie` or `discard`.
-
-So the sequence looks like `videos/iter_00_baseline.mp4`, `videos/iter_01_discard.mp4`, `videos/iter_02_keep.mp4`, and so on.
+Videos are stored in `videos/` as `iter_<NN>_<status>.mp4`, where `<NN>` is the iteration number and `<status>` is `baseline`, `keep` or `discard`.
 
 The renderer replays the policy at `prepare.EVAL_SEED`, the same seed the scorer uses, so every video is directly comparable to every other one and to the scored run. 
 Do not change its framing, its seed, or its episode count between iterations.
+
+The recorder also leaves a 5x3 contact sheet at `checkpoints/video_grid.png` (git-ignored) for the behavior note.
 
 `videos/` is tracked by Git and committed with the iteration it belongs to.
 
