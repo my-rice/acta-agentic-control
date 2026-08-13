@@ -16,7 +16,12 @@ config_pars = {
     # PPO algorithm.
     "learning_rate": 1e-3,
     "schedule": "adaptive",          # "adaptive" | "fixed"
-    "gamma": 0.99,
+    # At 50 Hz, gamma=0.99 gives an effective horizon of ~1/(1-gamma) = 100
+    # steps = 2.0 s, but a goal segment lasts only GOAL_STEPS * STEP_DT = 0.8 s
+    # and the next target is an independent draw. The value function was
+    # therefore averaging over two or three future goals it cannot predict.
+    # gamma=0.97 is ~33 steps = 0.66 s, matched to the goal it is actually in.
+    "gamma": 0.97,
     "lam": 0.95,
     "entropy_coef": 0.005,
     "desired_kl": 0.01,
