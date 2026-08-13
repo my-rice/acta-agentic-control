@@ -822,3 +822,76 @@ fitted.
 checkpoint, model card and `policy.mp4` in `best_model/` are refreshed and committed on `f479631`.
 Cumulatively the search now stands at **0.195925 against the 0.311938 baseline, a 37.2% improvement**,
 with `drop_rate` down 84.1%, `hold_err` down 41.2% and `success_rate` up from 0.805 to 0.938.
+
+**Next.** The residual is now unambiguously the goal-switch transient (`orient_rmse` 0.170 vs
+`hold_err` 0.107, `settle_time` 0.114 s ≈ 5.7 control steps of catching up). Nothing tried so far has
+attacked it directly. Give the actor goal lookahead — the next target yaw and the time until the
+switch — so the switch becomes a feedforward move instead of a reaction.
+
+**User feedback.** "Goal lookahead for the actor."
+
+---
+
+### Iteration 12 — goal lookahead for the actor (`c8477fb`) — KEEP (new best)
+
+**What was changed.** From the iteration-11 best, `model.py` only: one actor observation term,
+`goal_lookahead` (2 dims) = [next target yaw (rad), steps until the switch / `GOAL_STEPS`]. Actor
+80 → 82 dims, critic 89 → 91 (it inherits the actor terms). Noise-free, like the other goal terms:
+the schedule is information the task hands to the policy, not something the hand senses. On the final
+goal there is no further switch, so `next` clamps to the current goal and the countdown runs out with
+the episode.
+
+**Why.** Iterations 8 and 11 had left the error structure unambiguous: `orient_rmse` 0.170 against
+`hold_err` 0.107 means the residual lives almost entirely in the transient after each goal switch,
+and `settle_time` of 0.114 s is about 5.7 control steps of catching up. Every previous iteration had
+attacked steady-state accuracy or grip; none had touched the transient. Without lookahead the policy
+can only start rotating *after* the target jumps; with it, the switch becomes a planned move.
+
+**What happened.** The largest single-iteration gain since the action interface itself.
+
+| Seed | `reorient_score` | `orient_rmse` | `hold_err` | `drop_rate` | `success` | `settle_time` | `action_slew` |
+|---|---|---|---|---|---|---|---|
+| A = 3742 | 0.181815 | 0.155395 | 0.117048 | 0.011719 | 0.850342 | 0.115142 | 0.049003 |
+| B = 101 | 0.160597 | 0.133591 | 0.103642 | 0.011719 | 0.824951 | 0.079253 | 0.050958 |
+| C = 202 | 0.173106 | 0.133562 | 0.095419 | 0.020508 | 0.863525 | 0.065884 | 0.063455 |
+| **mean** | **0.171839 ± 0.006158** | 0.140849 | 0.105370 | 0.014649 | 0.846273 | 0.086760 | 0.054472 |
+
+0.171839 against 0.195925, an improvement of 0.0241 (about 5.6 incumbent s.e.), every seed beating
+its iteration-11 counterpart. The mechanism is exactly the intended one: `settle_time` fell 23% to
+0.0868 s and `orient_rmse` fell 0.170 → 0.141, while `hold_err` was unchanged (0.1067 → 0.1054). The
+gap between whole-trajectory and steady-state error narrowed from 0.063 to 0.035, i.e. the transient
+that had been the dominant residual is largely gone. Training-time `error_orient` reached 0.064,
+the best of the search by a wide margin.
+
+**An important behavioral caveat: `success_rate` regressed sharply, 0.938 → 0.846**, while every
+selection-metric component improved or held. This is not noise and it is not a wash — it is a real
+trade the lookahead created, and it deserves to be recorded plainly.
+
+`success_rate` is evaluated at the *last step of each goal's hold window*; `orient_rmse` is a
+whole-trajectory RMS. Knowing when the next switch lands, the policy starts rotating toward the next
+target before the current hold window has finished. That lowers whole-trajectory error and settle
+time — the things the selection metric rewards — while raising the error at precisely the instant
+`success_rate` samples. `hold_err`, an RMS over the *whole* hold window rather than its last step,
+barely moved, which corroborates the reading: the policy is accurate through most of the hold and
+leaves early.
+
+So the metric improvement is genuine and is not reward gaming (the scorer reads the simulator, not
+the reward), but it comes partly from a behavior a practitioner might not want: the cube is less
+often actually parked on target at the end of a hold. Anyone using this controller should decide
+whether whole-trajectory error or end-of-hold accuracy is what they care about. Under this
+protocol's stated metric it is a clear keep; under a `success_rate` objective it would be a
+regression.
+
+**What the video shows** (`videos/iter_12_keep.mp4`). Grip quality is unchanged from iterations 8 and
+11 — tight closed cupping, continuous contact, no drops in the rendered episodes. The target arrow is
+hidden under the current-yaw arrow in every sampled frame, including the frames right after a switch,
+where iteration 11 still showed a brief visible offset. The contact sheet cannot show the early-leave
+behavior directly (the sampled frames are too sparse to catch the last step of a hold window), which
+is worth noting: the qualitative record looks like an unambiguous improvement, and the `success_rate`
+number is the only place the trade is visible.
+
+**Status.** **`keep` — new confirmed best.** 0.171839 < 0.195925 - 0.004279 = 0.191646. The seed-A
+checkpoint, model card and `policy.mp4` in `best_model/` are refreshed and committed on `c8477fb`.
+Cumulatively the search stands at **0.171839 against the 0.311938 baseline, a 44.9% improvement**,
+with `orient_rmse` down 34.2%, `hold_err` down 41.9%, `drop_rate` down 78.3% and `settle_time` down
+23.1% — but `success_rate` up only 5.1% (0.805 → 0.846), having peaked at 0.938 in iteration 11.
