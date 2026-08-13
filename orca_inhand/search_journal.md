@@ -322,3 +322,72 @@ between goal switches. It looks calm and controlled and it is failing the task.
 
 **Status.** `discard`. 0.489967 > 0.323812, the largest margin of the search. The baseline remains the
 incumbent, `best_model/` is unchanged, and `train.py` is reset to the iteration-0 state.
+
+**Next.** The budget binds and suppressing finger motion backfires; the untried lever that helps
+undertraining without touching exploration or the reward is a smaller policy — `hidden_dims`
+(512, 256, 128) → (256, 128).
+
+**User feedback.** "Make the policy smaller so it converges further within the same 400 iterations.
+Go ahead with your plan."
+
+---
+
+### Iteration 5 — smaller actor/critic (`7a7776b`) — discard
+
+**What was changed.** Branched from the iteration-0 baseline, `train.py` / `config_pars` only.
+`model.py` untouched.
+
+| Parameter | Iteration 0 | Iteration 5 |
+|---|---|---|
+| `hidden_dims` (actor and critic) | (512, 256, 128) | **(256, 128)** |
+
+Roughly a quarter of the parameters. Everything else — rewards, observations, PPO hyperparameters,
+exploration — identical to the baseline.
+
+**Why.** Iterations 3 and 4 both established that the frozen 400-iteration budget, not the model, is
+the binding constraint: the actor is still improving steeply when training stops. A smaller network
+converges further within the same budget, so more of it is spent on a finished policy instead of a
+partly trained large one. Iteration 3 had already shown the critic is not the bottleneck (its loss
+fell from 0.066 to 0.018 just by adding epochs). This was also the one remaining lever that helps
+undertraining without touching exploration or the reward, both of which had backfired.
+
+**What happened.** The hypothesis was confirmed on its own terms and the score still got much worse —
+and this iteration is the one that finally explains the whole search.
+
+| Seed | `reorient_score` | `orient_rmse` | `hold_err` | `drop_rate` | `success` | `settle_time` | `action_slew` |
+|---|---|---|---|---|---|---|---|
+| A = 3742 | 0.386358 | 0.248362 | 0.228379 | 0.110352 | 0.684814 | 0.156460 | 0.092146 |
+| B = 101 | 0.384541 | 0.247482 | 0.228978 | 0.111328 | 0.690186 | 0.158071 | 0.085771 |
+| C = 202 | 0.382808 | 0.244454 | 0.223025 | 0.114258 | 0.710449 | 0.159160 | 0.080322 |
+| **mean** | **0.384569 ± 0.001025** | 0.246766 | 0.226794 | 0.111979 | 0.695150 | 0.157897 | 0.086080 |
+
+The s.e. is 0.001 — the three seeds landed within 0.004 of each other, the tightest agreement of the
+search. Whatever this configuration does, it does it reproducibly.
+
+The smaller network did converge further, exactly as predicted. Its **training-time** metrics at
+iteration 399 are the best of the entire search: `error_orient` 0.152 / 0.168 / 0.158 and `dropped`
+0.087 / 0.096 / 0.112 across the three seeds, against roughly 0.176 and 0.14 for the larger network.
+And yet the **deterministic** evaluation is far worse: `orient_rmse` 0.247 and `drop_rate` 0.112.
+
+That gap is the finding. The policy performs well *while its actions are being perturbed by
+exploration noise* (std 0.44-0.46 here) and badly when that noise is removed at evaluation. Combined
+with iteration 4 — where annealing the noise to 0.20 produced the worst score of the search — the
+picture is consistent: **on this task a large part of the regripping is being done by the exploration
+noise itself, not by the learned mean action.** The stochastic dither shakes the fingers against the
+cube and keeps it seated; the deterministic mean policy inherits a control law that implicitly
+assumes that dither is present, and without it the grip degrades. The smaller network, converging
+further inside that noisy regime, simply became more dependent on it.
+
+This also reframes the iteration-0 → 4 pattern. It is not merely that low `action_slew` correlates
+with bad scores; it is that the *source* of the finger motion matters. The baseline's tremor at slew
+0.101 is partly noise-driven and it works. Every attempt to remove the motion (iteration 2's rate
+penalty, iteration 4's annealing) or to lean on it harder (iteration 5) scored worse.
+
+**What the video shows** (`videos/iter_05_discard.mp4`). The most explicit failure yet: the bottom row
+of the contact sheet shows the cube sliding off the fingers and then three consecutive frames of a
+completely empty hand. This is the first rendered drop of the search — iterations 0 through 4 all kept
+the cube for the whole rollout. Before that the hand tracks the target reasonably, so the failure is
+not an inability to turn the cube but an inability to hold onto it deterministically.
+
+**Status.** `discard`. 0.384569 > 0.323812. The baseline remains the incumbent, `best_model/` is
+unchanged, and `train.py` is reset to the iteration-0 state.
