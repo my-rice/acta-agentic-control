@@ -187,14 +187,7 @@ def build_controller() -> dict:
         "critic": ObservationGroupCfg({**actor_terms}, enable_corruption=False),
     }
 
-    # Reward: reach the target yaw, keep the cube held, stay smooth.
-    #
-    # Iteration 1 showed the L1 reach term does close the baseline's steady-state
-    # offset, but its gradient never switches off at zero error, so the policy
-    # overshoots and settles into a limit cycle that costs more in slew than the
-    # accuracy is worth. Here the L1 pull is kept but halved to -2.0, the Gaussian
-    # stays wide at std=0.25, and the action-rate penalty is tripled to damp that
-    # limit cycle directly instead of refunding the gain as chatter.
+    # BASELINE reward: reach the target yaw, keep the cube held, stay smooth.
     rewards = {
         "reorient": RewardTermCfg(
             func=reorient_reward, weight=1.0, params={"std": 0.25}
@@ -202,9 +195,9 @@ def build_controller() -> dict:
         "keep_held": RewardTermCfg(
             func=keep_held_reward, weight=0.5, params={"std": 0.04}
         ),
-        "action_rate": RewardTermCfg(func=env_mdp.action_rate_l2, weight=-0.15),
-        # L1 reorientation penalty: constant-magnitude gradient near zero error.
-        "reorient_reach": RewardTermCfg(func=reorient_l1, weight=-2.0),
+        "action_rate": RewardTermCfg(func=env_mdp.action_rate_l2, weight=-0.05),
+        # Optional lever: L1 reorientation penalty (enable with a NEGATIVE weight).
+        "reorient_reach": RewardTermCfg(func=reorient_l1, weight=0.0),
     }
 
     return {
