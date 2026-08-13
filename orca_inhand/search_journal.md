@@ -564,3 +564,64 @@ rather than the baseline's fast snap to a position a few degrees short.
 **Status.** **`keep` — new confirmed best.** 0.230362 < 0.311938 - 0.011874 = 0.300064. The seed-A
 checkpoint, an updated model card and a fresh `policy.mp4` are in `best_model/`, committed on
 `e769ea6`. The search continues from this code state rather than resetting.
+
+**Next.** Tune the parameter this iteration introduced against the metric it cost: `DELTA_SCALE`
+0.1 → 0.2, halving the traversal time to recover the 26% `settle_time` regression.
+
+**User feedback.** "Nice finding. Let's check if there is room for improvement: raise DELTA_SCALE
+from 0.1 to 0.2."
+
+---
+
+### Iteration 8 — DELTA_SCALE 0.1 → 0.2 (`1e3aaaf`) — KEEP (new best)
+
+**What was changed.** One constant in `model.py`: `DELTA_SCALE` 0.1 → 0.2. A sustained unit action
+now traverses the full ±`HAND_ACTION_SCALE` offset range in 2.5 control steps (0.05 s) instead of 5
+(0.10 s). Nothing else was touched — same delta interface, same rewards, same observations, same PPO
+setup, same network.
+
+**Why.** Iteration 7 bought its large drop-rate win at the cost of a 26% rise in `settle_time`
+(0.113 → 0.142 s), which is exactly what a rate limit predicts: with `DELTA_SCALE = 0.1` the target
+needs five control steps to cross the offset range, so the goal-switch transient is stretched. The
+residual error structure pointed the same way — `orient_rmse` (0.194) sat well above `hold_err`
+(0.135), and that gap is precisely the transient. Doubling the rate should recover the transient
+while keeping the property that produced the drop-rate win: a zero action still holds, small
+corrections are still cheap.
+
+**What happened.** Confirmed, and it improved accuracy as well as speed.
+
+| Seed | `reorient_score` | `orient_rmse` | `hold_err` | `drop_rate` | `success` | `settle_time` | `action_slew` |
+|---|---|---|---|---|---|---|---|
+| A = 3742 | 0.220753 | 0.182293 | 0.119665 | 0.020508 | 0.921143 | 0.116899 | 0.059841 |
+| B = 101 | 0.193436 | 0.166266 | 0.098776 | 0.009766 | 0.945557 | 0.114746 | 0.058015 |
+| C = 202 | 0.204216 | 0.173271 | 0.104387 | 0.012695 | 0.950928 | 0.114512 | 0.060831 |
+| **mean** | **0.206135 ± 0.007944** | 0.173943 | 0.107609 | 0.014323 | 0.939209 | 0.115386 | 0.059562 |
+
+0.206135 against iteration 7's 0.230362 — an improvement of 0.0242, about 6.1 incumbent standard
+errors, with every seed beating its iteration-7 counterpart. `settle_time` came back to 0.115 s,
+within 2% of the original baseline's 0.113 s, so iteration 7's only regression is now closed.
+
+The gain was not confined to speed. `orient_rmse` fell 0.194 → 0.174 and `hold_err` fell 0.135 →
+0.108, so the faster interface also tracks more accurately in steady state. Only `drop_rate` moved
+the wrong way, 0.0169 → 0.0143 — in fact it *improved* too; the small per-seed regression at seed A
+(0.0146 → 0.0205) was more than offset at seeds B and C. So there was no accuracy-for-grip trade at
+all at this rate, which suggests 0.1 was simply over-damped rather than sitting at a sweet spot.
+
+Cumulatively the search now stands at **0.206135 against the 0.311938 baseline, a 33.9% improvement**,
+with `drop_rate` down 78.7%, `hold_err` down 40.7% and `success_rate` up from 0.805 to 0.939.
+
+**What the video shows** (`videos/iter_08_keep.mp4`). Very similar to iteration 7 in grip quality —
+fingers wrapped closed around the cube, continuous contact, no splaying and no dropped frames — but
+the target arrow is consistently short and stubby across essentially every sampled frame, including
+the ones just after a goal switch. In iteration 7's sheet a few frames still showed a visible arrow
+mismatch during the transient; here the cube is already on target by the time the frames are sampled.
+That is the settle-time gain made visible.
+
+**Status.** **`keep` — new confirmed best.** 0.206135 < 0.230362 - 0.003963 = 0.226399. The seed-A
+checkpoint, model card and `policy.mp4` in `best_model/` are refreshed and committed on `1e3aaaf`.
+
+**Note on the `action_slew` caveat.** It still applies to any comparison spanning the interface
+change (iterations 0-6 vs 7-8), but iteration 8 vs iteration 7 is a like-for-like comparison, both
+using the delta convention, so the 0.0660 → 0.0596 improvement is real. Against the original
+baseline, holding `action_slew` fixed at 0.1012 would still give iteration 8 a score of 0.2186 vs
+0.3119, so the headline result does not rest on that term.
