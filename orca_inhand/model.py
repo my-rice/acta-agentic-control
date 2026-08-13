@@ -203,6 +203,44 @@ def cube_ang_vel(env: "ManagerBasedRlEnv") -> torch.Tensor:
     return env.scene[_OBJECT].data.root_link_ang_vel_w
 
 
+# ---------------------------------------------------------------------------
+# Privileged terms: CRITIC ONLY. These are ground truth that a real hand could
+# not sense, but the critic is only ever used in simulation to fit the value
+# function, so it can have them. The actor's observation set is untouched, so
+# the deployed policy and the scored interface are exactly iteration 8's.
+# ---------------------------------------------------------------------------
+
+def cube_lin_vel(env: "ManagerBasedRlEnv") -> torch.Tensor:
+    """Cube linear velocity in the world frame (m/s). Not observed by the actor."""
+    return env.scene[_OBJECT].data.root_link_lin_vel_w
+
+
+def goal_yaws_all(env: "ManagerBasedRlEnv") -> torch.Tensor:
+    """Every target yaw of the episode, including the ones not yet commanded.
+
+    The actor sees only the current target. The value function, however, has to
+    predict a return that spans all of the remaining goal switches, and the size
+    of the next switch is a large part of that return. Handing the critic the
+    whole schedule removes that unpredictability from the value target.
+    """
+    return _cmd(env).goal_yaws
+
+
+def episode_phase(env: "ManagerBasedRlEnv") -> torch.Tensor:
+    """Where the episode is: overall progress and progress within the goal.
+
+    The goal schedule is a fixed piecewise-constant clock, so knowing the phase
+    tells the critic exactly how many scored steps remain and how soon the next
+    switch lands -- both first-order terms in the value, and neither inferable
+    from a single observation frame.
+    """
+    t = _cmd(env).time_steps.float()
+    overall = t / float(prepare.TRAJ_STEPS)
+    within = (t - prepare.SETTLE_STEPS).clamp(min=0.0) % float(prepare.GOAL_STEPS)
+    within = within / float(prepare.GOAL_STEPS)
+    return torch.stack([overall, within], dim=-1)
+
+
 def reorient_reward(env: "ManagerBasedRlEnv", std: float = 0.25) -> torch.Tensor:
     """Gaussian kernel on the folded yaw error — drives the cube to the target."""
     cube: Entity = env.scene[_OBJECT]
@@ -282,9 +320,24 @@ def build_controller() -> dict:
         # state the policy would otherwise be blind to.
         "cmd_offset": ObservationTermCfg(func=action_offset_state),
     }
+    # Asymmetric actor-critic. The critic already saw the actor's terms without
+    # observation noise (enable_corruption=False); on top of that it now gets
+    # three privileged terms it cannot infer from a single noisy frame: the
+    # cube's linear velocity, the episode's full goal schedule, and the phase of
+    # that schedule. All three are first-order terms in the value target, so the
+    # aim is a lower-variance advantage estimate and therefore cleaner policy
+    # gradients -- at zero cost to the actor, whose 80-dim observation, action
+    # interface and reward are exactly iteration 8's.
+    privileged_terms = {
+        "cube_lin_vel": ObservationTermCfg(func=cube_lin_vel),
+        "goal_yaws": ObservationTermCfg(func=goal_yaws_all),
+        "phase": ObservationTermCfg(func=episode_phase),
+    }
     observations = {
         "actor": ObservationGroupCfg(actor_terms, enable_corruption=True),
-        "critic": ObservationGroupCfg({**actor_terms}, enable_corruption=False),
+        "critic": ObservationGroupCfg(
+            {**actor_terms, **privileged_terms}, enable_corruption=False
+        ),
     }
 
     # BASELINE reward: reach the target yaw, keep the cube held, stay smooth.
