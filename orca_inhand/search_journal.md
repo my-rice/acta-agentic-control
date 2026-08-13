@@ -756,3 +756,69 @@ tripled drop rate.
 
 **Status.** `discard`. 0.255608 > 0.214079. Iteration 8 remains the incumbent, `best_model/` is
 unchanged, and `model.py` is reset to the iteration-8 state.
+
+**Next.** With reward weights 0-for-4 and the learning setup 0-for-4, the untried axis is the critic:
+give it privileged information the actor does not get, reducing value-estimation variance at zero
+cost to the deployed policy.
+
+**User feedback.** "Let's give the critic privileged information and see what happens."
+
+---
+
+### Iteration 11 — asymmetric actor-critic (`f479631`) — KEEP (new best)
+
+**What was changed.** From the iteration-8 best, `model.py` only. The critic observation group gains
+three terms the actor does not have:
+
+| Term | Dims | What it is |
+|---|---|---|
+| `cube_lin_vel` | 3 | cube linear velocity, world frame — not in the actor set at all |
+| `goal_yaws` | 4 | *every* target yaw of the episode, including ones not yet commanded |
+| `phase` | 2 | overall episode progress and progress within the current goal |
+
+Actor 80 dims (unchanged), critic 80 → 89. The actor's observations, action interface and reward are
+exactly iteration 8's; only the value function used to train it is better informed.
+
+**Why.** After four failed reward-weight iterations and four failed learning-setup iterations, the
+critic was the one substantial untouched axis. It is also the one place where extra information is
+free: the critic exists only to fit the value function during training and is never deployed, so
+ground truth a real hand could not sense is legitimate. The three terms were chosen because each is a
+first-order term in the value target that a single noisy observation frame cannot supply — the value
+must predict a return spanning several goal switches, and both the size of the next switch
+(`goal_yaws`) and its timing (`phase`) were previously unknowable to it. Iteration 3 had already
+shown the critic responds strongly to intervention, its loss falling 3.7x from extra epochs alone.
+
+**What happened.** The mechanism worked and the score followed, though modestly.
+
+| Seed | `reorient_score` | `orient_rmse` | `hold_err` | `drop_rate` | `success` | `settle_time` | `action_slew` |
+|---|---|---|---|---|---|---|---|
+| A = 3742 | 0.203517 | 0.171646 | 0.104333 | 0.014648 | 0.941895 | 0.109116 | 0.057409 |
+| B = 101 | 0.188709 | 0.168052 | 0.109618 | 0.005859 | 0.928467 | 0.118159 | 0.049325 |
+| C = 202 | 0.195550 | 0.170520 | 0.106025 | 0.011719 | 0.944824 | 0.114775 | 0.044372 |
+| **mean** | **0.195925 ± 0.004279** | 0.170073 | 0.106659 | 0.010742 | 0.938395 | 0.114017 | 0.050369 |
+
+0.195925 against 0.206135, an improvement of 0.0102, and every seed beats its iteration-8
+counterpart. The direct evidence that the intended mechanism fired is the value loss: ~0.008 at
+iteration 399 against iteration 8's ~0.020, so the privileged terms did make the value target
+substantially more predictable, and the resulting lower-variance advantages produced a better policy.
+
+Two honest qualifications. First, the margin is the narrowest keep of the search: 0.195925 against a
+keep line of 0.198191, clearing it by 0.0023 — about 0.3 of an incumbent s.e. beyond the threshold.
+It is a real keep under the protocol's rule, but it is a small effect and a fourth seed could
+plausibly have moved it into `tie` territory. Second, the gain is concentrated in `drop_rate`
+(0.0143 → 0.0107) and `action_slew` (0.0596 → 0.0504); `orient_rmse` barely moved (0.1739 → 0.1701),
+`hold_err` did not move at all (0.1076 → 0.1067) and `success_rate` is flat (0.9392 → 0.9384). So
+this did not attack the transient error that is now the dominant residual — it made an already-secure
+grip slightly more secure.
+
+**What the video shows** (`videos/iter_11_keep.mp4`). Essentially indistinguishable from iteration 8
+at the frame level, which is consistent with a 0.010 change: the fingers hold the same tight closed
+cupping posture with continuous contact, and the target arrow is hidden under the current-yaw arrow
+in every sampled frame including those right after a goal switch. There is no new qualitative
+behavior here, which is the expected outcome of a change that only alters how the value function is
+fitted.
+
+**Status.** **`keep` — new confirmed best.** 0.195925 < 0.206135 - 0.007944 = 0.198191. The seed-A
+checkpoint, model card and `policy.mp4` in `best_model/` are refreshed and committed on `f479631`.
+Cumulatively the search now stands at **0.195925 against the 0.311938 baseline, a 37.2% improvement**,
+with `drop_rate` down 84.1%, `hold_err` down 41.2% and `success_rate` up from 0.805 to 0.938.
