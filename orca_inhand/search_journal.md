@@ -1102,3 +1102,69 @@ to each target, which the sampling density cannot show.
 
 **Status.** `discard`. 0.193625 > 0.177997. Iteration 12 remains the incumbent, `best_model/` is
 unchanged, and `model.py` is reset to the iteration-12 state. **Three consecutive discards.**
+
+**Next.** Four attempts have now failed by re-trading the same two quantities, so move off the
+reward/goal axis entirely: give the actor an observation history, the standard remedy for the
+partially observed second-order contact dynamics, and mechanically unrelated to that trade.
+
+**User feedback.** "Yes, go with observation history."
+
+---
+
+### Iteration 16 — actor observation history (`3c189eb`) — discard
+
+**What was changed.** From the iteration-12 best, `model.py` only: `history_length=3` on the actor
+observation group, so the actor sees the current frame plus the two previous control steps, flattened
+— 82 → 246 dims. The critic was deliberately left on single frames (it already has privileged ground
+truth, and this iteration should change one thing). Rewards, action interface and the term set are
+otherwise untouched.
+
+**Why.** In-hand manipulation contact dynamics are second order and only partly observable. A single
+frame carries joint and cube velocities but says nothing about whether a contact is forming or
+breaking, or how the cube is settling between the fingers. A short stack makes those trends
+inferable. It was also the last idea on the list that is mechanically unrelated to the
+accuracy/RMS frontier that iterations 13-15 kept rediscovering.
+
+**What happened.** A clear improvement on the grip metrics, a clear regression on the metric that is
+actually selected on, and a large seed spread in between.
+
+| Seed | `reorient_score` | `orient_rmse` | `hold_err` | `drop_rate` | `success` | `settle_time` | `action_slew` |
+|---|---|---|---|---|---|---|---|
+| A = 3742 | 0.172981 | 0.153153 | 0.100437 | 0.006836 | 0.904541 | 0.107388 | 0.043307 |
+| B = 101 | 0.190028 | 0.172157 | 0.126033 | 0.004883 | 0.875244 | 0.130552 | 0.043294 |
+| C = 202 | 0.180549 | 0.149466 | 0.109815 | 0.013672 | 0.869873 | 0.091216 | 0.058035 |
+| **mean** | **0.181186 ± 0.004931** | 0.158259 | 0.112095 | 0.008464 | 0.883219 | 0.109719 | 0.048212 |
+
+0.181186 against 0.171839, so +0.0093 — outside the discard line of 0.177997, though by less than
+iterations 14 and 15.
+
+Seed A was genuinely encouraging: 0.1730 against the incumbent's seed-A 0.1818, and better on *every*
+component simultaneously — the first candidate since iteration 12 to improve accuracy and grip
+together rather than trading them. Seeds B and C did not reproduce it. Seed B in particular came out
+at 0.1900 with `settle_time` 0.1306, the slowest of the three by a wide margin. The mean is dragged
+over the line by that inconsistency rather than by a uniform regression.
+
+`drop_rate` fell to 0.85%, the second-lowest of the entire search, and `action_slew` to 0.048, so the
+history clearly did help the contact-level behavior it was aimed at — the hand grips better. What it
+did not do is reduce `orient_rmse` (0.141 → 0.158), and `orient_rmse` is what the metric weights most.
+
+**A practical note worth recording: this configuration breaks the frozen video tooling.** With
+`history_length > 0`, mjlab's history buffer performs an in-place `torch.where(..., out=...)`, which
+raises `RuntimeError: functions with out=... arguments don't support automatic differentiation` when
+autograd is enabled. `prepare.score_checkpoint` is decorated `@torch.inference_mode()` so scoring is
+unaffected and the metrics above are sound, but `view_policy.py` and `record_video.py` — both frozen
+and neither wrapping inference in `no_grad` — crash. The video for this iteration was therefore
+recorded by invoking the same frozen `record_video.main()` with autograd globally disabled
+(`torch.set_grad_enabled(False)`), which leaves the recorder, its framing, its seed and its episode
+count untouched. No frozen file was modified. This is a real drawback of the configuration
+independent of its score: any observation-history variant would need that workaround for every
+subsequent video.
+
+**What the video shows** (`videos/iter_16_discard.mp4`). The most enveloping grasp of the search — the
+fingers are curled further around the cube's faces than in any earlier iteration, wrapping rather than
+cradling, with continuous contact and no drops. That matches the 0.85% drop rate directly. Target
+alignment is good but not visibly better than the incumbent's.
+
+**Status.** `discard`. 0.181186 > 0.177997. Iteration 12 remains the incumbent, `best_model/` is
+unchanged, and `model.py` is reset to the iteration-12 state. **Four consecutive discards** — one more
+triggers the agreed stop condition.
