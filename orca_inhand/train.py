@@ -18,13 +18,7 @@ config_pars = {
     "schedule": "adaptive",          # "adaptive" | "fixed"
     "gamma": 0.99,
     "lam": 0.95,
-    # Iteration 3 exposed the real learning-setup defect: the exploration noise
-    # never anneals. Mean action std sat at ~0.37-0.46 all the way to the last
-    # iteration, so the budget was spent optimizing a much noisier regime than
-    # the deterministic policy the scorer actually rolls out. Dropping the
-    # entropy bonus to zero removes the outward pressure on the log-std, and a
-    # smaller init_std starts it nearer where it should end up.
-    "entropy_coef": 0.0,
+    "entropy_coef": 0.005,
     "desired_kl": 0.01,
     "clip_param": 0.2,
     "num_learning_epochs": 5,
@@ -36,7 +30,7 @@ config_pars = {
     "activation": "elu",
     "obs_normalization": True,
     # Action distribution of model.ClampedLogStdGaussian
-    "init_std": 0.3,
+    "init_std": 0.5,
     "log_std_min": -4.0,
     "log_std_max": 1.0,
     # Grouping name for logs/checkpoints.
