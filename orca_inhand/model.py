@@ -203,6 +203,39 @@ def cube_ang_vel(env: "ManagerBasedRlEnv") -> torch.Tensor:
     return env.scene[_OBJECT].data.root_link_ang_vel_w
 
 
+def goal_lookahead(env: "ManagerBasedRlEnv") -> torch.Tensor:
+    """The NEXT target yaw and how soon it arrives, shape (num_envs, 2).
+
+    The goal schedule is a deterministic piecewise-constant clock that the task
+    hands to the policy, so the next target and its timing are legitimately
+    knowable in advance. Without them the policy can only react to a goal switch
+    after it has happened, which is what the remaining error is: orient_rmse
+    (0.170) sits well above hold_err (0.107), i.e. the residual lives almost
+    entirely in the ~5.7 control steps of catching up after each switch. With
+    them the switch becomes a feedforward move instead of a reaction.
+
+    Returned as [next_target_yaw (rad), steps_until_switch / GOAL_STEPS]. On the
+    final goal there is no further switch, so ``next`` clamps to the current goal
+    and the countdown simply runs out with the episode.
+    """
+    cmd = _cmd(env)
+    t = cmd.time_steps
+    cur_goal = cmd.sched_goal[t].clamp(min=0)
+    next_goal = torch.clamp(cur_goal + 1, max=prepare.N_GOALS - 1)
+    next_yaw = cmd.goal_yaws.gather(1, next_goal.unsqueeze(-1)).squeeze(-1)
+
+    tf = t.float()
+    within = (tf - prepare.SETTLE_STEPS).clamp(min=0.0) % float(prepare.GOAL_STEPS)
+    steps_to_switch = float(prepare.GOAL_STEPS) - within
+    # During the settle window the first switch is a full goal further out.
+    steps_to_switch = torch.where(
+        tf < prepare.SETTLE_STEPS,
+        float(prepare.SETTLE_STEPS + prepare.GOAL_STEPS) - tf,
+        steps_to_switch,
+    )
+    return torch.stack([next_yaw, steps_to_switch / float(prepare.GOAL_STEPS)], dim=-1)
+
+
 # ---------------------------------------------------------------------------
 # Privileged terms: CRITIC ONLY. These are ground truth that a real hand could
 # not sense, but the critic is only ever used in simulation to fit the value
@@ -314,6 +347,10 @@ def build_controller() -> dict:
         ),
         "target_yaw": ObservationTermCfg(func=target_yaw),
         "yaw_err": ObservationTermCfg(func=yaw_error),
+        # Goal lookahead: the next target yaw and the time until it arrives, so
+        # a goal switch can be anticipated rather than reacted to. Noise-free
+        # like the other goal terms -- the schedule is given, not sensed.
+        "goal_lookahead": ObservationTermCfg(func=goal_lookahead),
         "actions": ObservationTermCfg(func=velocity_mdp.last_action),
         # Part of the delta action interface, not a free observation choice:
         # the integrator state is the commanded offset, which is now internal
