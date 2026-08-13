@@ -186,3 +186,73 @@ smoothest-looking video of the search, and the one with the worst drop rate.
 
 **Status.** `discard`. 0.370107 > 0.311938 + 0.011874 = 0.323812, by a wide margin. The baseline
 remains the incumbent, `best_model/` is unchanged, and `model.py` is reset to the iteration-0 state.
+
+**Next.** Three iterations have shown the reward-weight axis to be exhausted for now: smoothness,
+accuracy and grip are coupled tightly enough that every gain is paid for elsewhere. Proposed moving
+to what the policy can see (an error-derivative observation).
+
+**User feedback.** "No, observations are not the way right now; focus on the learning setup or
+network capacity instead."
+
+---
+
+### Iteration 3 — more PPO optimization per sample (`9342aa9`) — discard
+
+**What was changed.** Branched from the iteration-0 baseline, `train.py` / `config_pars` only.
+`model.py` untouched — no reward or observation change.
+
+| Parameter | Iteration 0 | Iteration 3 |
+|---|---|---|
+| `num_learning_epochs` | 5 | **8** |
+| `num_mini_batches` | 4 | **8** |
+| `desired_kl` | 0.01 | **0.02** |
+| gradient updates / iteration | 20 | **64** |
+
+Network left at (512, 256, 128).
+
+**Why.** Reading the training traces rather than guessing: over the last 300 iterations of a run the
+training-time `error_orient` fell 0.276 → 0.178 and `dropped` fell 0.37 → 0.14, both still dropping
+steeply when the frozen 400-iteration budget cut training off. The runs are **undertrained, not
+converged**. That also rules out the other option the user offered — a bigger network converges more
+slowly and would land even further from convergence at the same budget, so capacity is the wrong
+lever while the budget, not the model, is what binds. The remaining way to buy progress under a
+frozen sample budget is more policy improvement per collected sample: 3.2x the gradient updates, with
+`desired_kl` doubled so the adaptive learning-rate schedule would not simply throttle the step size
+back down and cancel them.
+
+**What happened.** Clearly worse, and very consistently so (s.e. 0.0039).
+
+| Seed | `reorient_score` | `orient_rmse` | `hold_err` | `drop_rate` | `success` | `settle_time` | `action_slew` |
+|---|---|---|---|---|---|---|---|
+| A = 3742 | 0.395184 | 0.239732 | 0.218701 | 0.115234 | 0.724609 | 0.118906 | 0.134060 |
+| B = 101 | 0.392002 | 0.238697 | 0.215953 | 0.112305 | 0.723145 | 0.130366 | 0.136669 |
+| C = 202 | 0.382229 | 0.234558 | 0.213204 | 0.105469 | 0.732666 | 0.119248 | 0.140674 |
+| **mean** | **0.389805 ± 0.003898** | 0.237662 | 0.215953 | 0.111003 | 0.726807 | 0.122840 | 0.137134 |
+
+Every component degraded at once: error +0.024, drops +0.044, slew +0.036. This is the worst
+iteration of the search so far.
+
+The extra optimization was not wasted — it went to the critic. Mean value loss fell from ~0.066 to
+~0.018, so eight epochs over eight minibatches fit the value function far better than five over four.
+The actor is where it went wrong, and the diagnostic is the exploration noise: mean action std ran at
+**0.46** at iteration 399 in all three seeds, against ~0.37 under the baseline settings, having barely
+moved from its 0.5 initialization. Doubling `desired_kl` let the adaptive schedule hold a larger step
+size all the way to the end of training, and with `entropy_coef=0.005` still pushing outward the
+log-std never annealed. The policy therefore spent the whole budget optimizing for a regime with much
+more injected noise than the deterministic evaluation actually uses, and its mean action — which is
+what the scorer rolls out — is a worse controller as a result. Training-time `error_orient` at
+iteration 399 (0.176) looked fine; the deterministic `orient_rmse` (0.238) did not. That gap *is* the
+finding.
+
+So the undertraining diagnosis still stands, but "more gradient steps at a looser KL" is not how to
+cash it in: the two changes worked against each other, and the KL half did the damage.
+
+**What the video shows** (`videos/iter_03_discard.mp4`). The fingers are splayed much wider than in
+any earlier iteration, several frames showing them spread almost flat and far apart, with the cube
+perched on a very open hand. Where iteration 2 was too passive, this is the opposite failure: the
+motions are large and coarse rather than the baseline's small corrective adjustments. The cube is
+still turned toward the target, but the grip looks precarious throughout, which matches the 11% drop
+rate.
+
+**Status.** `discard`. 0.389805 > 0.323812. The baseline remains the incumbent, `best_model/` is
+unchanged, and `train.py` is reset to the iteration-0 state.
