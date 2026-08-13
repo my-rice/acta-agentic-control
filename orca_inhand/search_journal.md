@@ -973,3 +973,75 @@ contact sheet cannot resolve.
 
 **Status.** `discard` (marginal). 0.179049 > 0.171839 + 0.006158 = 0.177997, by 0.0011. Iteration 12
 remains the incumbent, `best_model/` is unchanged, and `model.py` is reset to the iteration-12 state.
+
+**Next.** A hold-window reward term, to try to get iteration 13's end-of-hold accuracy *and*
+iteration 12's trajectory RMS instead of trading one for the other.
+
+**User feedback.** "Let's reach 20 iterations or 5 consecutive discards before closing. Therefore,
+let's push on hold-window reward term or suggest other directions worth to be explored."
+
+---
+
+### Iteration 14 — hold-window accuracy reward (`3ce3506`) — discard
+
+**What was changed.** From the iteration-12 best, `model.py` reward dict only: a new term
+`hold_accuracy`, a Gaussian on the folded yaw error with `std=0.10` at `weight=1.0`, multiplied by a
+mask that is 1 inside the steady-state hold windows and 0 elsewhere. The mask comes from the command
+term's own `sched_hold`, so it covers exactly the steps `hold_err` averages over and whose last step
+decides `success_rate`. The kernel is narrower than `reorient`'s 0.25 because it only has to
+discriminate around the 0.15 rad success threshold. Observations, action interface and all other
+rewards unchanged (dims stay 82 / 91).
+
+**Why.** Iterations 12 and 13 had exposed a genuine tension. `reorient` pays equally at every scored
+step, so once the policy can see the upcoming switch it can raise its whole-trajectory score by
+leaving a target early — which is what iteration 12 learned (`success_rate` 0.938 → 0.846 while
+`orient_rmse` improved). Iteration 13 fixed that by widening the horizon, but gave back trajectory
+RMS. The hypothesis here was that paying separately for accuracy *inside the hold windows* would
+decouple the two, letting the policy keep iteration 12's fast anticipation while still being on
+target when the hold ends.
+
+**What happened.** The term did precisely what it was designed to do, and the composite still got
+worse — the same trade as iteration 13, reached from the reward side instead of the observation side.
+
+| Seed | `reorient_score` | `orient_rmse` | `hold_err` | `drop_rate` | `success` | `settle_time` | `action_slew` |
+|---|---|---|---|---|---|---|---|
+| A = 3742 | 0.202502 | 0.173895 | 0.110305 | 0.010742 | 0.933350 | 0.115371 | 0.059548 |
+| B = 101 | 0.203910 | 0.169474 | 0.097647 | 0.015625 | 0.960693 | 0.103101 | 0.062703 |
+| C = 202 | 0.178206 | 0.144981 | 0.075098 | 0.013672 | 0.964111 | 0.078013 | 0.065178 |
+| **mean** | **0.194873 ± 0.008343** | 0.162783 | 0.094350 | 0.013346 | 0.952718 | 0.098828 | 0.062476 |
+
+0.194873 against 0.171839, so +0.0230 — a clear discard, not a marginal one.
+
+The term was not ignored: the training logs show `Episode_Reward/hold_accuracy` reaching 0.380 against
+`reorient`'s 0.826, so it contributed about 31% of the reorientation signal. And it delivered on its
+target metrics — `success_rate` 0.846 → 0.953 (the second-highest of the search), `hold_err` 0.105 →
+0.094 (a new best). It simply cost more in `orient_rmse` (0.141 → 0.163) and `settle_time` (0.087 →
+0.099) than the composite could absorb, and `action_slew` also rose 0.054 → 0.062.
+
+**What iterations 12-14 together establish.** Three different interventions have now traded the same
+two quantities against each other in the same direction:
+
+| iteration | how end-of-hold accuracy was bought | `success` | `hold_err` | `orient_rmse` | score |
+|---|---|---|---|---|---|
+| 12 (incumbent) | — (one-step lookahead only) | 0.846 | 0.105 | **0.141** | **0.1718** |
+| 13 | full goal schedule (observation) | 0.950 | 0.097 | 0.157 | 0.1790 |
+| 14 | hold-window reward term | 0.953 | 0.094 | 0.163 | 0.1949 |
+
+The ordering is monotone: every configuration that improved `success_rate` cost `orient_rmse`, and the
+composite ranked them in the reverse order of `success_rate`. This looks less like three failed
+attempts and more like a genuine frontier of this task under this episode structure — the goal windows
+are 0.80 s with a 0.40 s hold, and a policy cannot both dwell on a target until the last step and be
+already turning when the next one arrives. Whole-trajectory RMS and end-of-hold accuracy are
+substantially in conflict here, and `val_reorient_score` selects the former.
+
+That is worth recording as a finding rather than as three separate failures: the incumbent is not
+"more accurate" than iterations 13 and 14 in any everyday sense — it is better on the metric being
+optimized, and worse at parking the cube on target by the end of a hold.
+
+**What the video shows** (`videos/iter_14_discard.mp4`). Indistinguishable from iterations 12 and 13 at
+this sampling density: tight closed cupping posture, continuous contact, no drops, and the target arrow
+covered by the current-yaw arrow in every frame. As with the previous two iterations, the behavior that
+actually differs — when the policy leaves each target — happens between sampled frames.
+
+**Status.** `discard`. 0.194873 > 0.177997. Iteration 12 remains the incumbent, `best_model/` is
+unchanged, and `model.py` is reset to the iteration-12 state. Two consecutive discards.
