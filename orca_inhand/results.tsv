@@ -1,2 +1,3 @@
 iter	commit	reorient_score	score_sem	score_seedA	score_seedB	score_seedC	orient_rmse	hold_err	drop_rate	success_rate	settle_time	action_slew	test_orient_rmse	status	video	description
 0	d0362b7	0.311938	0.011874	0.292457	0.333441	0.309916	0.214197	0.181423	0.067383	0.805176	0.112821	0.101194	NA	baseline	videos/iter_00_baseline.mp4	Baseline: unmodified model.py and train.py at the branch start; reference point for all later candidates.
+1	7da4fea	0.312500	0.015691	0.341796	0.288107	0.307597	0.209083	0.180835	0.061198	0.801595	0.106382	0.140730	NA	tie	videos/iter_01_tie.mp4	Reward shape: reorient Gaussian std 0.25->0.12, reorient_reach L1 enabled at -4.0, keep_held weight 0.5->1.0.

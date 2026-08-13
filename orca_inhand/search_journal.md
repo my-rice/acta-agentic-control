@@ -69,3 +69,61 @@ there is nearly no gradient left to close the last few degrees, while `keep_held
 still push toward standing still. Enabling the `reorient_reach` L1 term at a negative weight adds a
 constant-magnitude pull that does not vanish near zero, and narrowing the Gaussian sharpens the peak.
 Awaiting the user's feedback before choosing.
+
+**User feedback.** "Go with the reward-shape change prioritizing the cutting of the drop rate."
+
+---
+
+### Iteration 1 — sharper reorientation reward + stronger grip (`7da4fea`) — tie
+
+**What was changed.** `model.py`, reward dict only:
+
+| Term | Iteration 0 | Iteration 1 |
+|---|---|---|
+| `reorient` (Gaussian) | w=1.0, std=0.25 | w=1.0, **std=0.12** |
+| `keep_held` (Gaussian) | w=0.5, std=0.04 | **w=1.0**, std=0.04 |
+| `reorient_reach` (L1) | w=0.0 (inactive) | **w=-4.0** |
+| `action_rate` (L2) | w=-0.05 | w=-0.05 |
+
+**Why.** Two hypotheses in one coherent reward-shape edit, per the user's steer. First, the baseline's
+10° steady-state offset comes from a vanishing gradient near zero error: at std=0.25 the Gaussian is
+almost flat inside ±0.1 rad, so the last few degrees pay almost nothing while `keep_held` and
+`action_rate` still reward standing still. Narrowing to std=0.12 sharpens that peak, and the L1 term
+at -4.0 adds a pull whose magnitude does not decay as the error shrinks. Second — the user's priority
+— a stronger drive to the target risks trading drops for accuracy, so `keep_held` was doubled to 1.0
+to defend the grasp against exactly that.
+
+**What happened.**
+
+| Seed | `reorient_score` | `orient_rmse` | `hold_err` | `drop_rate` | `success` | `settle_time` | `action_slew` |
+|---|---|---|---|---|---|---|---|
+| A = 3742 | 0.341796 | 0.219024 | 0.192551 | 0.080078 | 0.766357 | 0.116353 | 0.142313 |
+| B = 101 | 0.288107 | 0.196979 | 0.166974 | 0.047852 | 0.830566 | 0.096475 | 0.144255 |
+| C = 202 | 0.307597 | 0.211247 | 0.182979 | 0.055664 | 0.807861 | 0.106318 | 0.135621 |
+| **mean** | **0.312500 ± 0.015691** | 0.209083 | 0.180835 | 0.061198 | 0.801595 | 0.106382 | 0.140730 |
+
+Both hypotheses were actually confirmed, and it still did not help. Against the baseline,
+`orient_rmse` fell 0.2142 → 0.2091 (-0.005) and `drop_rate` fell 0.0674 → 0.0612 (-0.006), so the
+sharper kernel plus L1 did close some of the offset and the heavier `keep_held` did protect the
+grasp. But `action_slew` rose 0.1012 → 0.1407 (+0.0395), and at `SMOOTH_LAMBDA=0.3` that costs
++0.0119 — very nearly the exact sum of the two gains. The composite moved by +0.0006.
+
+The mechanism is clear in hindsight: a constant-magnitude L1 gradient does not switch off when the
+error is small, so at the target the policy keeps pushing, overshoots, is pushed back, and converges
+to a limit cycle instead of to rest. That is what the extra 0.04 of slew is. The reward shaping is
+not wrong — it is being paid for out of the smoothness budget.
+
+Note also the seed ordering flipped completely: seed A was the *best* baseline seed (0.292) and the
+*worst* here (0.342), while seed B went the other way (0.333 → 0.288). With s.e. now 0.0157, larger
+than the baseline's 0.0119, this configuration is if anything noisier than the incumbent.
+
+**What the video shows** (`videos/iter_01_tie.mp4`). The cube is held throughout, as in the baseline,
+and the target arrow is covered by the current-yaw arrow in nearly every sampled frame — alignment is
+visibly at least as good as iteration 0. The difference is in the fingers: across the 15 sampled
+frames they take noticeably more varied postures, splaying wide and re-closing rather than holding a
+near-constant shape between goal switches. The hand fidgets against the cube continuously instead of
+settling once the target is reached. That is the limit cycle the slew metric is charging for.
+
+**Status.** `tie`. |0.312500 - 0.311938| = 0.00056, far below the incumbent's s.e. of 0.011874, so
+the protocol cannot resolve the two. The baseline stands as the incumbent and `best_model/` is
+unchanged; `model.py` is reset to the iteration-0 state before the next candidate.
