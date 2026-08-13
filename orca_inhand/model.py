@@ -287,17 +287,31 @@ def build_controller() -> dict:
         "critic": ObservationGroupCfg({**actor_terms}, enable_corruption=False),
     }
 
-    # BASELINE reward: reach the target yaw, keep the cube held, stay smooth.
+    # Reward: reach the target yaw, keep the cube held, stay smooth.
+    #
+    # This is iteration 1's reorientation shaping retried on top of the delta
+    # action interface. Under the absolute interface it was a tie: the sharper
+    # kernel and the L1 term did close the steady-state offset, but the L1
+    # gradient does not vanish at zero error, so the policy overshot and settled
+    # into a limit cycle whose extra slew cancelled the gain. An integrating
+    # interface rate-limited to DELTA_SCALE cannot swing back and forth at the
+    # same amplitude, so the cost side of that trade should be much smaller now,
+    # while the premise still holds -- and is now the dominant error source, with
+    # orient_rmse 0.174 against hold_err 0.108, i.e. mostly goal-switch transient.
+    #
+    # keep_held stays at the baseline 0.5, unlike iteration 1: drops are already
+    # down to 1.4%, so there is no grasp to defend and raising it would only
+    # confound the test.
     rewards = {
         "reorient": RewardTermCfg(
-            func=reorient_reward, weight=1.0, params={"std": 0.25}
+            func=reorient_reward, weight=1.0, params={"std": 0.12}
         ),
         "keep_held": RewardTermCfg(
             func=keep_held_reward, weight=0.5, params={"std": 0.04}
         ),
         "action_rate": RewardTermCfg(func=env_mdp.action_rate_l2, weight=-0.05),
-        # Optional lever: L1 reorientation penalty (enable with a NEGATIVE weight).
-        "reorient_reach": RewardTermCfg(func=reorient_l1, weight=0.0),
+        # L1 reorientation penalty: constant-magnitude gradient near zero error.
+        "reorient_reach": RewardTermCfg(func=reorient_l1, weight=-4.0),
     }
 
     return {
