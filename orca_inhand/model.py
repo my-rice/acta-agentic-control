@@ -81,13 +81,11 @@ class ClampedLogStdGaussian(GaussianDistribution):
 
 # Per-control-step increment applied by a unit action, in joint-offset radians.
 # At 50 Hz a sustained unit action traverses the full +-HAND_ACTION_SCALE range
-# in 0.5 / DELTA_SCALE steps. 0.1 (iteration 7) was 5 steps / 0.10 s and cost
-# 26% in settle_time; 0.2 (iteration 8) was 2.5 steps / 0.05 s and improved
-# every metric at once, so the optimum was never bracketed. 0.35 is ~1.4 steps
-# (0.03 s), approaching the absolute interface's responsiveness while keeping
-# the hold-by-default property -- either it improves again or it brackets the
-# optimum between 0.2 and 0.35.
-DELTA_SCALE = 0.35
+# in 0.5 / DELTA_SCALE steps. At 0.1 (iteration 7) that was 5 steps / 0.10 s,
+# and the rate limit cost 26% in settle_time; at 0.2 it is 2.5 steps / 0.05 s,
+# which should recover the goal-switch transient while keeping the delta
+# convention that produced the drop-rate win.
+DELTA_SCALE = 0.2
 
 
 @dataclass(kw_only=True)
