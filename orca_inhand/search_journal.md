@@ -1226,3 +1226,57 @@ contact sheet can show.
 under a literal reading of "5 consecutive discards". Under PROGRAM §1's rule that a tie "counts as
 'no new best' for the stop conditions", it is the fifth consecutive iteration without a new best.
 Either way iteration 20 is now the nearer bound, with three iterations left.
+
+**Next.** `gamma` 0.99 → 0.97, the last untested item with a clear rationale, on the critic/learning
+axis that produced the iteration-11 keep.
+
+**User feedback.** "Go with the gamma change."
+
+---
+
+### Iteration 18 — gamma 0.99 → 0.97 (`09d57d6`) — discard
+
+**What was changed.** From the iteration-12 best, `train.py` / `config_pars` only: `gamma` 0.99 →
+0.97. `model.py` untouched — this is the first `train.py`-only change since iteration 5.
+
+**Why.** At 50 Hz, `gamma=0.99` gives an effective horizon of roughly `1/(1-gamma)` = 100 steps =
+2.0 s, but a goal segment lasts `GOAL_STEPS * STEP_DT` = 0.8 s and the following target is an
+independent draw from the goal generator. The value function was therefore being asked to average
+over two or three future goals it has no way to predict — pure variance in the value target.
+`gamma=0.97` is about 33 steps = 0.66 s, matched to the goal the policy is actually in.
+
+**What happened.** The diagnosis was right, the remedy made things worse.
+
+| Seed | `reorient_score` | `orient_rmse` | `hold_err` | `drop_rate` | `success` | `settle_time` | `action_slew` |
+|---|---|---|---|---|---|---|---|
+| A = 3742 | 0.210232 | 0.174783 | 0.129093 | 0.021484 | 0.880371 | 0.129893 | 0.046550 |
+| B = 101 | 0.188776 | 0.158335 | 0.109972 | 0.016602 | 0.912842 | 0.100083 | 0.046131 |
+| C = 202 | 0.204881 | 0.165869 | 0.113669 | 0.023438 | 0.921875 | 0.104678 | 0.051913 |
+| **mean** | **0.201296 ± 0.006448** | 0.166329 | 0.117578 | 0.020508 | 0.905029 | 0.111551 | 0.048198 |
+
+0.201296 against 0.171839, so +0.0295 — the largest regression since iteration 10, and consistent
+across all three seeds.
+
+The intended mechanism fired unambiguously: mean value loss dropped to **0.0015**, the lowest of the
+entire search and roughly a third of iteration 12's ~0.004. Shortening the horizon did make the value
+function far easier to fit, exactly as predicted. The policy got worse anyway, which is the textbook
+bias/variance trade: `gamma` controls both, and cutting variance this hard bought a correspondingly
+more myopic objective. `drop_rate` rose 0.0146 → 0.0205 and `settle_time` 0.087 → 0.112, both
+consistent with a policy that discounts the consequences of its current grip too quickly — dropping
+the cube two seconds from now barely registers at `gamma=0.97`, whereas holding it is precisely a
+long-horizon concern.
+
+This mirrors iteration 11's lesson from the other side. There, giving the critic more information
+lowered value loss *and* improved the policy, because the variance was removed without changing what
+was being optimised. Here the same variance was removed by changing the objective itself, and the
+objective got worse. Low value loss is not a goal in its own right — iterations 3, 5, 16 and 18 all
+produced better-fitting critics and worse policies.
+
+**What the video shows** (`videos/iter_18_discard.mp4`). Nothing visibly wrong: the cube is held for
+the whole rollout, the fingers keep contact, the target arrow is covered in every sampled frame. The
+grip looks slightly looser than iteration 16's enveloping grasp, which fits the raised drop rate, but
+this is another iteration whose regression is not legible in the stills.
+
+**Status.** `discard`. 0.201296 > 0.177997. Iteration 12 remains the incumbent, `best_model/` is
+unchanged, and `train.py` is reset to the iteration-12 state. Two iterations remain before the
+agreed bound of 20.
