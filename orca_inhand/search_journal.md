@@ -391,3 +391,91 @@ not an inability to turn the cube but an inability to hold onto it deterministic
 
 **Status.** `discard`. 0.384569 > 0.323812. The baseline remains the incumbent, `best_model/` is
 unchanged, and `train.py` is reset to the iteration-0 state.
+
+**Next.** Close the train/eval gap by forcing the mean action to do the regripping: cap the noise with
+`log_std_max` 1.0 → -1.2 (std <= 0.30) while leaving `entropy_coef` and `init_std` alone, so
+exploration stays maximal but bounded rather than annealed away as in iteration 4.
+
+**User feedback.** "Cap the exploration noise with log_std_max -1.2."
+
+---
+
+### Iteration 6 — cap the exploration noise at std 0.30 (`7ceaa78`) — discard
+
+**What was changed.** Branched from the iteration-0 baseline, `train.py` / `config_pars` only.
+
+| Parameter | Iteration 0 | Iteration 6 |
+|---|---|---|
+| `log_std_max` | 1.0 | **-1.2** (std <= 0.30) |
+| `entropy_coef` | 0.005 | 0.005 (unchanged) |
+| `init_std` | 0.5 | 0.5 (unchanged) |
+
+`init_std=0.5` puts `log_std_param` at -0.693, above the new ceiling, so `ClampedLogStdGaussian`
+holds the noise at exactly 0.30 from the first iteration and the entropy bonus keeps it pressed there
+rather than letting it decay.
+
+**Why.** To test the iteration-5 hypothesis directly: if the exploration dither was doing part of the
+regripping, bounding it should force the mean action to learn the grip itself. Deliberately not
+iteration 4 — there the outward pressure was removed and the noise decayed to 0.20 while learning
+slowed; here exploration stays maximal, just capped.
+
+**What happened.** The cap held exactly as designed (mean action std logged 0.30 at every checkpoint
+in all three seeds) and the score got worse.
+
+| Seed | `reorient_score` | `orient_rmse` | `hold_err` | `drop_rate` | `success` | `settle_time` | `action_slew` |
+|---|---|---|---|---|---|---|---|
+| A = 3742 | 0.372438 | 0.241198 | 0.218994 | 0.107422 | 0.715332 | 0.144526 | 0.079393 |
+| B = 101 | 0.367472 | 0.235802 | 0.211159 | 0.107422 | 0.743652 | 0.134580 | 0.080828 |
+| C = 202 | 0.441794 | 0.262414 | 0.241793 | 0.151367 | 0.684082 | 0.154932 | 0.093376 |
+| **mean** | **0.393901 ± 0.023989** | 0.246471 | 0.223982 | 0.122070 | 0.714355 | 0.144679 | 0.084532 |
+
+**A correction to the iteration-5 interpretation.** That entry claimed a large "train/eval gap"
+showing the policy scored well under exploration noise and badly deterministically. That comparison
+was not sound, and this iteration is where it became clear. The two numbers are not the same
+quantity:
+
+- the training log's `Metrics/reorient/error_orient` is the **mean** of `|yaw error|`, while the
+  scorer's `orient_rmse` is the **RMS** of the same quantity — RMS is always the larger of the two
+  for any spread, so a gap is expected even for an identical policy;
+- the training log's `Metrics/reorient/dropped` is the fraction of **env-steps** with the cube below
+  the palm, while `val_drop_rate` is the fraction of **episodes** that dropped at any point — again
+  necessarily larger.
+
+So the raw gap is mostly definitional. What survives is weaker and is stated here instead: the
+training-time metric ranks configurations differently from the evaluation metric (iterations 5 and 6
+have the best training numbers of the search and among the worst scores), so training-time curves are
+not a usable proxy for selection on this task. The stronger claim in the iteration-5 entry — that
+exploration noise is doing the regripping — is not established, and this iteration is evidence
+against it: capping the noise at 0.30 was the direct test of that hypothesis and it made things worse,
+not better.
+
+**What does hold**, because it compares evaluation numbers only and is therefore apples-to-apples, is
+the association across all seven iterations:
+
+| iter | `action_slew` | `drop_rate` | `orient_rmse` | score |
+|---|---|---|---|---|
+| 0 | 0.101 | 0.067 | 0.214 | **0.312** |
+| 1 | 0.141 | 0.061 | 0.209 | 0.313 |
+| 2 | 0.088 | 0.116 | 0.228 | 0.370 |
+| 5 | 0.086 | 0.112 | 0.247 | 0.385 |
+| 3 | 0.137 | 0.111 | 0.238 | 0.390 |
+| 6 | 0.085 | 0.122 | 0.246 | 0.394 |
+| 4 | 0.067 | 0.198 | 0.272 | 0.490 |
+
+Every configuration with `action_slew` below the baseline's 0.101 has a drop rate of 0.11 or worse,
+and the only two configurations that match the incumbent are the two with the most finger motion.
+High slew is clearly not *sufficient* (iteration 3 has slew 0.137 and drops 0.111), but keeping the
+fingers moving does look necessary. Six candidates have now failed to beat a baseline whose
+distinguishing feature is that it moves its fingers the most.
+
+**What the video shows** (`videos/iter_06_discard.mp4`). The cube is held for the whole rollout — no
+drop in the rendered episodes, unlike iteration 5. But the middle row of the contact sheet shows the
+green target arrow pointing well away from the cube's own orange arrow across several consecutive
+frames, so the cube is being carried but not turned far enough. This is the under-rotation failure
+rather than the drop failure: a calm, secure-looking grasp that does not finish the reorientation,
+matching `success` 0.714 and `settle_time` 0.145 s (up 28% from the baseline's 0.113 s).
+
+**Status.** `discard`. 0.393901 > 0.323812. Note the s.e. of 0.024 is the largest of the search —
+seed C behaved quite differently from A and B — but even the best seed here (0.367) is well outside
+the incumbent's band. The baseline remains the incumbent, `best_model/` is unchanged, and `train.py`
+is reset to the iteration-0 state.
