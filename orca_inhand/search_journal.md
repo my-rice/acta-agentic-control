@@ -1168,3 +1168,61 @@ alignment is good but not visibly better than the incumbent's.
 **Status.** `discard`. 0.181186 > 0.177997. Iteration 12 remains the incumbent, `best_model/` is
 unchanged, and `model.py` is reset to the iteration-12 state. **Four consecutive discards** — one more
 triggers the agreed stop condition.
+
+**Next.** `keep_held` 0.5 → 0.25: with drops at 0.9-1.5%, that term is buying safety no longer at
+risk, and it penalises exactly the cube motion reorientation requires.
+
+**User feedback.** "Keep going until we hit 20 or 5 discards. Change keep_held from 0.5 to 0.25."
+
+---
+
+### Iteration 17 — keep_held 0.5 → 0.25 (`36341fc`) — tie
+
+**What was changed.** From the iteration-12 best, `model.py` reward dict only: `keep_held` weight
+0.5 → 0.25, its `std` left at 0.04. Nothing else touched.
+
+**Why.** `keep_held` is a Gaussian on how far the cube has slipped from its rest pose, so it
+penalises cube motion — part of which is exactly what reorienting the cube requires. At the baseline,
+which dropped 6.7% of episodes, that trade was clearly worth making. Recent configurations drop
+0.9-1.5%, so the term was plausibly buying safety that is no longer at risk, at the cost of the
+finger motion needed for finer reorientation. The target was `orient_rmse`, which every recent
+failure had left untouched.
+
+**What happened.** Genuinely ambiguous, which is what the `tie` classification exists for.
+
+| Seed | `reorient_score` | `orient_rmse` | `hold_err` | `drop_rate` | `success` | `settle_time` | `action_slew` |
+|---|---|---|---|---|---|---|---|
+| A = 3742 | 0.188137 | 0.161745 | 0.115807 | 0.012695 | 0.878174 | 0.119941 | 0.045654 |
+| B = 101 | 0.168198 | 0.129265 | 0.106052 | 0.022461 | 0.812500 | 0.063008 | 0.054908 |
+| C = 202 | 0.173565 | 0.144355 | 0.105606 | 0.011719 | 0.885498 | 0.088701 | 0.058303 |
+| **mean** | **0.176633 ± 0.005957** | 0.145122 | 0.109155 | 0.015625 | 0.858724 | 0.090550 | 0.052955 |
+
+0.176633 against 0.171839: a difference of +0.0048, smaller than the incumbent's s.e. of 0.0062, so
+|difference| <= sem_best and this is a **tie**. The protocol cannot resolve the two, the incumbent
+stands, and no further work should be built on this candidate.
+
+The per-seed picture is why it is unresolvable. Seed B produced `orient_rmse` 0.1293 and
+`settle_time` 0.0630 — both the best single-seed values of the entire search, and a clear
+demonstration that the hypothesis *can* work: freeing the grip constraint did let that run reorient
+faster and more accurately. But it also gave seed B the highest drop rate of the three (2.2%), and
+seed A moved the other way entirely (`orient_rmse` 0.1617, worse than the incumbent's seed-A 0.1554).
+The 3-seed `orient_rmse` mean, 0.1451 against 0.1408, is slightly worse rather than better, so the
+headline hypothesis is not supported on average even though one seed realised it convincingly.
+
+`drop_rate` rose 0.0146 → 0.0156, i.e. halving the term cost essentially nothing in grip safety, which
+does confirm the premise that the term was over-weighted for the current drop regime. It simply did
+not convert that slack into accuracy reliably.
+
+**What the video shows** (`videos/iter_17_tie.mp4`). Very close to the incumbent: fingers wrapped
+around the cube with continuous contact, no drops in the rendered episodes, target arrow covered in
+every sampled frame. If anything the fingers sit slightly more open than iteration 16's enveloping
+grasp, consistent with a weaker rest-pose penalty, but the difference is at the edge of what the
+contact sheet can show.
+
+**Status.** `tie`. |0.176633 - 0.171839| = 0.0048 <= 0.006158. Iteration 12 remains the incumbent,
+`best_model/` is unchanged, and `model.py` is reset to the iteration-12 state.
+
+**On the stop condition.** This is not a discard, so the run of four consecutive discards is broken
+under a literal reading of "5 consecutive discards". Under PROGRAM §1's rule that a tie "counts as
+'no new best' for the stop conditions", it is the fifth consecutive iteration without a new best.
+Either way iteration 20 is now the nearer bound, with three iterations left.
