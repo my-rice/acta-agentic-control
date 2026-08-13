@@ -479,3 +479,88 @@ matching `success` 0.714 and `settle_time` 0.145 s (up 28% from the baseline's 0
 seed C behaved quite differently from A and B — but even the best seed here (0.367) is well outside
 the incumbent's band. The baseline remains the incumbent, `best_model/` is unchanged, and `train.py`
 is reset to the iteration-0 state.
+
+**Next.** The learning-setup and exploration axes are exhausted — four candidates failed the same
+way, each by making the hand calmer, while the incumbent's advantage is that it fidgets. Proposed a
+structural change instead: a delta / incremental action interface, so small continuous corrections
+are the cheap default action rather than something the network must reconstruct every step.
+
+**User feedback.** "Change the action interface to a delta/incremental convention where the policy
+outputs a change to the previous target rather than an absolute offset from the grasp pose."
+
+---
+
+### Iteration 7 — delta / incremental action interface (`e769ea6`) — KEEP (new best)
+
+**What was changed.** Branched from the iteration-0 baseline, `model.py` only. A new action term
+`IntegratedJointPositionAction` replaces `JointPositionActionCfg`:
+
+| | Baseline (absolute) | Iteration 7 (delta) |
+|---|---|---|
+| target | `grasp_pose + HAND_ACTION_SCALE * action` | `grasp_pose + state` |
+| state update | none — rebuilt each step | `state <- clip(state + 0.1 * action, ±HAND_ACTION_SCALE)` |
+| zero action means | snap back to the grasp pose | hold the current target |
+
+`DELTA_SCALE = 0.1` rad per unit action per control step, so a sustained unit action traverses the
+full offset range in 5 steps (0.10 s), fast relative to the 0.80 s a goal lasts. The integrator is
+clipped to ±`HAND_ACTION_SCALE`, so the **effective joint-offset scale is unchanged** from the
+baseline, as the frozen list requires — only the path by which the policy reaches an offset changes.
+The state resets to zero each episode, so every episode still begins exactly at the grasp pose.
+
+One observation was added with it: `cmd_offset`, the 17-dim integrator state (actor obs 63 → 80).
+This is part of the interface rather than a free observation choice — the commanded offset is now
+internal state, and the PD servo does not track it exactly under contact load, so without it the
+policy would be blind to where its own integrator sits. Everything else — rewards, the other eight
+observation terms, every PPO hyperparameter, the network — is the iteration-0 baseline untouched.
+
+**Why.** Six failed candidates had converged on one robust, evaluation-only association: every
+configuration with `action_slew` below the baseline's 0.101 had a drop rate of 0.11 or worse, and the
+only configurations matching the incumbent were the two that moved their fingers most. Holding a cube
+in a palm-up hand is an active process needing constant small corrective motions. Under an absolute
+interface, *every* such correction requires the network to output the full offset afresh each step,
+so a steady grip and a small adjustment are equally expensive to produce. Under a delta interface a
+zero action holds, and a small correction costs a small action — the behavior the data says matters
+becomes the cheap default rather than something the network must actively construct.
+
+**What happened.** The first `keep` of the search, and the margin is not marginal.
+
+| Seed | `reorient_score` | `orient_rmse` | `hold_err` | `drop_rate` | `success` | `settle_time` | `action_slew` |
+|---|---|---|---|---|---|---|---|
+| A = 3742 | 0.237525 | 0.203698 | 0.151148 | 0.014648 | 0.884766 | 0.157271 | 0.063929 |
+| B = 101 | 0.223840 | 0.188320 | 0.128773 | 0.016602 | 0.917969 | 0.135435 | 0.063061 |
+| C = 202 | 0.229722 | 0.188877 | 0.126447 | 0.019531 | 0.923828 | 0.132593 | 0.071046 |
+| **mean** | **0.230362 ± 0.003963** | 0.193632 | 0.135456 | 0.016927 | 0.908854 | 0.141766 | 0.066012 |
+
+0.230362 against the incumbent's 0.311938 — an improvement of 0.0816, about 6.9 incumbent standard
+errors, and every individual seed beats every individual baseline seed. `drop_rate` fell 75% to
+1.7%, `hold_err` fell a quarter to 0.135 rad (~7.8°), and `success` reached 91%.
+
+**On the `action_slew` caveat, which was flagged before the runs.** The scorer measures mean per-step
+|Δ action|; under an absolute interface that is the change in the joint target, under a delta
+interface the action *is* a rate, so it measures the change in commanded rate. The 0.066 here is not
+physically comparable to the baseline's 0.101, and 0.3 x that difference is 0.0106 of the total gain.
+The verdict does not depend on it: holding `action_slew` at the baseline value, this configuration
+would still score 0.2409 versus 0.3119. The decomposition is -0.0505 from `drop_rate`, -0.0206 from
+`orient_rmse` and -0.0106 from the slew term — the first two being interface-independent quantities
+read straight off the simulator.
+
+The training traces also show the mechanism operating early rather than as an end-of-run artifact:
+the drop metric was already down to 0.065 at iteration 100 and 0.028 at iteration 200, where every
+previous configuration was still around 0.30 at iteration 100. The delta interface does not just
+train to a better endpoint, it finds a secure grip almost immediately.
+
+The one regression is speed: `settle_time` rose 26% to 0.142 s. That is the expected price of rate
+limiting — with `DELTA_SCALE = 0.1` the target needs 5 control steps to cross the full offset range.
+It is a good trade here (`hold_err` improved far more than `settle_time` worsened), but it is the
+obvious thing to tune next.
+
+**What the video shows** (`videos/iter_07_keep.mp4`). Visibly the most competent policy of the search.
+The fingers stay wrapped around the cube in a closed cupping posture in essentially every sampled
+frame — no splaying, no flat passive hand, no empty-hand frames. The target arrow is short and stubby
+throughout, which is what near-perfect alignment looks like in this rendering (the current-yaw arrow
+sits under the target arrow). The motion reads as a steady deliberate turn that parks on the target,
+rather than the baseline's fast snap to a position a few degrees short.
+
+**Status.** **`keep` — new confirmed best.** 0.230362 < 0.311938 - 0.011874 = 0.300064. The seed-A
+checkpoint, an updated model card and a fresh `policy.mp4` are in `best_model/`, committed on
+`e769ea6`. The search continues from this code state rather than resetting.
