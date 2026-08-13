@@ -248,24 +248,6 @@ def cube_lin_vel(env: "ManagerBasedRlEnv") -> torch.Tensor:
     return env.scene[_OBJECT].data.root_link_lin_vel_w
 
 
-def grasp_risk(env: "ManagerBasedRlEnv") -> torch.Tensor:
-    """How close the cube is to being lost, shape (num_envs, 2).
-
-    Two ground-truth quantities that make a near-drop predictable: the cube's
-    height above the env origin relative to the drop threshold, and how far it
-    has slipped from its rest pose in the palm. Both are exactly what the
-    `keep_held` reward is computed from, so with that reward halved the critic
-    can still price the risk the actor is taking -- reducing value variance by
-    information rather than by changing the objective, which is what worked in
-    iteration 11 and what failed in iteration 18.
-    """
-    cube: Entity = env.scene[_OBJECT]
-    height = cube.data.root_link_pos_w[:, 2] - env.scene.env_origins[:, 2]
-    margin = (height - prepare.DROP_HEIGHT).unsqueeze(-1)
-    slip = cube_pos_rel(env).norm(dim=-1, keepdim=True)
-    return torch.cat([margin, slip], dim=-1)
-
-
 def goal_yaws_all(env: "ManagerBasedRlEnv") -> torch.Tensor:
     """Every target yaw of the episode, including the ones not yet commanded.
 
@@ -387,10 +369,6 @@ def build_controller() -> dict:
         "cube_lin_vel": ObservationTermCfg(func=cube_lin_vel),
         "goal_yaws": ObservationTermCfg(func=goal_yaws_all),
         "phase": ObservationTermCfg(func=episode_phase),
-        # Added with the keep_held reduction: drop-height margin and slip
-        # distance, so the critic can still price grasp risk once the reward
-        # prices it less.
-        "grasp_risk": ObservationTermCfg(func=grasp_risk),
     }
     observations = {
         "actor": ObservationGroupCfg(actor_terms, enable_corruption=True),
@@ -404,14 +382,8 @@ def build_controller() -> dict:
         "reorient": RewardTermCfg(
             func=reorient_reward, weight=1.0, params={"std": 0.25}
         ),
-        # Halved from the baseline 0.5, paired with the critic's `grasp_risk`
-        # term. Iteration 17 halved it alone and tied: one seed reached the best
-        # orient_rmse and settle_time of the search, the others did not follow.
-        # The hypothesis here is that the good mode is real but unreliable, and
-        # that a critic which can see how close the cube is to being lost will
-        # reach it more consistently.
         "keep_held": RewardTermCfg(
-            func=keep_held_reward, weight=0.25, params={"std": 0.04}
+            func=keep_held_reward, weight=0.5, params={"std": 0.04}
         ),
         "action_rate": RewardTermCfg(func=env_mdp.action_rate_l2, weight=-0.05),
         # Optional lever: L1 reorientation penalty (enable with a NEGATIVE weight).
