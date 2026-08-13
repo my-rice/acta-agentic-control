@@ -70,7 +70,24 @@ Against the original baseline (0.311938) the total improvement is **0.1401, or 4
 | `success_rate` | **0.846273** | 0.938395 | 0.805176 | **+5.1%** |
 | `settle_time` | 0.086760 s | 0.114017 | 0.112821 | −23.1% |
 | `action_slew` | 0.054472 | 0.050369 | 0.101194 | −46.2% |
-| `test_orient_rmse` | not run | not run | not run | — |
+
+## Held-out test (TEST_SEED=24601, 2048 envs) — reporting only, never used to decide
+
+Scored on this checkpoint (the seed-A run), so the like-for-like validation comparison is the
+seed-A column, 0.181815, not the 3-seed mean.
+
+| Metric | Held-out test | Validation (seed A) |
+|---|---|---|
+| `reorient_score` | 0.189516 | 0.181815 |
+| `orient_rmse` | **0.162172** | 0.155882 |
+| `hold_err` | 0.122789 | 0.117048 |
+| `drop_rate` | 0.012207 | 0.011719 |
+| `success_rate` | 0.840210 | 0.850342 |
+| `settle_time` | 0.121133 | 0.115371 |
+
+The generalisation gap is small and uniform: +0.008 on the composite against a different goal/cube
+sampling seed and twice the env batch. `drop_rate` and `success_rate` transfer essentially unchanged,
+and the residual gap is spread across the error terms rather than concentrated in a failure mode.
 
 ### Two caveats a reader must not miss
 

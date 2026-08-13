@@ -1409,3 +1409,90 @@ the metrics record are not visible at this sampling density.
 unchanged, and `model.py` is reset to the iteration-12 state.
 
 This is iteration 20, the agreed bound. See the closing summary below.
+
+---
+
+## Closing summary — experiment `exp04`
+
+Twenty-one iterations (0-20), sixty-three training runs, all three seeds completed on every
+iteration and no crashes. Outcome: **4 keeps, 3 ties, 14 discards.**
+
+### Result
+
+| | baseline (iter 0) | best (iter 12) | change |
+|---|---|---|---|
+| `reorient_score` | 0.311938 ± 0.011874 | **0.171839 ± 0.006158** | **−44.9%** |
+| `orient_rmse` | 0.214197 | 0.140849 | −34.2% |
+| `hold_err` | 0.181423 | 0.105370 | −41.9% |
+| `drop_rate` | 0.067383 | 0.014649 | −78.3% |
+| `success_rate` | 0.805176 | 0.846273 | +5.1% |
+| `settle_time` | 0.112821 | 0.115386 | +2.3% |
+| `action_slew` | 0.101194 | 0.054472 | −46.2% (see caveat) |
+
+Held-out test on the best checkpoint: `test_orient_rmse` 0.162172, `test_reorient_score` 0.189516
+(seed 24601, 2048 envs), against that checkpoint's own validation figures of 0.155882 / 0.181815 —
+a small, uniform generalisation gap.
+
+### What the final controller is
+
+Three changes from the baseline, all in `model.py`; `train.py` is byte-identical to the baseline.
+
+1. **Delta / incremental action interface** (iteration 7). `state <- clip(state + DELTA_SCALE *
+   action, ±HAND_ACTION_SCALE)`, `target = grasp_pose + state`. A zero action holds the current
+   target instead of snapping back to the grasp pose. Effective joint-offset scale unchanged.
+   Carries the 17-dim integrator state as an actor observation.
+2. **`DELTA_SCALE = 0.2`** (iteration 8), bracketed on both sides (0.1 → 0.230, 0.35 → 0.222).
+3. **Asymmetric actor-critic + goal lookahead** (iterations 11-12): critic-only `cube_lin_vel`,
+   `goal_yaws`, `phase`; actor-side next target yaw and time to the switch.
+
+Rewards, PPO hyperparameters and network are exactly the baseline's.
+
+### What was learned
+
+**The action interface was worth more than everything else combined.** Iterations 7-8 alone took the
+score from 0.312 to 0.206, about 75% of the total gain. Reward weights and the learning setup —
+eight iterations between them — produced nothing.
+
+**Holding a cube in a palm-up hand is an active process.** Iterations 2, 4, 5 and 6 each made the
+hand calmer by a different mechanism (rate penalty, annealed exploration, smaller network, capped
+noise) and each raised the drop rate. Every configuration with `action_slew` below the baseline's
+0.101 had a drop rate of 0.11 or worse. The baseline's constant finger tremor was doing real work.
+The delta interface then improved on it by making small corrections cheap rather than by suppressing
+motion.
+
+**A better-fitting critic is not the goal.** Iterations 3, 5, 16 and 18 all produced lower value loss
+and worse policies; iteration 18 reached the lowest value loss of the search (0.0015) with one of the
+worst scores. What worked in iteration 11 was removing value variance *by adding information*, not by
+changing the objective.
+
+**The task has an accuracy/RMS frontier the metric picks a side of.** Iterations 13, 14 and 15
+improved `success_rate` to 0.92-0.95 and each cost `orient_rmse`; the composite ranked them in exact
+reverse order of `success_rate`. Goal windows are 0.80 s with a 0.40 s hold, and a policy cannot both
+dwell on a target to the last step and already be turning when the next arrives. **The selected
+controller (iteration 12, `success_rate` 0.846) is not the best controller by end-of-hold accuracy —
+iteration 13 (0.950) and iteration 19 (0.873) are better there.** Anyone using this work should
+decide which they want; both are recorded and reproducible from their commits.
+
+**The `tie` classification earned its place.** Iterations 17 and 19 differed from the incumbent by
+0.005 and 0.001 with a noise floor of 0.006. Iteration 19 was nominally *below* the incumbent;
+calling it a keep would have recorded noise as a result.
+
+### Caveat carried through the record
+
+`action_slew` measures the mean per-step |Δ policy action|. Under the baseline's absolute convention
+that is the change in joint target; under the delta convention the action *is* a rate, so it measures
+the change in commanded rate. **`action_slew` is not comparable between iterations 0-6 and 7-20**,
+and the −46.2% headline against the baseline is not a smoothness claim. Holding it fixed at the
+baseline value, iteration 12 would still score 0.1861 against 0.3119, so no conclusion in this
+journal depends on that term.
+
+### Threads left open
+
+- Iteration 16 (observation history) had the best seed-A run of any candidate and failed on seed
+  variance, not on mechanism. It also breaks the frozen video tooling under autograd.
+- Iteration 13's full goal schedule missed a keep by 0.001 and dominates the incumbent on every
+  secondary metric.
+- A one-sided closing-rate reward (`clamp(closing, min=0)`) would avoid the flaw that made
+  iteration 15 reward caution.
+- The three-seed protocol cannot resolve differences below ~0.006, and the last eight iterations
+  mostly produced differences of that size. More seeds, not more ideas, is what the next stage needs.
