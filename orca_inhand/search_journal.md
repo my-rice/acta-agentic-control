@@ -1045,3 +1045,60 @@ actually differs — when the policy leaves each target — happens between samp
 
 **Status.** `discard`. 0.194873 > 0.177997. Iteration 12 remains the incumbent, `best_model/` is
 unchanged, and `model.py` is reset to the iteration-12 state. Two consecutive discards.
+
+**Next.** Stop pushing on the accuracy/RMS frontier and shape the approach instead of the error: an
+angular-velocity alignment reward, the one reward mechanism no iteration has used.
+
+**User feedback.** "Try the angular-velocity alignment reward term next."
+
+---
+
+### Iteration 15 — angular-velocity alignment reward (`5edb4ad`) — discard
+
+**What was changed.** From the iteration-12 best, `model.py` reward dict only: a new `reorient_rate`
+term at `weight=0.5`. Since the target is piecewise constant, `d|e|/dt = sign(e) * omega_z`, so the
+closing rate is `-sign(e) * omega_z` — positive when the cube turns toward the target. The term is
+`tanh(closing / 2.0) * (1 - exp(-e^2 / 0.10^2))`: bounded and symmetric in the rate, so turning away
+costs exactly what turning toward pays and there is no incentive to spin the cube for its own sake;
+and gated by error magnitude, so it pays nothing near the target and cannot fight the hold — the
+failure mode iterations 13 and 14 ran into from the other direction. Observations, action interface
+and all other rewards unchanged (dims stay 82 / 91).
+
+**Why.** Every reward term tried so far (iterations 1, 2, 10, 14) shapes the yaw *error*; none shapes
+the approach. `orient_rmse` (0.141) remains the dominant term of the selection metric and still sits
+well above `hold_err` (0.105), so the transient was still the place to attack — but from the velocity
+side rather than by re-trading hold accuracy.
+
+**What happened.** It made the policy slower, which is the opposite of the intent.
+
+| Seed | `reorient_score` | `orient_rmse` | `hold_err` | `drop_rate` | `success` | `settle_time` | `action_slew` |
+|---|---|---|---|---|---|---|---|
+| A = 3742 | 0.207320 | 0.180885 | 0.135102 | 0.012695 | 0.898682 | 0.131143 | 0.045799 |
+| B = 101 | 0.198236 | 0.175804 | 0.122199 | 0.007812 | 0.923340 | 0.118447 | 0.048733 |
+| C = 202 | 0.175318 | 0.150891 | 0.092338 | 0.007812 | 0.939453 | 0.092944 | 0.055380 |
+| **mean** | **0.193625 ± 0.009522** | 0.169193 | 0.116546 | 0.009440 | 0.920492 | 0.114178 | 0.049971 |
+
+0.193625 against 0.171839, so +0.0218 — a discard, and close to iteration 14's 0.194873.
+
+`settle_time` rose 0.087 → 0.114 (+32%) and `orient_rmse` rose 0.141 → 0.169. The term aimed squarely
+at the transient and made the transient worse. `drop_rate` improved to 0.94% and `success_rate` to
+0.920, but the same trade as iterations 13 and 14 reappears — end-of-hold accuracy up, trajectory RMS
+down — which was precisely what the gate was supposed to avoid.
+
+**Why it probably backfired.** The training logs show `Episode_Reward/reorient_rate` earning only
+0.048 against `reorient`'s 0.805, about 6% of the reorientation signal, so this was a weak term that
+nonetheless moved behavior a lot. The likely mechanism is the symmetry that was meant to make it safe:
+because turning away is penalised as hard as turning toward is paid, and because contact with a
+cradled cube makes overshoot nearly unavoidable, the cheapest way to avoid the penalty is to approach
+*slowly* — a slow approach never has to reverse. The term therefore rewards caution rather than speed.
+A one-sided version (`clamp(closing, min=0)`, paying for progress but not punishing overshoot) would
+not have this failure mode and would be the obvious repair, but on the evidence of iterations 13-15 it
+would most likely land on the same accuracy/RMS frontier from yet another direction.
+
+**What the video shows** (`videos/iter_15_discard.mp4`). Grip quality is as good as any iteration in
+the 12-15 group — tight closed cupping, continuous contact, no drops, arrow aligned in every sampled
+frame. Nothing in the stills distinguishes it from the incumbent; the difference is a slower approach
+to each target, which the sampling density cannot show.
+
+**Status.** `discard`. 0.193625 > 0.177997. Iteration 12 remains the incumbent, `best_model/` is
+unchanged, and `model.py` is reset to the iteration-12 state. **Three consecutive discards.**
