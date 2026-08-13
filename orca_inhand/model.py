@@ -204,36 +204,36 @@ def cube_ang_vel(env: "ManagerBasedRlEnv") -> torch.Tensor:
 
 
 def goal_lookahead(env: "ManagerBasedRlEnv") -> torch.Tensor:
-    """The WHOLE goal schedule and its timing, shape (num_envs, 2 * N_GOALS).
+    """The NEXT target yaw and how soon it arrives, shape (num_envs, 2).
 
-    Iteration 12 gave the actor only the next target and the time until it
-    arrives, which turned the goal switch from a reaction into a feedforward
-    move and removed most of the transient error (settle_time -23%, the
-    orient_rmse/hold_err gap 0.063 -> 0.035). It could still only plan one
-    switch ahead. This gives the full schedule the task defines, so the policy
-    can plan across several switches -- for instance rotating through an
-    intermediate target rather than settling on it, when the goal after it lies
-    further round in the same direction.
+    The goal schedule is a deterministic piecewise-constant clock that the task
+    hands to the policy, so the next target and its timing are legitimately
+    knowable in advance. Without them the policy can only react to a goal switch
+    after it has happened, which is what the remaining error is: orient_rmse
+    (0.170) sits well above hold_err (0.107), i.e. the residual lives almost
+    entirely in the ~5.7 control steps of catching up after each switch. With
+    them the switch becomes a feedforward move instead of a reaction.
 
-    Layout: ``[yaw_0 .. yaw_{N-1}, dt_0 .. dt_{N-1}]`` where ``dt_k`` is the
-    number of control steps until goal ``k`` begins, divided by GOAL_STEPS.
-    ``dt_k`` is negative for goals already under way (so the current goal reads
-    between -1 and 0), zero exactly at a switch, and positive for future goals,
-    which is enough for the policy to identify which entries still matter.
-
-    The schedule is a deterministic clock the task hands to the policy, so this
-    is given information rather than something the hand would have to sense; the
-    term is noise-free like the other goal terms.
+    Returned as [next_target_yaw (rad), steps_until_switch / GOAL_STEPS]. On the
+    final goal there is no further switch, so ``next`` clamps to the current goal
+    and the countdown simply runs out with the episode.
     """
     cmd = _cmd(env)
-    t = cmd.time_steps.float().unsqueeze(-1)                     # (num_envs, 1)
-    starts = (
-        prepare.SETTLE_STEPS
-        + torch.arange(prepare.N_GOALS, device=t.device, dtype=t.dtype)
-        * float(prepare.GOAL_STEPS)
-    )                                                            # (N_GOALS,)
-    dt = (starts.unsqueeze(0) - t) / float(prepare.GOAL_STEPS)   # (num_envs, N_GOALS)
-    return torch.cat([cmd.goal_yaws, dt], dim=-1)
+    t = cmd.time_steps
+    cur_goal = cmd.sched_goal[t].clamp(min=0)
+    next_goal = torch.clamp(cur_goal + 1, max=prepare.N_GOALS - 1)
+    next_yaw = cmd.goal_yaws.gather(1, next_goal.unsqueeze(-1)).squeeze(-1)
+
+    tf = t.float()
+    within = (tf - prepare.SETTLE_STEPS).clamp(min=0.0) % float(prepare.GOAL_STEPS)
+    steps_to_switch = float(prepare.GOAL_STEPS) - within
+    # During the settle window the first switch is a full goal further out.
+    steps_to_switch = torch.where(
+        tf < prepare.SETTLE_STEPS,
+        float(prepare.SETTLE_STEPS + prepare.GOAL_STEPS) - tf,
+        steps_to_switch,
+    )
+    return torch.stack([next_yaw, steps_to_switch / float(prepare.GOAL_STEPS)], dim=-1)
 
 
 # ---------------------------------------------------------------------------
@@ -347,12 +347,9 @@ def build_controller() -> dict:
         ),
         "target_yaw": ObservationTermCfg(func=target_yaw),
         "yaw_err": ObservationTermCfg(func=yaw_error),
-        # Goal lookahead: the full schedule (every target yaw and the time until
-        # each begins), so switches can be anticipated and planned across rather
-        # than reacted to. Noise-free like the other goal terms -- the schedule
-        # is given, not sensed. NOTE: this makes the critic's privileged
-        # `goal_yaws` term redundant; it is left in place so that this iteration
-        # changes exactly one thing.
+        # Goal lookahead: the next target yaw and the time until it arrives, so
+        # a goal switch can be anticipated rather than reacted to. Noise-free
+        # like the other goal terms -- the schedule is given, not sensed.
         "goal_lookahead": ObservationTermCfg(func=goal_lookahead),
         "actions": ObservationTermCfg(func=velocity_mdp.last_action),
         # Part of the delta action interface, not a free observation choice:
