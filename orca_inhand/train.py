@@ -32,14 +32,7 @@ config_pars = {
     # Action distribution of model.ClampedLogStdGaussian
     "init_std": 0.5,
     "log_std_min": -4.0,
-    # Iteration 5 exposed a large train/eval gap: with std ~0.45 the policy
-    # scored far better under exploration noise than deterministically, i.e. the
-    # dither was doing part of the regripping that the mean action must do at
-    # evaluation. Capping the log-std at -1.2 bounds the noise at std <= 0.30.
-    # Deliberately NOT iteration 4: entropy_coef and init_std are left alone, so
-    # the log-std is still pushed outward and simply presses against a ceiling
-    # rather than annealing away and starving exploration.
-    "log_std_max": -1.2,
+    "log_std_max": 1.0,
     # Grouping name for logs/checkpoints.
     "experiment_name": "orcahand_inhand",
 }
