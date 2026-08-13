@@ -370,18 +370,8 @@ def build_controller() -> dict:
         "goal_yaws": ObservationTermCfg(func=goal_yaws_all),
         "phase": ObservationTermCfg(func=episode_phase),
     }
-    # The actor sees a 3-frame history (current + the two previous control
-    # steps), flattened: 82 -> 246 dims. In-hand manipulation contact dynamics
-    # are second order and partly hidden -- a single frame carries joint and
-    # cube velocities but nothing about whether a contact is forming or
-    # breaking, or how the cube is settling between the fingers. A short stack
-    # makes those trends inferable. The critic is left on single frames: it
-    # already has privileged ground truth, and this iteration should change one
-    # thing.
     observations = {
-        "actor": ObservationGroupCfg(
-            actor_terms, enable_corruption=True, history_length=3
-        ),
+        "actor": ObservationGroupCfg(actor_terms, enable_corruption=True),
         "critic": ObservationGroupCfg(
             {**actor_terms, **privileged_terms}, enable_corruption=False
         ),
