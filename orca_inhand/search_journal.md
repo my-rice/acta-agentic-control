@@ -895,3 +895,81 @@ checkpoint, model card and `policy.mp4` in `best_model/` are refreshed and commi
 Cumulatively the search stands at **0.171839 against the 0.311938 baseline, a 44.9% improvement**,
 with `orient_rmse` down 34.2%, `hold_err` down 41.9%, `drop_rate` down 78.3% and `settle_time` down
 23.1% — but `success_rate` up only 5.1% (0.805 → 0.846), having peaked at 0.938 in iteration 11.
+
+**Next.** The actor sees only the *next* goal. Giving it every remaining goal and their timings (the
+critic already has the yaws) would let it plan across two switches instead of one.
+
+**User feedback.** "Give the actor all remaining goals and their timings."
+
+---
+
+### Iteration 13 — full goal schedule for the actor (`3496c67`) — discard (marginal; see below)
+
+**What was changed.** From the iteration-12 best, `model.py` only: `goal_lookahead` was widened from
+2 dims (next target yaw, time to switch) to `2 * N_GOALS` = 8 dims — every target yaw of the episode
+plus, for each, the number of control steps until it begins, divided by `GOAL_STEPS`. The timing
+entry is negative for goals already under way, zero at a switch and positive for future goals, so the
+policy can tell which entries still matter. Actor 82 → 88 dims, critic 91 → 97. Noise-free, like the
+other goal terms. The critic's privileged `goal_yaws` became redundant but was deliberately left in
+place so that this iteration changed exactly one thing.
+
+**Why.** Iteration 12 showed one-step lookahead converts the goal switch from a reaction into a
+feedforward move. The natural extension is a longer horizon: with the whole schedule the policy can
+plan across switches — for example rotating *through* an intermediate target rather than settling on
+it, when the goal after it lies further round in the same direction.
+
+**What happened. This is the most nuanced result of the search and needs reading carefully.**
+
+| Seed | `reorient_score` | `orient_rmse` | `hold_err` | `drop_rate` | `success` | `settle_time` | `action_slew` |
+|---|---|---|---|---|---|---|---|
+| A = 3742 | 0.167804 | 0.147207 | 0.082231 | 0.003906 | 0.964600 | 0.083804 | 0.055638 |
+| B = 101 | 0.177832 | 0.149508 | 0.090238 | 0.011719 | 0.956543 | 0.083159 | 0.055351 |
+| C = 202 | 0.191511 | 0.173617 | 0.119846 | 0.003906 | 0.929443 | 0.115942 | 0.046626 |
+| **mean** | **0.179049 ± 0.006871** | 0.156777 | 0.097438 | 0.006510 | 0.950195 | 0.094302 | 0.052538 |
+
+**On the selection metric this is a `discard`, but only just**: 0.179049 against a discard line of
+0.177997, exceeding it by 0.0011. The candidate is 0.0072 worse than the incumbent with an incumbent
+s.e. of 0.0062 — barely outside the noise band. Under the protocol's rule this is unambiguous and it
+is recorded as a discard, but it is a hair's breadth from a `tie`, and it should not be read as
+"the wider horizon did not work".
+
+**On every secondary metric it is the best policy of the entire search:**
+
+| Metric | Iteration 13 | Iteration 12 (incumbent) | Iteration 11 |
+|---|---|---|---|
+| `success_rate` | **0.950195** | 0.846273 | 0.938395 |
+| `drop_rate` | **0.006510** | 0.014649 | 0.010742 |
+| `hold_err` | **0.097438** | 0.105370 | 0.106659 |
+| `orient_rmse` | 0.156777 | **0.140849** | 0.170073 |
+| `settle_time` | 0.094302 | **0.086760** | 0.114017 |
+
+In particular it **recovers the `success_rate` that iteration 12 gave away**, and then some: 0.950
+against 0.846, the highest of the search, while simultaneously halving the drop rate to 0.65% and
+posting the lowest `hold_err` recorded. The wider horizon did not amplify iteration 12's
+leave-the-target-early behavior — it removed the need for it. With the whole schedule visible the
+policy can time its departure properly instead of hedging, so it both stays on target to the end of
+the hold and still starts the next rotation in time.
+
+What it loses is whole-trajectory RMS: `orient_rmse` 0.141 → 0.157 and `settle_time` 0.087 → 0.094.
+Since `orient_rmse` is the dominant term of the selection metric, that is enough to put the composite
+marginally on the wrong side of the line, even though `drop_rate` improved by 0.008 in compensation.
+
+The seed spread is also worth noting: seeds A and B landed at 0.168 and 0.178 with `settle_time`
+0.084 and `success` ≈ 0.96, while seed C came in at 0.192 with `settle_time` 0.116 — it never found
+the fast anticipation the other two did. Two of three seeds beat the incumbent's *seed-matched*
+numbers on almost everything; the third dragged the mean over the line.
+
+**The practical reading.** Iteration 12 remains the incumbent under this protocol's metric, and the
+search continues from it. But if the objective were end-of-hold accuracy or grip security rather than
+whole-trajectory RMS, iteration 13 would be the controller to ship: 95% of goals reached at the end
+of their hold window versus 85%, and a drop rate of 0.65% versus 1.46%, for 0.007 on the composite.
+That trade is recorded here so the choice stays available.
+
+**What the video shows** (`videos/iter_13_discard.mp4`). Qualitatively the cleanest run of the search.
+Tight closed cupping posture throughout, continuous contact, no drops, and the target arrow hidden
+under the current-yaw arrow in every sampled frame. Nothing distinguishes it visually from iteration
+12 — the difference between them lives in when the policy leaves each target, which the sparse
+contact sheet cannot resolve.
+
+**Status.** `discard` (marginal). 0.179049 > 0.171839 + 0.006158 = 0.177997, by 0.0011. Iteration 12
+remains the incumbent, `best_model/` is unchanged, and `model.py` is reset to the iteration-12 state.
