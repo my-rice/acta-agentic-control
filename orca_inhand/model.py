@@ -187,24 +187,17 @@ def build_controller() -> dict:
         "critic": ObservationGroupCfg({**actor_terms}, enable_corruption=False),
     }
 
-    # Reward: reach the target yaw, keep the cube held, stay smooth.
-    #
-    # The baseline parked the cube ~10 deg short of the target: at std=0.25 the
-    # Gaussian is nearly flat inside +-0.1 rad, so the last few degrees carry no
-    # gradient while keep_held and action_rate still reward standing still. The
-    # narrower kernel sharpens that peak and the L1 term adds a pull whose
-    # magnitude does not vanish at zero. keep_held is doubled so the stronger
-    # reorientation drive does not buy accuracy at the cost of dropping the cube.
+    # BASELINE reward: reach the target yaw, keep the cube held, stay smooth.
     rewards = {
         "reorient": RewardTermCfg(
-            func=reorient_reward, weight=1.0, params={"std": 0.12}
+            func=reorient_reward, weight=1.0, params={"std": 0.25}
         ),
         "keep_held": RewardTermCfg(
-            func=keep_held_reward, weight=1.0, params={"std": 0.04}
+            func=keep_held_reward, weight=0.5, params={"std": 0.04}
         ),
         "action_rate": RewardTermCfg(func=env_mdp.action_rate_l2, weight=-0.05),
-        # L1 reorientation penalty: constant-magnitude gradient near zero error.
-        "reorient_reach": RewardTermCfg(func=reorient_l1, weight=-4.0),
+        # Optional lever: L1 reorientation penalty (enable with a NEGATIVE weight).
+        "reorient_reach": RewardTermCfg(func=reorient_l1, weight=0.0),
     }
 
     return {
