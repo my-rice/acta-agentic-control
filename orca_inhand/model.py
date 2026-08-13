@@ -292,6 +292,26 @@ def reorient_l1(env: "ManagerBasedRlEnv") -> torch.Tensor:
     return err.abs()
 
 
+def hold_accuracy_reward(env: "ManagerBasedRlEnv", std: float = 0.10) -> torch.Tensor:
+    """Gaussian on the folded yaw error, active ONLY inside the hold windows.
+
+    The `reorient` kernel pays the same at every scored step, so a policy can
+    raise its whole-trajectory score by leaving a target early to meet the next
+    one -- which is exactly what iteration 12 learned to do once it could see the
+    upcoming switch (success_rate 0.938 -> 0.846 while orient_rmse improved).
+    This term is masked to the steady-state hold windows, the same steps that
+    `hold_err` covers and whose last step decides `success_rate`, so accuracy
+    there is paid for separately from accuracy during the transient. The kernel
+    is narrower than `reorient`'s 0.25 because it only has to discriminate
+    around the 0.15 rad success threshold.
+    """
+    cmd = _cmd(env)
+    cube: Entity = env.scene[_OBJECT]
+    err = prepare.folded_yaw_error(cube.data.root_link_quat_w, cmd.target_yaw)
+    in_hold = cmd.sched_hold[cmd.time_steps].float()
+    return torch.exp(-err.square() / std**2) * in_hold
+
+
 def keep_held_reward(env: "ManagerBasedRlEnv", std: float = 0.04) -> torch.Tensor:
     """Gaussian kernel on how far the cube has slipped from its resting pose.
 
@@ -381,6 +401,11 @@ def build_controller() -> dict:
     rewards = {
         "reorient": RewardTermCfg(
             func=reorient_reward, weight=1.0, params={"std": 0.25}
+        ),
+        # Pays for accuracy specifically in the steady-state hold windows, so
+        # the policy cannot buy whole-trajectory score by leaving a target early.
+        "hold_accuracy": RewardTermCfg(
+            func=hold_accuracy_reward, weight=1.0, params={"std": 0.10}
         ),
         "keep_held": RewardTermCfg(
             func=keep_held_reward, weight=0.5, params={"std": 0.04}
