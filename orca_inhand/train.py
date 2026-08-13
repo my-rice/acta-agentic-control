@@ -19,10 +19,17 @@ config_pars = {
     "gamma": 0.99,
     "lam": 0.95,
     "entropy_coef": 0.005,
-    "desired_kl": 0.01,
+    # The 400-iteration budget is frozen and the baseline is still improving
+    # steeply when it runs out (error_orient 0.276 -> 0.178 over the last 300
+    # iterations, drop rate 0.37 -> 0.14). The runs are undertrained, not
+    # converged, so the lever is more policy improvement per collected sample:
+    # 8 epochs x 8 minibatches = 64 gradient updates per iteration instead of
+    # 5 x 4 = 20, with desired_kl doubled so the adaptive schedule does not
+    # simply throttle the learning rate back down to cancel the extra updates.
+    "desired_kl": 0.02,
     "clip_param": 0.2,
-    "num_learning_epochs": 5,
-    "num_mini_batches": 4,
+    "num_learning_epochs": 8,
+    "num_mini_batches": 8,
     "max_grad_norm": 1.0,
     "value_loss_coef": 1.0,
     # Actor / critic network.
