@@ -127,3 +127,62 @@ settling once the target is reached. That is the limit cycle the slew metric is 
 **Status.** `tie`. |0.312500 - 0.311938| = 0.00056, far below the incumbent's s.e. of 0.011874, so
 the protocol cannot resolve the two. The baseline stands as the incumbent and `best_model/` is
 unchanged; `model.py` is reset to the iteration-0 state before the next candidate.
+
+**Next.** The accuracy gain and the chatter cost look separable: keep the L1 pull but damp the limit
+cycle it creates rather than paying for it in slew. Proposed from the iteration-0 baseline:
+`reorient_reach` at a gentler -2.0, `reorient` std left at 0.25, `action_rate` -0.05 → -0.15.
+
+**User feedback.** "Go with the L1 plus damping combination."
+
+---
+
+### Iteration 2 — L1 reach with a tripled action-rate penalty (`8aaa82b`) — discard
+
+**What was changed.** Branched from the iteration-0 baseline (not from iteration 1), `model.py`
+reward dict only:
+
+| Term | Iteration 0 | Iteration 2 |
+|---|---|---|
+| `reorient` (Gaussian) | w=1.0, std=0.25 | w=1.0, std=0.25 (unchanged) |
+| `keep_held` (Gaussian) | w=0.5, std=0.04 | w=0.5, std=0.04 (unchanged) |
+| `reorient_reach` (L1) | w=0.0 (inactive) | **w=-2.0** |
+| `action_rate` (L2) | w=-0.05 | **w=-0.15** |
+
+**Why.** Iteration 1 established that the L1 term genuinely closes the steady-state offset and that
+its cost is a limit cycle around the target. The hypothesis here was that the gain and the cost are
+separable: halve the L1 weight so the overshoot is gentler, and triple the action-rate penalty so the
+oscillation is damped directly instead of being refunded out of the smoothness budget. The wide
+Gaussian and the original `keep_held` weight were restored so the only variables were the L1 pull and
+the damping.
+
+**What happened.** The damping worked exactly as intended and the policy still got much worse.
+
+| Seed | `reorient_score` | `orient_rmse` | `hold_err` | `drop_rate` | `success` | `settle_time` | `action_slew` |
+|---|---|---|---|---|---|---|---|
+| A = 3742 | 0.368294 | 0.228367 | 0.204206 | 0.114258 | 0.766602 | 0.125889 | 0.085563 |
+| B = 101 | 0.376905 | 0.219793 | 0.196609 | 0.129883 | 0.779785 | 0.105547 | 0.090763 |
+| C = 202 | 0.365121 | 0.236294 | 0.213561 | 0.102539 | 0.732666 | 0.128125 | 0.087625 |
+| **mean** | **0.370107 ± 0.003520** | 0.228151 | 0.204792 | 0.115560 | 0.759684 | 0.119854 | 0.087984 |
+
+`action_slew` fell to 0.0880, the lowest of the search so far — below the baseline's 0.1012 and well
+below iteration 1's 0.1407 — so the tripled penalty did suppress the limit cycle. But `drop_rate`
+nearly doubled, 0.0674 → 0.1156, and `orient_rmse` rose 0.2142 → 0.2282. The 0.0044 saved on
+smoothness was overwhelmed by 0.048 lost on drops and 0.014 lost on error.
+
+The lesson is that `action_rate` is not a chatter knob on this task — it is a grip knob. Holding a
+cube in a palm-up hand is an active process: the fingers must keep making small corrective motions to
+re-seat the object as it rotates. Penalizing action *changes* at -0.15 makes those corrections
+expensive, so the policy learns to hold a nearly static posture, and a static hand cradles a rotating
+cube badly. The baseline's constant finger tremor, which iteration 0 read as a defect, is doing real
+work. Note the s.e. here is only 0.0035 — the three seeds agree closely, so this is a systematic
+effect of the reward, not seed luck.
+
+**What the video shows** (`videos/iter_02_discard.mp4`). The contrast with the earlier videos is
+visible in the finger posture. Where iterations 0 and 1 kept the fingers curled around the cube and
+continuously adjusting, here they sit much flatter and more splayed, several sampled frames showing
+them extended away from the cube rather than wrapped around it. The cube looks like it is resting on
+a fairly passive hand rather than being held by it. Motion between goal switches is minimal — the
+smoothest-looking video of the search, and the one with the worst drop rate.
+
+**Status.** `discard`. 0.370107 > 0.311938 + 0.011874 = 0.323812, by a wide margin. The baseline
+remains the incumbent, `best_model/` is unchanged, and `model.py` is reset to the iteration-0 state.
