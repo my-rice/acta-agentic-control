@@ -256,3 +256,69 @@ rate.
 
 **Status.** `discard`. 0.389805 > 0.323812. The baseline remains the incumbent, `best_model/` is
 unchanged, and `train.py` is reset to the iteration-0 state.
+
+**Next.** Stay on the learning setup but fix the defect this iteration exposed rather than repeat it:
+keep `desired_kl=0.01`, 5 epochs and 4 minibatches, and let the exploration noise anneal via
+`entropy_coef` 0.005 → 0.0 and `init_std` 0.5 → 0.3.
+
+**User feedback.** "Keep the baseline's desired_kl=0.01 and instead set entropy_coef from 0.005 to
+0.0 with init_std from 0.5 to 0.3."
+
+---
+
+### Iteration 4 — let the exploration noise anneal (`1958dde`) — discard
+
+**What was changed.** Branched from the iteration-0 baseline, `train.py` / `config_pars` only.
+`model.py` untouched.
+
+| Parameter | Iteration 0 | Iteration 4 |
+|---|---|---|
+| `entropy_coef` | 0.005 | **0.0** |
+| `init_std` | 0.5 | **0.3** |
+| `desired_kl` | 0.01 | 0.01 (unchanged) |
+| epochs x minibatches | 5 x 4 | 5 x 4 (unchanged) |
+
+**Why.** Iteration 3 showed a large gap between the training-time error (0.176) and the deterministic
+evaluation error (0.238), and traced it to exploration noise that never annealed — action std sat at
+0.37-0.46 right to the last iteration. The hypothesis was that removing the entropy bonus lets the
+log-std fall through training, so the last and most valuable part of the frozen budget is spent
+refining a policy close to the deterministic one the scorer actually rolls out. The lower `init_std`
+starts the noise nearer where it should end up.
+
+**What happened.** The mechanism worked perfectly and the result was the worst of the whole search.
+
+| Seed | `reorient_score` | `orient_rmse` | `hold_err` | `drop_rate` | `success` | `settle_time` | `action_slew` |
+|---|---|---|---|---|---|---|---|
+| A = 3742 | 0.453195 | 0.267429 | 0.247484 | 0.164062 | 0.660889 | 0.168101 | 0.072345 |
+| B = 101 | 0.521677 | 0.280048 | 0.263247 | 0.223633 | 0.608643 | 0.201045 | 0.059986 |
+| C = 202 | 0.495028 | 0.269041 | 0.250758 | 0.205078 | 0.649414 | 0.162524 | 0.069697 |
+| **mean** | **0.489967 ± 0.019930** | 0.272173 | 0.253830 | 0.197591 | 0.639649 | 0.177223 | 0.067343 |
+
+The annealing did exactly what it was asked to do: action std fell 0.28 → 0.26 → 0.23 → 0.21 → 0.20
+across iterations 50/100/200/300/400 and finished at 0.20 in all three seeds, against ~0.37 for the
+baseline. And `action_slew` collapsed to 0.0673, by far the lowest of the search. But `drop_rate`
+tripled to 0.198 and `orient_rmse` rose to 0.272, `success` fell to 64%, and `settle_time` rose 57%
+to 0.177 s. The composite is +0.178 over the incumbent.
+
+The cause is visible in the training trace: at iteration 200 this run was still at `error_orient`
+0.256 and `dropped` 0.227, materially behind where the other configurations were at the same point.
+Cutting exploration did not make the policy converge to a cleaner optimum, it made it *learn more
+slowly* — and on a budget that was already established (iteration 3) to be the binding constraint,
+learning more slowly is simply learning less. The policy ran out of iterations before it had found
+the active-regripping behavior the task needs.
+
+This is the same failure the search has now hit three times from three different directions:
+iteration 2 penalized action changes, iteration 4 removed the noise that drives them, and both ended
+up with an unnaturally smooth, passive hand that drops the cube. **On this task, low `action_slew` is
+a symptom of a bad policy, not a good one.** Every configuration that reduced slew below the
+baseline's 0.101 scored worse; the incumbent's constant finger tremor is the active regripping that
+keeps the cube in the palm.
+
+**What the video shows** (`videos/iter_04_discard.mp4`). The clearest qualitative failure so far: in
+the bottom third of the contact sheet the green target arrow is plainly visible pointing away from
+the cube's own orange arrow, so the cube is simply not being turned to the goal — in every earlier
+iteration the two arrows overlapped in almost every frame. The fingers hold a nearly fixed posture
+between goal switches. It looks calm and controlled and it is failing the task.
+
+**Status.** `discard`. 0.489967 > 0.323812, the largest margin of the search. The baseline remains the
+incumbent, `best_model/` is unchanged, and `train.py` is reset to the iteration-0 state.
