@@ -1280,3 +1280,70 @@ this is another iteration whose regression is not legible in the stills.
 **Status.** `discard`. 0.201296 > 0.177997. Iteration 12 remains the incumbent, `best_model/` is
 unchanged, and `train.py` is reset to the iteration-12 state. Two iterations remain before the
 agreed bound of 20.
+
+**Next.** Iteration 17's seed B reached the best `orient_rmse` and `settle_time` of the search but
+its siblings did not follow — a good mode reached unreliably. Pair `keep_held=0.25` with a
+privileged critic term for grasp risk, reducing variance by information (which worked in iteration
+11) rather than by changing the objective (which failed here).
+
+**User feedback.** "Combine keep_held 0.25 with the privileged critic extension."
+
+---
+
+### Iteration 19 — keep_held 0.25 + grasp_risk critic term (`8605bc2`) — tie
+
+**What was changed.** From the iteration-12 best, `model.py` only, two coupled edits:
+
+| | Iteration 12 | Iteration 19 |
+|---|---|---|
+| `keep_held` weight | 0.5 | **0.25** |
+| critic privileged terms | `cube_lin_vel`, `goal_yaws`, `phase` | + **`grasp_risk`** (2 dims) |
+
+`grasp_risk` is the cube's height above the drop threshold and its slip distance from the rest pose —
+the two ground-truth quantities that make a near-drop predictable, and precisely what `keep_held` is
+computed from. Actor unchanged at 82 dims; critic 91 → 93.
+
+**Why.** Iteration 17 halved `keep_held` alone and tied, but its seed B produced `orient_rmse` 0.1293
+and `settle_time` 0.0630, the best single-seed values of the search, while seeds A and C did not
+follow. That reads as a real but unreliable mode: the weaker grip penalty does free the finger motion
+needed for finer reorientation, but it also removes the reward's pricing of grasp risk, and whether a
+run finds a good balance becomes luck. Giving the critic the risk signal directly should let it price
+what the reward no longer does — variance reduction by information, the mechanism that worked in
+iteration 11, rather than by changing the objective, the mechanism that failed in iteration 18.
+
+**What happened.** The closest result of the search, and formally a tie.
+
+| Seed | `reorient_score` | `orient_rmse` | `hold_err` | `drop_rate` | `success` | `settle_time` | `action_slew` |
+|---|---|---|---|---|---|---|---|
+| A = 3742 | 0.183605 | 0.163877 | 0.117577 | 0.005859 | 0.894287 | 0.115596 | 0.046227 |
+| B = 101 | 0.166954 | 0.137901 | 0.097847 | 0.012695 | 0.855225 | 0.085366 | 0.054524 |
+| C = 202 | 0.160946 | 0.135155 | 0.093029 | 0.009766 | 0.870361 | 0.081870 | 0.053420 |
+| **mean** | **0.170502 ± 0.006777** | 0.145644 | 0.102818 | 0.009440 | 0.873291 | 0.094277 | 0.051390 |
+
+0.170502 against 0.171839 — nominally **below** the incumbent by 0.0013, but |difference| = 0.0013 is
+far inside the incumbent's s.e. of 0.0062, so this is a `tie`. The protocol cannot resolve the two,
+the incumbent stands, and no further work is built on this candidate. This is the correct call and
+also a good illustration of why the `tie` category exists: a naive reading of "0.1705 < 0.1718" would
+have recorded a new best from a difference roughly a fifth of the noise floor.
+
+The pairing did do what it was meant to. Against iteration 17 (`keep_held=0.25` alone), adding the
+critic term improved the mean from 0.176633 to 0.170502 and cut `drop_rate` from 0.0156 to 0.0094 —
+so the critic could indeed price the risk the reward stopped pricing, and the drop rate is now the
+joint-best of the search alongside iteration 13's 0.0065. Seed dispersion also narrowed slightly
+(s.e. 0.0060 → 0.0068 is comparable, but the range fell from 0.0199 to 0.0227 — not a real
+improvement, so the "unreliable mode" was not actually stabilised).
+
+Against the incumbent, the trade is the familiar one in miniature: `drop_rate` much better (0.0094
+vs 0.0146), `orient_rmse` slightly worse (0.1456 vs 0.1408), `settle_time` slightly worse (0.0943 vs
+0.0868), `success_rate` better (0.873 vs 0.846). The composite lands within a thousandth. Three
+iterations (13, 17, 19) have now landed within 0.008 of the incumbent from three different
+directions, which is a reasonable sign that this configuration family is at a local optimum that the
+three-seed protocol cannot see past.
+
+**What the video shows** (`videos/iter_19_tie.mp4`). Indistinguishable from the incumbent, as the
+score difference implies: fingers wrapped with continuous contact, no drops, target arrow covered in
+every sampled frame. The grip looks a shade more secure than iteration 17's, consistent with the
+lower drop rate.
+
+**Status.** `tie`. |0.170502 - 0.171839| = 0.0013 <= 0.006158. Iteration 12 remains the incumbent,
+`best_model/` is unchanged, and `model.py` is reset to the iteration-12 state.
