@@ -292,6 +292,37 @@ def reorient_l1(env: "ManagerBasedRlEnv") -> torch.Tensor:
     return err.abs()
 
 
+def reorient_rate_reward(
+    env: "ManagerBasedRlEnv",
+    v_ref: float = 2.0,
+    gate_std: float = 0.10,
+) -> torch.Tensor:
+    """Reward the cube's yaw RATE for being directed at the target.
+
+    Every reward term tried so far (iterations 1, 2, 10, 14) shapes the yaw
+    *error*; none shapes the approach. Since the target is piecewise constant,
+    ``d|e|/dt = sign(e) * omega_z``, so the quantity that matters is the closing
+    rate ``-sign(e) * omega_z``: positive when the cube is turning toward the
+    target, negative when away. Paying for it shapes the transient directly,
+    which is where orient_rmse -- the dominant term of the selection metric --
+    still lives (0.141 against a hold_err of 0.105).
+
+    ``tanh(closing / v_ref)`` bounds the term to [-1, 1] and makes it symmetric,
+    so turning away is penalised exactly as much as turning toward is paid, and
+    there is no incentive to spin the cube fast for its own sake. The gate
+    ``1 - exp(-e^2 / gate_std^2)`` vanishes as the error does, so the term pays
+    nothing once the cube is on target and cannot fight the hold -- which is the
+    failure mode iterations 13 and 14 ran into from the opposite direction.
+    """
+    cmd = _cmd(env)
+    cube: Entity = env.scene[_OBJECT]
+    err = prepare.folded_yaw_error(cube.data.root_link_quat_w, cmd.target_yaw)
+    omega_z = cube.data.root_link_ang_vel_w[:, 2]
+    closing = -torch.sign(err) * omega_z
+    gate = 1.0 - torch.exp(-err.square() / gate_std**2)
+    return torch.tanh(closing / v_ref) * gate
+
+
 def keep_held_reward(env: "ManagerBasedRlEnv", std: float = 0.04) -> torch.Tensor:
     """Gaussian kernel on how far the cube has slipped from its resting pose.
 
@@ -381,6 +412,13 @@ def build_controller() -> dict:
     rewards = {
         "reorient": RewardTermCfg(
             func=reorient_reward, weight=1.0, params={"std": 0.25}
+        ),
+        # Shapes the APPROACH rather than the error: pays for the cube's yaw rate
+        # pointing at the target, gated off once the error is small.
+        "reorient_rate": RewardTermCfg(
+            func=reorient_rate_reward,
+            weight=0.5,
+            params={"v_ref": 2.0, "gate_std": 0.10},
         ),
         "keep_held": RewardTermCfg(
             func=keep_held_reward, weight=0.5, params={"std": 0.04}
