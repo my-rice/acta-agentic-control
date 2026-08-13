@@ -1347,3 +1347,65 @@ lower drop rate.
 
 **Status.** `tie`. |0.170502 - 0.171839| = 0.0013 <= 0.006158. Iteration 12 remains the incumbent,
 `best_model/` is unchanged, and `model.py` is reset to the iteration-12 state.
+
+**Next.** The last slot under the agreed bound of 20. Combine the two best near-misses: iteration
+13's full goal schedule with iteration 19's `keep_held=0.25` + `grasp_risk` critic term — the only
+untried combination of changes that individually came close.
+
+**User feedback.** "Go with option 1."
+
+---
+
+### Iteration 20 — full goal schedule + keep_held 0.25 + grasp_risk critic (`11a5485`) — discard
+
+**What was changed.** From the iteration-12 best, `model.py` only, three edits taken verbatim from
+the two near-misses:
+
+| | Iteration 12 | Iteration 20 | from |
+|---|---|---|---|
+| `goal_lookahead` | next yaw + time (2 dims) | full schedule (8 dims) | iteration 13 |
+| `keep_held` weight | 0.5 | 0.25 | iteration 19 |
+| critic privileged terms | 3 terms | + `grasp_risk` | iteration 19 |
+
+Actor 82 → 88, critic 91 → 99.
+
+**Why.** Iterations 13 and 19 were the two closest results of the search (+0.007 and -0.001 against
+the incumbent) and they failed for complementary reasons. Iteration 13 bought a large `success_rate`
+and `hold_err` gain but paid in `orient_rmse`; iteration 19 cut `drop_rate` to the joint-best of the
+search but nudged `orient_rmse` the same way. Neither had been tried with the other, and there was a
+plausible synergy: if the full schedule removes the need to leave a target early and the critic prices
+grasp risk directly, the accuracy cost of each might not compound.
+
+**What happened.** Seed A showed exactly the hoped-for synergy; the other two seeds did not.
+
+| Seed | `reorient_score` | `orient_rmse` | `hold_err` | `drop_rate` | `success` | `settle_time` | `action_slew` |
+|---|---|---|---|---|---|---|---|
+| A = 3742 | 0.175382 | 0.155882 | 0.100887 | 0.003906 | 0.950195 | 0.095356 | 0.051979 |
+| B = 101 | 0.204801 | 0.168297 | 0.113983 | 0.020508 | 0.931152 | 0.104248 | 0.053324 |
+| C = 202 | 0.185985 | 0.156270 | 0.092140 | 0.013672 | 0.952148 | 0.093545 | 0.053476 |
+| **mean** | **0.188723 ± 0.008602** | 0.160150 | 0.102337 | 0.012695 | 0.944498 | 0.097716 | 0.052926 |
+
+0.188723 against 0.171839, so +0.0169 — a discard.
+
+Seed A is the interesting run: `success_rate` 0.950 and `drop_rate` 0.0039, both at the level
+iteration 13 reached, with `orient_rmse` 0.1559 against the incumbent's seed-A 0.1554 — i.e. it got
+iteration 13's gains without iteration 13's RMS cost, which is precisely what the combination was
+supposed to do. Seed B then came in at 0.2048, worse than either parent at that seed (iteration 13's
+seed B was 0.1778, iteration 19's 0.1670), with `drop_rate` 0.0205.
+
+Across the three seeds the combination did hold onto the secondary-metric gains — `success_rate`
+0.944, the second-highest of the search, and `hold_err` 0.1023 — but `orient_rmse` landed at 0.1602,
+worse than either parent's (0.1568 and 0.1456), and the spread widened (s.e. 0.0086, against 0.0069
+and 0.0068 for the parents). Stacking the two changes did not average their behaviour; it produced a
+configuration that is both slightly worse on the selected metric and less reproducible than either
+component alone.
+
+**What the video shows** (`videos/iter_20_discard.mp4`). Very close to the incumbent and to iterations
+13 and 19: fingers wrapped around the cube with continuous contact, no drops in the rendered episodes,
+target arrow covered in every sampled frame. As with every iteration since 12, the differences that
+the metrics record are not visible at this sampling density.
+
+**Status.** `discard`. 0.188723 > 0.177997. Iteration 12 remains the incumbent, `best_model/` is
+unchanged, and `model.py` is reset to the iteration-12 state.
+
+This is iteration 20, the agreed bound. See the closing summary below.
