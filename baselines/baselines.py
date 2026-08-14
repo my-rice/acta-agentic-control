@@ -518,18 +518,28 @@ def git_commit() -> str:
         return "unknown"
 
 
+def arm_label(method: str, seed: int) -> str:
+    """Repeat runs of the same method are distinct arms: random, random1, random2...
+
+    Keeps repeats from colliding on (method, trial) in the TSV and lets report.py
+    group them for error bars.
+    """
+    return method if seed == 0 else f"{method}{seed}"
+
+
 def drive(task: str, method: str, n: int, seed: int = 0) -> None:
     cfg = TASKS[task]
     space = SPACES[task]
     seeds = cfg["seeds"] or [None]
+    label = arm_label(method, seed)
     results_dir = HERE / "results" / task
     results_dir.mkdir(parents=True, exist_ok=True)
     jsonl = results_dir / "trials.jsonl"
     tsv = results_dir / "baseline_results.tsv"
     commit = git_commit()
 
-    done, prior = load_state(jsonl, method, seeds)
-    print(f"[{task}/{method}] {len(done)} candidates already complete, target {n}", flush=True)
+    done, prior = load_state(jsonl, label, seeds)
+    print(f"[{task}/{label}] {len(done)} candidates already complete, target {n}", flush=True)
 
     study = None
     if method == "bo":
@@ -549,7 +559,7 @@ def drive(task: str, method: str, n: int, seed: int = 0) -> None:
     if method == "random":
         rng = np.random.default_rng(stable_seed(task, "random", seed))
         design = [sample_raw(space, rng) for _ in range(n)]
-        (results_dir / "design.json").write_text(json.dumps(design, indent=2))
+        (results_dir / f"design_{label}.json").write_text(json.dumps(design, indent=2))
 
     incumbent = None
     for i in range(n):
@@ -563,7 +573,7 @@ def drive(task: str, method: str, n: int, seed: int = 0) -> None:
             raw = design[i]
         params = decode(space, raw)
 
-        runs = [run_trial(task, method, i, s, params, results_dir) for s in seeds]
+        runs = [run_trial(task, label, i, s, params, results_dir) for s in seeds]
         for r in runs:
             with open(jsonl, "a") as f:
                 f.write(json.dumps({**r, "raw": raw}) + "\n")
@@ -578,14 +588,14 @@ def drive(task: str, method: str, n: int, seed: int = 0) -> None:
             else:
                 study.tell(trial, value)
 
-        append_row(tsv, task, build_row(task, method, i, commit, agg, params, status))
+        append_row(tsv, task, build_row(task, label, i, commit, agg, params, status))
         best = f"{incumbent['_mean']:.4f}" if incumbent else "n/a"
         got = f"{agg.get('_mean'):.4f}" if agg.get("_mean") is not None else "FAIL"
         eta = (n - i - 1) * len(seeds) * cfg["nominal_s"] / 3600
-        print(f"[{task}/{method}] trial {i:3d}/{n}  {status:8s} score={got}  "
+        print(f"[{task}/{label}] trial {i:3d}/{n}  {status:8s} score={got}  "
               f"best={best}  eta={eta:.1f}h", flush=True)
 
-    print(f"[{task}/{method}] done.", flush=True)
+    print(f"[{task}/{label}] done.", flush=True)
 
 
 def load_state(jsonl: Path, method: str, seeds: list) -> tuple[dict, list]:

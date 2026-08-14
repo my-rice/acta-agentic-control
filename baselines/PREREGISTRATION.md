@@ -145,6 +145,22 @@ which it is a competent optimiser, and the comparison is made on the
 The baselines therefore receive roughly **3× the agent's compute**. If the agent
 still wins, it wins from behind.
 
+### Repeats
+
+The samplers are stochastic, so a single pool or a single TPE seed is one draw.
+On **cartpole only** each arm is repeated **3×** (design seeds 0/1/2 for random,
+sampler seeds 0/1/2 for TPE), giving error bars on the one task where they are
+affordable — it is CPU-only and off the GPU critical path. Repeats are recorded as
+separate method labels (`random`, `random1`, `random2`) and grouped for reporting.
+
+`orca` and `orca_inhand` stay at n=1 per arm. The agent arm is also n=1 on every
+task, so the comparison is symmetric in that respect; it is stated as a limitation
+rather than corrected, since a repeat costs ~15 h on orca and ~25 h on orca_inhand.
+
+Note that cartpole's *evaluation* is deterministic, so a repeat there varies only
+the sampler's draws, not the measurement. On the PPO tasks a repeat would vary
+both.
+
 ## 6. Selection rule
 
 Identical across all arms, applied once at the end:
@@ -234,8 +250,16 @@ does not affect results.
 - **`orca_inhand` exp04 was human-in-the-loop.** Its `search_journal.md` carries a
   `**User feedback.**` line before every iteration, and the delta-interface proposal
   that produced ~75% of the gain came from the user. `orca` exp03 and `cartpole`
-  exp01 have no such lines. That arm is labelled *agentic framework with
-  human-in-the-loop* and is not pooled with the two autonomous arms.
+  exp01 have no such lines. **Decision: label, do not re-run.** That arm is reported
+  as *agentic framework with human-in-the-loop* and is never pooled with the two
+  autonomous arms, which carry the autonomy claim on their own. A fully autonomous
+  re-run (63 runs, ~9 h) remains the clean fix if a reviewer presses.
+- **cartpole's feasibility gate is wall-clock.** `feasible` is
+  `mean_plan_time_ms <= 20`, timed with `perf_counter` over 16 MPPI threads, so a
+  candidate near the boundary can flip under machine load. The driver's `flock`
+  serialises its own trials but cannot stop unrelated load. Mitigation:
+  `report.py champion --task cartpole` re-measures the champion 3× and reports the
+  spread; any candidate whose worst measurement misses the gate is not eligible.
 - **The agent's space strictly contains the baselines'.** The agent may also rewrite
   reward functional forms, add observation terms and change the action interface.
   The baselines search the numeric subspace. This asymmetry is the measurement, not

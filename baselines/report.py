@@ -29,6 +29,18 @@ SURFACE, INK_2, MUTED, GRID, AXIS = "#ffffff", "#333333", "#7a7a7a", "#e2e2e2", 
 ARMS = {"agent": C_AGENT, "random": C_RANDOM, "bo": C_BO}
 
 
+def arm_methods(rows: list[dict], base: str) -> list[str]:
+    """All method labels belonging to one arm: random, random1, random2, ...
+
+    Repeat runs of the same sampler are separate labels so they cannot collide in
+    the TSV, but they are one arm for reporting.
+    """
+    found = {r["method"] for r in rows
+             if r.get("method", "").startswith(base)
+             and r["method"][len(base):].isdigit() or r.get("method") == base}
+    return sorted(found, key=lambda m: (len(m), m))
+
+
 def read_tsv(text: str) -> list[dict]:
     return list(csv.DictReader(io.StringIO(text), delimiter="\t"))
 
@@ -129,7 +141,8 @@ def cmd_table(task: str) -> None:
             + "".join(f"{c:>17}" for c in extra) + "  improved")
     print(head)
     print("-" * (len(head) - 1))
-    for arm in ARMS:
+    labels = [m for base in ARMS for m in arm_methods(rows, base)]
+    for arm in labels:
         sub = [r for r in rows if r.get("method") == arm]
         r = select_best(task, sub)
         if r is None:
@@ -215,8 +228,9 @@ def cmd_champion(task: str, repeats: int) -> None:
         print(f"\nagent champion (iter {a.get('iter')}): {test_col} = "
               f"{a.get(test_col, 'NA')}  [recorded on its own tuning branch]")
 
-    for arm in ("random", "bo"):
-        rows = [r for r in load_baseline(task) if r.get("method") == arm]
+    bl_rows = load_baseline(task)
+    for arm in [m for b in ("random", "bo") for m in arm_methods(bl_rows, b)]:
+        rows = [r for r in bl_rows if r.get("method") == arm]
         champ = select_best(task, rows)
         if champ is None:
             continue
@@ -263,18 +277,24 @@ def cmd_figure(task: str) -> None:
     ax.set_facecolor(SURFACE)
 
     base_row = next((r for r in agent if r.get("status") == "baseline"), None)
-    for arm, color in ARMS.items():
-        rows = agent if arm == "agent" else [r for r in bl if r.get("method") == arm]
-        if not rows:
-            continue
-        # Every method is handed the baseline config, and the agent spends its
-        # iteration 0 evaluating it.  Credit the samplers with the same starting
-        # point at the same cost of one evaluation, so the curves are comparable.
-        if arm != "agent" and base_row is not None:
-            rows = [base_row] + rows
-        xs, ys = best_so_far(task, rows)
-        if xs:
-            ax.step(xs, ys, where="post", color=color, lw=1.4, label=arm)
+    for base, color in ARMS.items():
+        labels = ["agent"] if base == "agent" else arm_methods(bl, base)
+        for j, arm in enumerate(labels):
+            rows = agent if base == "agent" else [r for r in bl if r.get("method") == arm]
+            if not rows:
+                continue
+            # Every method is handed the baseline config, and the agent spends its
+            # iteration 0 evaluating it.  Credit the samplers with the same start
+            # at the same cost of one evaluation, so the curves are comparable.
+            if base != "agent" and base_row is not None:
+                rows = [base_row] + rows
+            xs, ys = best_so_far(task, rows)
+            if xs:
+                # Repeats share the arm's colour, drawn lighter; only the first
+                # is labelled so the legend names arms, not runs.
+                ax.step(xs, ys, where="post", color=color,
+                        lw=1.4 if j == 0 else 0.8, alpha=1.0 if j == 0 else 0.45,
+                        label=base if j == 0 else None)
 
     base = next((r for r in agent if r.get("status") == "baseline"), None)
     if base and (b := score_of(task, base)) is not None:
