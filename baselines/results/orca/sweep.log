@@ -44,3 +44,4 @@
 [orca/random] trial  42/60  discard  score=0.1211  best=0.1117  eta=4.2h
 [orca/random] trial  43/60  discard  score=0.4266  best=0.1117  eta=4.0h
 [orca/random] trial  44/60  discard  score=0.1358  best=0.1117  eta=3.8h
+[orca/random] trial  45/60  discard  score=0.5625  best=0.1117  eta=3.5h

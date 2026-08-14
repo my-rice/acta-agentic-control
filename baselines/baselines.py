@@ -602,7 +602,10 @@ def load_state(jsonl: Path, method: str, seeds: list) -> tuple[dict, list]:
     """Replay trials.jsonl: which candidates are complete, and the BO history."""
     if not jsonl.exists():
         return {}, []
-    by_trial: dict[int, list] = {}
+    # Keyed by (trial, seed) so a candidate that was interrupted part-way and then
+    # re-run on resume does not end up averaged over duplicate seeds: the later
+    # record wins.  Without this, killing mid-candidate silently corrupts its mean.
+    by_key: dict[tuple, dict] = {}
     raws: dict[int, dict] = {}
     for line in jsonl.read_text().splitlines():
         if not line.strip():
@@ -610,8 +613,11 @@ def load_state(jsonl: Path, method: str, seeds: list) -> tuple[dict, list]:
         r = json.loads(line)
         if r.get("method") != method:
             continue
-        by_trial.setdefault(r["trial"], []).append(r)
+        by_key[(r["trial"], r.get("seed"))] = r
         raws[r["trial"]] = r.get("raw", {})
+    by_trial: dict[int, list] = {}
+    for (trial, _), r in by_key.items():
+        by_trial.setdefault(trial, []).append(r)
     done, prior = {}, []
     for idx in sorted(by_trial):
         runs = by_trial[idx]
