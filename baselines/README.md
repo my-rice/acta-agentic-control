@@ -74,8 +74,13 @@ The whole campaign is safe to kill at any moment and restart later — that is h
 multi-day sweep survives a reboot.
 
 ```bash
-# STOP  (order matters: kill the queue first, or it starts the next sweep)
-pkill -f queue_all.sh ; pkill -f "baselines.py drive" ; pkill -f baselines/worker.py
+# STOP.  Kill the queue first or it launches the next sweep.  Note the bracket:
+# a plain `pkill -f "baselines.py drive"` matches pkill's OWN argv and kills the
+# calling shell before it reaches the target.
+pkill -f queue_all.sh ; sleep 1
+pkill -f "baselines[.]py drive" ; sleep 2
+pkill -f "baselines/worker[.]py"
+pgrep -af "queue_all|drive --task|worker.py" || echo "all stopped"
 
 # RESUME  (same command as the first launch; it works out where it got to)
 cd ~/agentic-control-tuning/baselines
