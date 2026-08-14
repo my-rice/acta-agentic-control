@@ -1,0 +1,6 @@
+[cartpole/random] 0 candidates already complete, target 60
+[cartpole/random] trial   0/60  keep     score=0.0000  best=0.0000  eta=3.0h
+[cartpole/random] trial   1/60  keep     score=0.6500  best=0.6500  eta=2.9h
+[cartpole/random] trial   2/60  discard  score=0.1000  best=0.6500  eta=2.9h
+[cartpole/random] trial   3/60  discard  score=0.0000  best=0.6500  eta=2.8h
+[cartpole/random] 4 candidates already complete, target 60

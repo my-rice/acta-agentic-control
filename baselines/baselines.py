@@ -122,7 +122,19 @@ TASKS: dict[str, dict] = {
         "metric": "success_rate",
         "direction": "maximize",
         "seeds": None,                      # deterministic: one evaluation per candidate
-        "nominal_s": 180,
+        # Wall time is almost exactly the planning time: 500 control steps x 20 ICs
+        # = 1e4 plan() calls, so wall_s ~ 10 * mean_plan_time_ms.  A FEASIBLE config
+        # (<= 20 ms) therefore finishes in ~200 s; 420 s covers everything up to
+        # ~42 ms, i.e. twice the real-time budget.  Anything slower is decisively
+        # infeasible and is recorded as such by `timeout_metrics` rather than being
+        # scored -- the far corner of the space (160 x 1024) would need ~29 min.
+        "nominal_s": 140,
+        "timeout_metrics": lambda t: {
+            "success_rate": 0.0, "feasible": False,
+            "mean_cost": float("nan"), "mean_time_to_upright": float("nan"),
+            # Lower bound: it failed to finish 1e4 plan calls within the timeout.
+            "mean_plan_time_ms": 1000.0 * t / 1e4, "control_period_ms": 20.0,
+        },
         "agent_branch": "cartpole_tuning/exp01",
         # (tsv column, metric key)  -- None means "filled in by the driver"
         "columns": [
@@ -368,11 +380,20 @@ def run_trial(task: str, method: str, idx: int, seed: int | None,
     wall = time.time() - t0
 
     out_path = Path(spec["out_json"])
+    timeout_s = 3 * cfg["nominal_s"]
     if rc == 0 and out_path.exists():
         rec = json.loads(out_path.read_text())
+    elif rc == -1 and cfg.get("timeout_metrics"):
+        # A timeout is itself an observation: this candidate is too slow to be a
+        # real-time controller.  Record it as a scored, infeasible point so the
+        # sampler learns to avoid the region instead of being told nothing.
+        rec = {"status": "ok", "timed_out": True,
+               "error": f"timeout after {timeout_s}s -> recorded as infeasible",
+               "metrics": cfg["timeout_metrics"](timeout_s)}
     else:
         rec = {"status": "fail",
-               "error": "timeout" if rc == -1 else f"exit {rc}; see {log_path.name}",
+               "error": f"timeout after {timeout_s}s" if rc == -1
+                        else f"exit {rc}; see {log_path.name}",
                "metrics": {}}
     rec.update({"task": task, "method": method, "trial": idx, "seed": seed,
                 "params": params, "wall_s": round(wall, 1)})
@@ -407,7 +428,8 @@ def aggregate(task: str, runs: list[dict]) -> dict:
     scores = [r["metrics"][metric] for r in ok]
     agg = {"status": "ok", "_mean": float(np.mean(scores)), "_scores": scores,
            "_sem": float(np.std(scores, ddof=1) / math.sqrt(len(scores))) if len(scores) > 1 else 0.0,
-           "_n_ok": len(ok), "_n": len(runs)}
+           "_n_ok": len(ok), "_n": len(runs),
+           "_timed_out": any(r.get("timed_out") for r in ok)}
     # Every other reported metric is the mean over the completed seeds.
     for key in ok[0]["metrics"]:
         vals = [r["metrics"][key] for r in ok]
@@ -422,7 +444,7 @@ def fmt(v) -> str:
     if isinstance(v, bool):
         return str(v)
     if isinstance(v, float):
-        return f"{v:.6f}"
+        return f"{v:.6f}" if math.isfinite(v) else "NA"
     return str(v)
 
 
@@ -445,6 +467,8 @@ def build_row(task: str, method: str, idx: int, commit: str,
     moved = ", ".join(f"{k}={v:.4g}" if isinstance(v, float) else f"{k}={v}"
                       for k, v in sorted(params.items()))
     desc = f"{method} trial {idx}: {moved}"
+    if agg.get("_timed_out"):
+        desc += "  [timed out -> recorded infeasible]"
     if agg.get("status") == "fail":
         desc = f"{method} trial {idx} FAILED: {str(agg.get('error', ''))[:120]}"
     row += [status, "NA", desc.replace("\t", " ").replace("\n", " "),

@@ -1,0 +1,482 @@
+[
+  {
+    "horizon": 19,
+    "n_samples": 905,
+    "temperature": 0.48504019710969337,
+    "noise_sigma": 0.9525388149435736,
+    "w_cart": 0.19607953802867834,
+    "w_velocity": 0.07359755398799368
+  },
+  {
+    "horizon": 53,
+    "n_samples": 341,
+    "temperature": 0.5992684481816878,
+    "noise_sigma": 1.0085579392385067,
+    "w_cart": 0.21865446485733495,
+    "w_velocity": 0.13658695062587914
+  },
+  {
+    "horizon": 19,
+    "n_samples": 958,
+    "temperature": 0.1236660612328194,
+    "noise_sigma": 0.23895770349048756,
+    "w_cart": 0.4171184624842125,
+    "w_velocity": 0.2921131481688963
+  },
+  {
+    "horizon": 23,
+    "n_samples": 58,
+    "temperature": 0.9056161905046675,
+    "noise_sigma": 0.3273795037922818,
+    "w_cart": 1.9803443042330426,
+    "w_velocity": 0.11847284883248568
+  },
+  {
+    "horizon": 104,
+    "n_samples": 61,
+    "temperature": 0.47093861586521624,
+    "noise_sigma": 1.2519246196927456,
+    "w_cart": 1.7446522352049694,
+    "w_velocity": 0.04963002166642411
+  },
+  {
+    "horizon": 70,
+    "n_samples": 68,
+    "temperature": 1.4470076049464662,
+    "noise_sigma": 0.21789433077476347,
+    "w_cart": 2.164327543766646,
+    "w_velocity": 0.10014037415582473
+  },
+  {
+    "horizon": 44,
+    "n_samples": 193,
+    "temperature": 0.2987289397816245,
+    "noise_sigma": 4.822647098566436,
+    "w_cart": 1.1616961880802412,
+    "w_velocity": 0.04338605596529875
+  },
+  {
+    "horizon": 159,
+    "n_samples": 314,
+    "temperature": 0.08476555848395038,
+    "noise_sigma": 0.3926270083247964,
+    "w_cart": 4.194964841783014,
+    "w_velocity": 0.21377067544613162
+  },
+  {
+    "horizon": 18,
+    "n_samples": 82,
+    "temperature": 0.1299845263730767,
+    "noise_sigma": 1.4603104306429417,
+    "w_cart": 2.4703662271013647,
+    "w_velocity": 0.3407199494870904
+  },
+  {
+    "horizon": 44,
+    "n_samples": 119,
+    "temperature": 2.8478757709399947,
+    "noise_sigma": 0.4036926036930294,
+    "w_cart": 6.974150078762637,
+    "w_velocity": 0.507944790081422
+  },
+  {
+    "horizon": 38,
+    "n_samples": 75,
+    "temperature": 0.9875692512454979,
+    "noise_sigma": 0.7519279727146191,
+    "w_cart": 6.615527818397038,
+    "w_velocity": 0.01903111892922859
+  },
+  {
+    "horizon": 134,
+    "n_samples": 414,
+    "temperature": 1.4149696155681677,
+    "noise_sigma": 0.40377481681459393,
+    "w_cart": 0.3272330289992742,
+    "w_velocity": 0.04482211350324353
+  },
+  {
+    "horizon": 104,
+    "n_samples": 366,
+    "temperature": 0.6631222309777569,
+    "noise_sigma": 4.932203193469671,
+    "w_cart": 0.9621844917688478,
+    "w_velocity": 0.14784095165459774
+  },
+  {
+    "horizon": 52,
+    "n_samples": 162,
+    "temperature": 2.1341521331223623,
+    "noise_sigma": 2.151634107834939,
+    "w_cart": 1.1786648462196299,
+    "w_velocity": 0.05721687761620738
+  },
+  {
+    "horizon": 19,
+    "n_samples": 924,
+    "temperature": 2.583291671704236,
+    "noise_sigma": 2.674219039779259,
+    "w_cart": 0.9927865550588311,
+    "w_velocity": 0.7670827789426085
+  },
+  {
+    "horizon": 43,
+    "n_samples": 147,
+    "temperature": 0.1174985952182423,
+    "noise_sigma": 6.5834900354225185,
+    "w_cart": 1.018408272092442,
+    "w_velocity": 0.3756123309633485
+  },
+  {
+    "horizon": 54,
+    "n_samples": 696,
+    "temperature": 0.5124858522455054,
+    "noise_sigma": 0.33714936223675157,
+    "w_cart": 2.3961645859665865,
+    "w_velocity": 0.13344684385008324
+  },
+  {
+    "horizon": 102,
+    "n_samples": 56,
+    "temperature": 1.5297557216627773,
+    "noise_sigma": 2.2239174672271975,
+    "w_cart": 0.16229234578049492,
+    "w_velocity": 0.01947219773902209
+  },
+  {
+    "horizon": 35,
+    "n_samples": 86,
+    "temperature": 0.11796966828590642,
+    "noise_sigma": 0.5821494030300911,
+    "w_cart": 0.8335973092174568,
+    "w_velocity": 0.26287282081472046
+  },
+  {
+    "horizon": 82,
+    "n_samples": 227,
+    "temperature": 3.214011356760254,
+    "noise_sigma": 4.342477249979693,
+    "w_cart": 1.592020331110121,
+    "w_velocity": 0.37495623960971736
+  },
+  {
+    "horizon": 29,
+    "n_samples": 386,
+    "temperature": 1.296344212682037,
+    "noise_sigma": 5.445933916859598,
+    "w_cart": 0.19171443506821287,
+    "w_velocity": 0.0583526805751764
+  },
+  {
+    "horizon": 30,
+    "n_samples": 116,
+    "temperature": 0.17149619715286601,
+    "noise_sigma": 4.876211979067136,
+    "w_cart": 0.36169245635436187,
+    "w_velocity": 0.1372661861139201
+  },
+  {
+    "horizon": 17,
+    "n_samples": 160,
+    "temperature": 0.13912092958800715,
+    "noise_sigma": 0.9911669850292814,
+    "w_cart": 1.0488626839388673,
+    "w_velocity": 0.21189791235990538
+  },
+  {
+    "horizon": 126,
+    "n_samples": 50,
+    "temperature": 1.4153515608190754,
+    "noise_sigma": 2.3142423495359616,
+    "w_cart": 0.16599586214298118,
+    "w_velocity": 0.01312533423977325
+  },
+  {
+    "horizon": 70,
+    "n_samples": 692,
+    "temperature": 2.8967853132079573,
+    "noise_sigma": 7.717728271898288,
+    "w_cart": 0.9949397691504541,
+    "w_velocity": 0.4054180631472901
+  },
+  {
+    "horizon": 28,
+    "n_samples": 49,
+    "temperature": 3.86696094428803,
+    "noise_sigma": 0.4251006316950226,
+    "w_cart": 0.3856056191858768,
+    "w_velocity": 0.6872921464596499
+  },
+  {
+    "horizon": 91,
+    "n_samples": 325,
+    "temperature": 0.2562134376773618,
+    "noise_sigma": 2.384643259505465,
+    "w_cart": 3.798622332020357,
+    "w_velocity": 0.0169308871324977
+  },
+  {
+    "horizon": 18,
+    "n_samples": 105,
+    "temperature": 1.557000058626622,
+    "noise_sigma": 0.5719638593903293,
+    "w_cart": 1.5299608307003467,
+    "w_velocity": 0.04142406753598843
+  },
+  {
+    "horizon": 42,
+    "n_samples": 366,
+    "temperature": 3.43624393150036,
+    "noise_sigma": 4.383896168729944,
+    "w_cart": 0.2222770572772726,
+    "w_velocity": 0.31415440382259396
+  },
+  {
+    "horizon": 19,
+    "n_samples": 183,
+    "temperature": 0.12519488832497871,
+    "noise_sigma": 0.8926703559864752,
+    "w_cart": 0.15202981592773263,
+    "w_velocity": 0.015384428503953307
+  },
+  {
+    "horizon": 20,
+    "n_samples": 238,
+    "temperature": 0.08049268509251256,
+    "noise_sigma": 0.7820193611846975,
+    "w_cart": 1.5424784027891196,
+    "w_velocity": 0.028093159672216456
+  },
+  {
+    "horizon": 64,
+    "n_samples": 49,
+    "temperature": 0.11237598748460476,
+    "noise_sigma": 2.3854475451047517,
+    "w_cart": 0.47272513282456863,
+    "w_velocity": 0.0640671503674769
+  },
+  {
+    "horizon": 79,
+    "n_samples": 88,
+    "temperature": 0.3425839790953584,
+    "noise_sigma": 0.9529536715172386,
+    "w_cart": 2.4511329690659545,
+    "w_velocity": 0.02600582295230331
+  },
+  {
+    "horizon": 62,
+    "n_samples": 283,
+    "temperature": 3.1840344095016264,
+    "noise_sigma": 3.003688492108711,
+    "w_cart": 0.8062114788777018,
+    "w_velocity": 0.7581555140669776
+  },
+  {
+    "horizon": 18,
+    "n_samples": 431,
+    "temperature": 0.5386461302778811,
+    "noise_sigma": 2.4313465716781724,
+    "w_cart": 2.652668927416472,
+    "w_velocity": 0.7182436405247423
+  },
+  {
+    "horizon": 21,
+    "n_samples": 142,
+    "temperature": 0.17155059299374437,
+    "noise_sigma": 0.7397238230921175,
+    "w_cart": 0.13239670588520705,
+    "w_velocity": 0.11667453609955415
+  },
+  {
+    "horizon": 92,
+    "n_samples": 62,
+    "temperature": 0.15888291727612647,
+    "noise_sigma": 4.017775799432253,
+    "w_cart": 7.225954065152592,
+    "w_velocity": 0.015564067220604313
+  },
+  {
+    "horizon": 29,
+    "n_samples": 87,
+    "temperature": 0.08350165473191747,
+    "noise_sigma": 2.333835997593754,
+    "w_cart": 2.0479740683681036,
+    "w_velocity": 0.07732367082145167
+  },
+  {
+    "horizon": 38,
+    "n_samples": 204,
+    "temperature": 0.08594514159363517,
+    "noise_sigma": 3.257221996724056,
+    "w_cart": 7.373255088575119,
+    "w_velocity": 0.3961196305776091
+  },
+  {
+    "horizon": 22,
+    "n_samples": 406,
+    "temperature": 1.1642464343715069,
+    "noise_sigma": 0.9278957764980228,
+    "w_cart": 6.8751819176063,
+    "w_velocity": 0.06679186099702383
+  },
+  {
+    "horizon": 21,
+    "n_samples": 251,
+    "temperature": 0.24900216556054924,
+    "noise_sigma": 1.956151005392473,
+    "w_cart": 7.679451115794445,
+    "w_velocity": 0.18240912524758704
+  },
+  {
+    "horizon": 34,
+    "n_samples": 407,
+    "temperature": 0.5859361667484818,
+    "noise_sigma": 2.965490006909437,
+    "w_cart": 6.320447839392257,
+    "w_velocity": 0.09565720551120847
+  },
+  {
+    "horizon": 16,
+    "n_samples": 66,
+    "temperature": 0.2628379049338046,
+    "noise_sigma": 0.20555691468915327,
+    "w_cart": 0.3012685979960753,
+    "w_velocity": 0.2486238165698234
+  },
+  {
+    "horizon": 71,
+    "n_samples": 89,
+    "temperature": 0.4072704371532135,
+    "noise_sigma": 7.0639654390136455,
+    "w_cart": 0.14351430000783313,
+    "w_velocity": 0.016701777115093578
+  },
+  {
+    "horizon": 115,
+    "n_samples": 382,
+    "temperature": 0.1667236740353196,
+    "noise_sigma": 0.30452737206007985,
+    "w_cart": 2.3428985774896574,
+    "w_velocity": 0.49911699434292767
+  },
+  {
+    "horizon": 141,
+    "n_samples": 819,
+    "temperature": 0.14849420771697633,
+    "noise_sigma": 5.320556311457882,
+    "w_cart": 0.19538294163531283,
+    "w_velocity": 0.03039860166756894
+  },
+  {
+    "horizon": 17,
+    "n_samples": 77,
+    "temperature": 1.2464695876455483,
+    "noise_sigma": 2.892704145918594,
+    "w_cart": 1.1064898129980119,
+    "w_velocity": 0.33125815388085683
+  },
+  {
+    "horizon": 34,
+    "n_samples": 108,
+    "temperature": 3.670138209662255,
+    "noise_sigma": 1.5967657236226276,
+    "w_cart": 2.0609670230829247,
+    "w_velocity": 0.02529791500951543
+  },
+  {
+    "horizon": 50,
+    "n_samples": 374,
+    "temperature": 1.6792661687132633,
+    "noise_sigma": 0.7754417743263506,
+    "w_cart": 0.1344336325496195,
+    "w_velocity": 0.045989203744650584
+  },
+  {
+    "horizon": 90,
+    "n_samples": 842,
+    "temperature": 0.9891242264439996,
+    "noise_sigma": 3.2615139914930764,
+    "w_cart": 2.9355706340568237,
+    "w_velocity": 0.013548130013743345
+  },
+  {
+    "horizon": 16,
+    "n_samples": 318,
+    "temperature": 0.8169110078663763,
+    "noise_sigma": 1.7140748583957797,
+    "w_cart": 1.0644933136469565,
+    "w_velocity": 0.042650693341684885
+  },
+  {
+    "horizon": 22,
+    "n_samples": 63,
+    "temperature": 3.0108426405953708,
+    "noise_sigma": 0.1999729902912438,
+    "w_cart": 1.6601248715087356,
+    "w_velocity": 0.01768378651183403
+  },
+  {
+    "horizon": 115,
+    "n_samples": 573,
+    "temperature": 0.0865827626650727,
+    "noise_sigma": 5.5724847522476475,
+    "w_cart": 1.9227840185399945,
+    "w_velocity": 0.7921042866003402
+  },
+  {
+    "horizon": 39,
+    "n_samples": 464,
+    "temperature": 2.086865646677463,
+    "noise_sigma": 2.654636236699925,
+    "w_cart": 6.519278742816389,
+    "w_velocity": 0.1466127750419052
+  },
+  {
+    "horizon": 34,
+    "n_samples": 71,
+    "temperature": 0.23819108585666113,
+    "noise_sigma": 7.818150104286566,
+    "w_cart": 0.5978008391095718,
+    "w_velocity": 0.0729292363686603
+  },
+  {
+    "horizon": 154,
+    "n_samples": 54,
+    "temperature": 1.0966090291153288,
+    "noise_sigma": 3.0287950504370933,
+    "w_cart": 3.932853622899806,
+    "w_velocity": 0.23529937770196505
+  },
+  {
+    "horizon": 112,
+    "n_samples": 180,
+    "temperature": 0.24358612284954856,
+    "noise_sigma": 0.1356698514056672,
+    "w_cart": 0.14965225778017857,
+    "w_velocity": 0.0454191982177238
+  },
+  {
+    "horizon": 37,
+    "n_samples": 59,
+    "temperature": 1.8005633541397967,
+    "noise_sigma": 0.350251548940538,
+    "w_cart": 0.7805964838505005,
+    "w_velocity": 0.02590156366856456
+  },
+  {
+    "horizon": 24,
+    "n_samples": 97,
+    "temperature": 0.35921742592878236,
+    "noise_sigma": 3.7188825656931668,
+    "w_cart": 1.4396327753604117,
+    "w_velocity": 0.29609799159506883
+  },
+  {
+    "horizon": 22,
+    "n_samples": 284,
+    "temperature": 0.3417907564679289,
+    "noise_sigma": 6.012322467264346,
+    "w_cart": 0.4026196855675524,
+    "w_velocity": 0.03726549034631893
+  }
+]
