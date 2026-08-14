@@ -361,6 +361,12 @@ def run_trial(task: str, method: str, idx: int, seed: int | None,
     log_path = results_dir / "trial_logs" / f"{tag}.log"
     log_path.parent.mkdir(parents=True, exist_ok=True)
 
+    def die_with_parent():
+        """SIGTERM the worker if the driver dies, so a killed sweep leaves no
+        orphan holding the GPU (which would then race a resumed sweep)."""
+        import ctypes, signal
+        ctypes.CDLL("libc.so.6").prctl(1, signal.SIGTERM)   # PR_SET_PDEATHSIG
+
     t0 = time.time()
     with open(LOCK_FILE, "w") as lock, open(log_path, "w") as logf:
         # One trial at a time, machine-wide: a single 12 GB GPU, and cartpole's
@@ -370,7 +376,7 @@ def run_trial(task: str, method: str, idx: int, seed: int | None,
             proc = subprocess.run(
                 [str(task_dir / ".venv" / "bin" / "python"), str(HERE / "worker.py"), str(spec_path)],
                 cwd=str(task_dir), env=env, stdout=logf, stderr=subprocess.STDOUT,
-                timeout=3 * cfg["nominal_s"],
+                timeout=3 * cfg["nominal_s"], preexec_fn=die_with_parent,
             )
             rc = proc.returncode
         except subprocess.TimeoutExpired:
@@ -421,9 +427,13 @@ def aggregate(task: str, runs: list[dict]) -> dict:
     """Collapse the per-seed runs of one candidate into a single record."""
     cfg = TASKS[task]
     ok = [r for r in runs if r.get("status") == "ok"]
-    if not ok:
-        return {"status": "fail",
-                "error": "; ".join(str(r.get("error", "?"))[:80] for r in runs)}
+    # PROGRAM.md: "a crash at one seed invalidates the whole iteration".  Match it,
+    # rather than reporting a 2-seed mean in a column contract that says 3 -- a
+    # partial mean is both noisier and not comparable with the agent's rows.
+    if len(ok) < len(runs):
+        return {"status": "fail", "_n_ok": len(ok), "_n": len(runs),
+                "error": "; ".join(str(r.get("error", "?"))[:80]
+                                   for r in runs if r.get("status") != "ok")}
     metric = cfg["metric"]
     scores = [r["metrics"][metric] for r in ok]
     agg = {"status": "ok", "_mean": float(np.mean(scores)), "_scores": scores,
@@ -645,6 +655,77 @@ def selftest() -> int:
     return 1 if fails else 0
 
 
+def read_back(target: tuple, model, train, controller) -> object:
+    """Read the value a SPACE target currently holds, for verify()."""
+    kind = target[0]
+    if kind == "config_pars":
+        return train.config_pars[target[1]]
+    if kind == "model_attr":
+        return getattr(model, target[1])
+    if kind == "params":
+        return model.PARAMS[target[1]]
+    if kind == "reward_weight":
+        return controller["rewards"][target[1]].weight
+    if kind == "reward_param":
+        return controller["rewards"][target[1]].params[target[2]]
+    if kind == "obs_noise":
+        return abs(controller["observations"][target[1]].terms[target[2]].noise.n_max)
+    if kind == "actuator_attr":
+        return getattr(controller["actuators"][target[1]], target[2])
+    raise KeyError(f"unknown target kind {kind!r}")
+
+
+def verify(task: str) -> int:
+    """Assert every declared SPACE target actually reaches the built controller.
+
+    A target that silently fails to apply would turn its dimension into a no-op:
+    the sweep would explore a smaller space than declared and nothing would error.
+    Must be run with the task's own venv.  Builds the controller only -- no
+    training, no GPU.
+    """
+    import worker
+    task_dir = REPO / TASKS[task]["dir"]
+    os.chdir(task_dir)
+    sys.path.insert(0, str(task_dir))
+    space = SPACES[task]
+
+    import model
+    train = None
+    if task != "cartpole":
+        import train  # noqa: F811 -- task-local module
+
+    # A probe value per dimension, distinct from the base and inside the range.
+    rng = np.random.default_rng(12345)
+    probe = decode(space, sample_raw(space, rng))
+    worker.apply_phase1(probe, space, model, train)
+    controller = model.build_controller()
+    worker.apply_phase2(probe, space, controller)
+    if train is not None:
+        train.build_agent_cfg()      # must not raise with the probe values applied
+
+    print(f"\n{task}: verifying {len(space)} declared targets reach the controller")
+    print(f"{'param':<16}{'wanted':>14}{'read back':>14}  target")
+    bad = 0
+    for name, e in space.items():
+        want = probe[name]
+        try:
+            got = read_back(e["target"], model, train, controller)
+        except Exception as exc:
+            got, ok = f"ERROR {exc}", False
+        else:
+            ok = (abs(float(got) - float(want)) <= 1e-9 * max(1.0, abs(float(want)))
+                  if isinstance(want, (int, float)) else got == want)
+        if want == e["base"]:
+            ok, got = False, f"{got} (probe == base, inconclusive)"
+        bad += not ok
+        w = f"{want:.6g}" if isinstance(want, (int, float)) else str(want)
+        g = f"{got:.6g}" if isinstance(got, (int, float)) else str(got)
+        print(f"{name:<16}{w:>14}{g:>14}  {'ok' if ok else 'MISMATCH'}  "
+              f"{'.'.join(map(str, e['target']))}")
+    print(f"{task}: {'ALL TARGETS APPLY' if not bad else f'{bad} TARGET(S) DID NOT APPLY'}")
+    return 1 if bad else 0
+
+
 def show_space(task: str) -> None:
     space = SPACES[task]
     print(f"{task}: d={len(space)}   metric={TASKS[task]['metric']} "
@@ -663,6 +744,7 @@ def main() -> int:
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("selftest")
     p = sub.add_parser("space"); p.add_argument("--task", required=True, choices=TASKS)
+    p = sub.add_parser("verify"); p.add_argument("--task", required=True, choices=TASKS)
     p = sub.add_parser("drive")
     p.add_argument("--task", required=True, choices=TASKS)
     p.add_argument("--method", required=True, choices=["random", "bo"])
@@ -680,6 +762,8 @@ def main() -> int:
         return selftest()
     if args.cmd == "space":
         show_space(args.task); return 0
+    if args.cmd == "verify":
+        return verify(args.task)
     if args.cmd == "drive":
         drive(args.task, args.method, args.n, args.seed); return 0
 

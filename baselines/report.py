@@ -64,17 +64,46 @@ def runs_per_candidate(task: str) -> int:
 
 def best_so_far(task: str, rows: list[dict]) -> tuple[list[int], list[float]]:
     """Incumbent trace vs cumulative training runs consumed."""
-    maximize = TASKS[task]["direction"] == "maximize"
+    # Recompute the incumbent with the task's own rule at each prefix, so the
+    # curve cannot disagree with the table (cartpole gates on feasibility).
     per = runs_per_candidate(task)
-    xs, ys, best = [], [], None
-    for i, r in enumerate(rows, start=1):
-        s = score_of(task, r)
-        if s is not None and (best is None or (s > best if maximize else s < best)):
-            best = s
-        if best is not None:
+    xs, ys = [], []
+    for i in range(1, len(rows) + 1):
+        b = select_best(task, rows[:i])
+        if b is not None:
             xs.append(i * per)
-            ys.append(best)
+            ys.append(score_of(task, b))
     return xs, ys
+
+
+def select_best(task: str, rows: list[dict]) -> dict | None:
+    """The task's own selection rule -- NOT just argmin/argmax of the metric.
+
+    cartpole gates on `feasible` (a candidate that misses the 20 ms real-time
+    budget is not a controller at all) and then breaks ties on mean_cost and
+    time_to_upright, exactly as cartpole/PROGRAM.md specifies.
+    """
+    scored = [(score_of(task, r), r) for r in rows]
+    scored = [(s, r) for s, r in scored if s is not None]
+    if task != "cartpole":
+        return min(scored, key=lambda t: t[0])[1] if scored else None
+    feasible = [(s, r) for s, r in scored if str(r.get("feasible", "")).lower() == "true"]
+    if not feasible:
+        return None
+
+    def key(t):
+        s, r = t
+        return (-s, _f(r.get("mean_cost")), _f(r.get("time_to_upright")))
+
+    return min(feasible, key=key)[1]
+
+
+def _f(v) -> float:
+    try:
+        x = float(v)
+    except (TypeError, ValueError):
+        return float("inf")
+    return x if math.isfinite(x) else float("inf")
 
 
 def sem(vals: list[float]) -> float:
@@ -95,23 +124,32 @@ def cmd_table(task: str) -> None:
     if base_s is not None:
         thr = base_s + (base_sem if maximize else -base_sem)
         print(f"baseline {base_s:.6f} ± {base_sem:.6f}   improvement threshold {thr:.6f}")
-    print(f"\n{'arm':<10}{'best':>12}{'±sem':>10}{'cand':>7}{'runs':>7}{'Δ% vs base':>12}  improved")
-    print("-" * 72)
+    extra = ("mean_cost", "time_to_upright") if task == "cartpole" else ()
+    head = (f"\n{'arm':<10}{'best':>12}{'±sem':>10}{'cand':>7}{'runs':>7}{'Δ% vs base':>12}"
+            + "".join(f"{c:>17}" for c in extra) + "  improved")
+    print(head)
+    print("-" * (len(head) - 1))
     for arm in ARMS:
         sub = [r for r in rows if r.get("method") == arm]
-        scored = [(score_of(task, r), r) for r in sub]
-        scored = [(s, r) for s, r in scored if s is not None]
-        if not scored:
+        r = select_best(task, sub)
+        if r is None:
             continue
-        s, r = (max if maximize else min)(scored, key=lambda t: t[0])
+        s = score_of(task, r)
         n_runs = len(sub) * runs_per_candidate(task)
         d = 100 * (s - base_s) / abs(base_s) if base_s else float("nan")
         ok = "" if base_s is None else ("yes" if (s > base_s + base_sem if maximize
                                                   else s < base_s - base_sem) else "no")
+        tb = "".join(f"{_f(r.get(c)):>17.4f}" for c in extra)
         print(f"{arm:<10}{s:>12.6f}{float(r.get('score_sem') or 0.0):>10.6f}"
-              f"{len(sub):>7}{n_runs:>7}{d:>+11.1f}%  {ok}")
-    print("\nReported score is the 3-seed mean of each arm's final selected "
-          "configuration (PREREGISTRATION.md §6).")
+              f"{len(sub):>7}{n_runs:>7}{d:>+11.1f}%{tb}  {ok}")
+    if task == "cartpole":
+        print("\ncartpole selection: feasible (mean plan time <= 20 ms) FIRST, then max "
+              "success_rate,\nthen min mean_cost, then min time_to_upright "
+              "(cartpole/PROGRAM.md).  Infeasible\ncandidates are excluded however "
+              "high their success_rate.")
+    else:
+        print("\nReported score is the 3-seed mean of each arm's final selected "
+              "configuration (PREREGISTRATION.md §6).")
 
 
 def cmd_attrib(task: str) -> None:
@@ -166,10 +204,16 @@ def cmd_figure(task: str) -> None:
     fig.patch.set_facecolor(SURFACE)
     ax.set_facecolor(SURFACE)
 
+    base_row = next((r for r in agent if r.get("status") == "baseline"), None)
     for arm, color in ARMS.items():
         rows = agent if arm == "agent" else [r for r in bl if r.get("method") == arm]
         if not rows:
             continue
+        # Every method is handed the baseline config, and the agent spends its
+        # iteration 0 evaluating it.  Credit the samplers with the same starting
+        # point at the same cost of one evaluation, so the curves are comparable.
+        if arm != "agent" and base_row is not None:
+            rows = [base_row] + rows
         xs, ys = best_so_far(task, rows)
         if xs:
             ax.step(xs, ys, where="post", color=color, lw=1.4, label=arm)
