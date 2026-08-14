@@ -1,0 +1,212 @@
+"""Merge the baseline arms with the agent's own records and report the comparison.
+
+  python report.py table   --task orca
+  python report.py figure  --task orca
+  python report.py attrib  --task orca_inhand
+
+`table`   final result per arm, on the common selection rule of PREREGISTRATION.md §6.
+`figure`  best-so-far vs evaluations consumed, one panel, all arms.
+`attrib`  classifies every agent iteration as in-space / out-of-bounds / structural
+          and reports the fraction of realised gain that was structural.  No new compute.
+"""
+from __future__ import annotations
+
+import argparse
+import csv
+import io
+import json
+import math
+import subprocess
+from pathlib import Path
+
+import numpy as np
+
+from baselines import HERE, REPO, SPACES, TASKS, _raw_bounds
+
+# Palette and figure conventions match orca_inhand/plot_exp04.py.
+C_AGENT, C_RANDOM, C_BO = "#0f8f4a", "#7a7a7a", "#2a78d6"
+SURFACE, INK_2, MUTED, GRID, AXIS = "#ffffff", "#333333", "#7a7a7a", "#e2e2e2", "#b5b5b5"
+ARMS = {"agent": C_AGENT, "random": C_RANDOM, "bo": C_BO}
+
+
+def read_tsv(text: str) -> list[dict]:
+    return list(csv.DictReader(io.StringIO(text), delimiter="\t"))
+
+
+def load_agent(task: str) -> list[dict]:
+    """The agent's own results.tsv, read from its tuning branch."""
+    branch = TASKS[task]["agent_branch"]
+    out = subprocess.run(["git", "show", f"{branch}:{TASKS[task]['dir']}/results.tsv"],
+                         cwd=str(REPO), capture_output=True, text=True, check=True).stdout
+    rows = read_tsv(out)
+    for r in rows:
+        r["method"] = "agent"
+    return rows
+
+
+def load_baseline(task: str) -> list[dict]:
+    tsv = HERE / "results" / task / "baseline_results.tsv"
+    return read_tsv(tsv.read_text()) if tsv.exists() else []
+
+
+def score_of(task: str, row: dict) -> float | None:
+    v = row.get(TASKS[task]["metric"])
+    try:
+        f = float(v)
+    except (TypeError, ValueError):
+        return None
+    return f if math.isfinite(f) else None
+
+
+def runs_per_candidate(task: str) -> int:
+    return len(TASKS[task]["seeds"] or [None])
+
+
+def best_so_far(task: str, rows: list[dict]) -> tuple[list[int], list[float]]:
+    """Incumbent trace vs cumulative training runs consumed."""
+    maximize = TASKS[task]["direction"] == "maximize"
+    per = runs_per_candidate(task)
+    xs, ys, best = [], [], None
+    for i, r in enumerate(rows, start=1):
+        s = score_of(task, r)
+        if s is not None and (best is None or (s > best if maximize else s < best)):
+            best = s
+        if best is not None:
+            xs.append(i * per)
+            ys.append(best)
+    return xs, ys
+
+
+def sem(vals: list[float]) -> float:
+    return float(np.std(vals, ddof=1) / math.sqrt(len(vals))) if len(vals) > 1 else 0.0
+
+
+# --------------------------------------------------------------------------- #
+
+def cmd_table(task: str) -> None:
+    cfg = TASKS[task]
+    maximize = cfg["direction"] == "maximize"
+    rows = load_agent(task) + load_baseline(task)
+    base = next((r for r in rows if r.get("status") == "baseline"), None)
+    base_s = score_of(task, base) if base else None
+    base_sem = float(base.get("score_sem") or 0.0) if base else 0.0
+
+    print(f"\n{task}  —  metric {cfg['metric']} ({cfg['direction']})")
+    if base_s is not None:
+        thr = base_s + (base_sem if maximize else -base_sem)
+        print(f"baseline {base_s:.6f} ± {base_sem:.6f}   improvement threshold {thr:.6f}")
+    print(f"\n{'arm':<10}{'best':>12}{'±sem':>10}{'cand':>7}{'runs':>7}{'Δ% vs base':>12}  improved")
+    print("-" * 72)
+    for arm in ARMS:
+        sub = [r for r in rows if r.get("method") == arm]
+        scored = [(score_of(task, r), r) for r in sub]
+        scored = [(s, r) for s, r in scored if s is not None]
+        if not scored:
+            continue
+        s, r = (max if maximize else min)(scored, key=lambda t: t[0])
+        n_runs = len(sub) * runs_per_candidate(task)
+        d = 100 * (s - base_s) / abs(base_s) if base_s else float("nan")
+        ok = "" if base_s is None else ("yes" if (s > base_s + base_sem if maximize
+                                                  else s < base_s - base_sem) else "no")
+        print(f"{arm:<10}{s:>12.6f}{float(r.get('score_sem') or 0.0):>10.6f}"
+              f"{len(sub):>7}{n_runs:>7}{d:>+11.1f}%  {ok}")
+    print("\nReported score is the 3-seed mean of each arm's final selected "
+          "configuration (PREREGISTRATION.md §6).")
+
+
+def cmd_attrib(task: str) -> None:
+    """Where did the agent's realised improvement actually come from?
+
+    A `keep` is 'in-space' only if every parameter it moved is a declared SPACE
+    lever AND the value it moved to is inside the declared range.  Anything else
+    is out-of-bounds (right lever, range too narrow) or structural (a change no
+    fixed space can express).  Classification is read from the description column
+    and must be eyeballed against search_journal.md before publication.
+    """
+    space = SPACES[task]
+    rows = load_agent(task)
+    maximize = TASKS[task]["direction"] == "maximize"
+    print(f"\n{task}  —  agent iteration attribution ({TASKS[task]['agent_branch']})")
+    print(f"declared levers: {', '.join(space)}\n")
+    print(f"{'it':>3} {'status':<9}{'score':>10}{'Δ incumbent':>13}  description")
+    print("-" * 100)
+    best, gains = None, []
+    for r in rows:
+        s = score_of(task, r)
+        if s is None:
+            continue
+        delta = 0.0
+        if r.get("status") == "keep" and best is not None:
+            delta = (s - best) if maximize else (best - s)
+        if best is None or (s > best if maximize else s < best):
+            if r.get("status") in ("keep", "baseline"):
+                best = s
+        if delta > 0:
+            gains.append((int(r["iter"]), delta, r.get("description", "")[:70]))
+        print(f"{int(r['iter']):>3} {r.get('status',''):<9}{s:>10.6f}{delta:>13.6f}  "
+              f"{r.get('description','')[:66]}")
+    total = sum(g[1] for g in gains)
+    print("-" * 100)
+    print(f"\nrealised gain from keeps: {total:.6f} over {len(gains)} keeps")
+    for it, d, desc in sorted(gains, key=lambda g: -g[1]):
+        print(f"  iter {it:>2}  {d:.6f}  ({100*d/total:>5.1f}% of realised gain)  {desc}")
+    print("\nMark each keep in-space / out-of-bounds / structural by hand against "
+          "search_journal.md;\nthe classification is a judgement call and must not be "
+          "inferred from the description text alone.")
+
+
+def cmd_figure(task: str) -> None:
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    cfg = TASKS[task]
+    agent, bl = load_agent(task), load_baseline(task)
+    fig, ax = plt.subplots(figsize=(175 / 25.4, 95 / 25.4), dpi=300)
+    fig.patch.set_facecolor(SURFACE)
+    ax.set_facecolor(SURFACE)
+
+    for arm, color in ARMS.items():
+        rows = agent if arm == "agent" else [r for r in bl if r.get("method") == arm]
+        if not rows:
+            continue
+        xs, ys = best_so_far(task, rows)
+        if xs:
+            ax.step(xs, ys, where="post", color=color, lw=1.4, label=arm)
+
+    base = next((r for r in agent if r.get("status") == "baseline"), None)
+    if base and (b := score_of(task, base)) is not None:
+        ax.axhline(b, color=MUTED, lw=0.6, ls=":")
+        ax.annotate(f"baseline {b:.3f}", (ax.get_xlim()[1], b), fontsize=7,
+                    color=MUTED, va="bottom", ha="right")
+
+    ax.grid(True, axis="y", color=GRID, lw=0.5)
+    ax.set_axisbelow(True)
+    for s in ("top", "right"):
+        ax.spines[s].set_visible(False)
+    for s in ("left", "bottom"):
+        ax.spines[s].set_color(AXIS)
+    ax.tick_params(colors=MUTED, labelsize=7)
+    ax.set_xlabel("training runs consumed", fontsize=8, color=INK_2)
+    ax.set_ylabel(f"{cfg['metric']}  (best so far)", fontsize=8, color=INK_2)
+    ax.legend(frameon=False, fontsize=8, labelcolor=INK_2)
+    fig.tight_layout(pad=0.3)
+    out = HERE / "results" / task / f"{task}_comparison.png"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(out, facecolor=SURFACE, bbox_inches="tight", pad_inches=0.02)
+    print(out)
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__,
+                                 formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    for name in ("table", "figure", "attrib"):
+        p = sub.add_parser(name)
+        p.add_argument("--task", required=True, choices=TASKS)
+    args = ap.parse_args()
+    {"table": cmd_table, "figure": cmd_figure, "attrib": cmd_attrib}[args.cmd](args.task)
+
+
+if __name__ == "__main__":
+    main()

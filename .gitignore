@@ -1,1 +1,4 @@
 .claude/settings.json
+baselines/results/**/runs/
+baselines/results/**/trial_logs/
+baselines/results/*.log
