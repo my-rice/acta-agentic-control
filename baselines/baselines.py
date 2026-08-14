@@ -341,7 +341,8 @@ SAVE_INTERVAL: int | None = 10 ** 9
 
 
 def run_trial(task: str, method: str, idx: int, seed: int | None,
-              params: dict, results_dir: Path) -> dict:
+              params: dict, results_dir: Path, mode: str = "train",
+              checkpoint: str | None = None) -> dict:
     cfg = TASKS[task]
     task_dir = REPO / cfg["dir"]
     tag = f"{method}_{idx:03d}" + (f"_s{seed}" if seed is not None else "")
@@ -351,6 +352,7 @@ def run_trial(task: str, method: str, idx: int, seed: int | None,
     spec = {"task": task, "method": method, "trial": idx, "seed": seed,
             "params": params, "space": SPACES[task],
             "save_interval": SAVE_INTERVAL,
+            "mode": mode, "checkpoint": checkpoint,
             # Keep training artifacts OUT of the task's logs/ tree.
             "log_dir": str(run_dir / "train"),
             "out_json": str(run_dir / "out.json")}

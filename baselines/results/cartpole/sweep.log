@@ -59,3 +59,10 @@
 [cartpole/random] trial  56/60  discard  score=0.0000  best=1.0000  eta=0.1h
 [cartpole/random] trial  57/60  discard  score=0.0000  best=1.0000  eta=0.1h
 [cartpole/random] trial  58/60  discard  score=0.0500  best=1.0000  eta=0.0h
+[cartpole/random] trial  59/60  discard  score=0.0000  best=1.0000  eta=0.0h
+[cartpole/random] done.
+[cartpole/bo] 0 candidates already complete, target 60
+[cartpole/bo] trial   0/60  keep     score=0.8500  best=0.8500  eta=2.3h
+[cartpole/bo] trial   1/60  discard  score=1.0000  best=0.8500  eta=2.3h
+[cartpole/bo] trial   2/60  discard  score=0.0000  best=0.8500  eta=2.2h
+[cartpole/bo] trial   3/60  discard  score=0.0000  best=0.8500  eta=2.2h

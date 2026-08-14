@@ -101,6 +101,38 @@ def run_ppo(spec: dict) -> dict:
     return {"metrics": dict(metrics), "checkpoint": str(ckpt)}
 
 
+def run_ppo_test(spec: dict) -> dict:
+    """Score an existing checkpoint on the HELD-OUT batch.
+
+    Replicates what `test.py` does without importing it: test.py rebuilds env_cfg
+    from the current `model.py`, which for a baseline candidate is the wrong
+    config, and it is frozen so it cannot be parameterised.
+    """
+    import prepare
+    import train
+    import model
+
+    apply_phase1(spec["params"], spec["space"], model, train)
+    controller = model.build_controller()
+    apply_phase2(spec["params"], spec["space"], controller)
+    env_cfg = prepare.build_env_cfg(controller)
+    agent_cfg = train.build_agent_cfg()
+    metrics = prepare.score_checkpoint(env_cfg, agent_cfg, spec["checkpoint"],
+                                       prepare.TEST_SEED, prepare.TEST_NUM_ENVS)
+    return {"metrics": dict(metrics), "checkpoint": spec["checkpoint"]}
+
+
+def run_cartpole_test(spec: dict) -> dict:
+    """Re-score the champion on the held-out ICs (TEST_IC_SEED, N_TEST_ICS)."""
+    import prepare
+    import model
+
+    apply_phase1(spec["params"], spec["space"], model, None)
+    ics = prepare.build_ics(prepare.TEST_IC_SEED, prepare.N_TEST_ICS)
+    metrics = prepare.score_controller(model.build_controller, ics, prepare.MPPI_BASE_SEED)
+    return {"metrics": dict(metrics), "checkpoint": None}
+
+
 def run_cartpole(spec: dict) -> dict:
     import prepare
     import model
@@ -117,7 +149,9 @@ def main() -> int:
     out = {"status": "fail", "metrics": {}, "error": None, "traceback": None}
     t0 = time.time()
     try:
-        runner = run_cartpole if spec["task"] == "cartpole" else run_ppo
+        cart, test = spec["task"] == "cartpole", spec.get("mode") == "test"
+        runner = {(True, False): run_cartpole, (True, True): run_cartpole_test,
+                  (False, False): run_ppo, (False, True): run_ppo_test}[(cart, test)]
         out.update(runner(spec))
         out["status"] = "ok"
     except BaseException as exc:                       # noqa: BLE001 -- record everything

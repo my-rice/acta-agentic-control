@@ -193,6 +193,64 @@ def cmd_attrib(task: str) -> None:
           "inferred from the description text alone.")
 
 
+def cmd_champion(task: str, repeats: int) -> None:
+    """Evaluate each arm's champion on the HELD-OUT batch.
+
+    This is the winner's-curse correction.  Taking the best of 60 noisy candidates
+    is optimistically biased by roughly the max-order statistic; the held-out score
+    is the one number no selection procedure can inflate.  For cartpole it doubles
+    as the feasibility re-measure, since `feasible` is a wall-clock gate that can
+    flip near the 20 ms boundary.
+    """
+    from baselines import run_trial, SPACES
+
+    results_dir = HERE / "results" / task
+    trials = [json.loads(l) for l in (results_dir / "trials.jsonl").read_text().splitlines() if l.strip()] \
+        if (results_dir / "trials.jsonl").exists() else []
+
+    agent_rows = load_agent(task)
+    a = select_best(task, agent_rows)
+    test_col = next(c for c, _ in TASKS[task]["columns"] if c.startswith("test_"))
+    if a is not None:
+        print(f"\nagent champion (iter {a.get('iter')}): {test_col} = "
+              f"{a.get(test_col, 'NA')}  [recorded on its own tuning branch]")
+
+    for arm in ("random", "bo"):
+        rows = [r for r in load_baseline(task) if r.get("method") == arm]
+        champ = select_best(task, rows)
+        if champ is None:
+            continue
+        params = json.loads(champ["params"])
+        # For the PPO tasks the held-out score is taken on the seed-A checkpoint,
+        # matching what the agent's test.py evaluates.
+        ckpt = None
+        if TASKS[task]["seeds"]:
+            seed_a = TASKS[task]["seeds"][0]
+            rec = next((t for t in trials if t.get("params") == params
+                        and t.get("seed") == seed_a and t.get("checkpoint")), None)
+            if rec is None:
+                print(f"{arm}: no seed-A checkpoint recorded for the champion; skipped")
+                continue
+            ckpt = rec["checkpoint"]
+
+        print(f"\n{arm} champion (iter {champ['iter']}): {params}")
+        for i in range(repeats):
+            r = run_trial(task, f"test_{arm}", i, TASKS[task]["seeds"][0] if TASKS[task]["seeds"] else None,
+                          params, results_dir, mode="test", checkpoint=ckpt)
+            m = r.get("metrics", {})
+            if r.get("status") != "ok":
+                print(f"  repeat {i}: FAILED {r.get('error')}")
+                continue
+            if task == "cartpole":
+                print(f"  repeat {i}: test_success_rate={m['success_rate']:.4f}  "
+                      f"cost={m['mean_cost']:.4f}  plan_ms={m['mean_plan_time_ms']:.3f}  "
+                      f"feasible={m['feasible']}")
+            else:
+                print(f"  repeat {i}: {test_col}={m[test_col.removeprefix('test_')]:.6f}  "
+                      f"{TASKS[task]['metric']}={m[TASKS[task]['metric']]:.6f}")
+    print("\nHeld-out batch: cartpole TEST_IC_SEED/N_TEST_ICS, PPO TEST_SEED/TEST_NUM_ENVS.")
+
+
 def cmd_figure(task: str) -> None:
     import matplotlib
     matplotlib.use("Agg")
@@ -245,11 +303,18 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
-    for name in ("table", "figure", "attrib"):
+    for name in ("table", "figure", "attrib", "champion"):
         p = sub.add_parser(name)
         p.add_argument("--task", required=True, choices=TASKS)
+        if name == "champion":
+            p.add_argument("--repeats", type=int, default=None,
+                           help="default 3 for cartpole (wall-clock feasibility), else 1")
     args = ap.parse_args()
-    {"table": cmd_table, "figure": cmd_figure, "attrib": cmd_attrib}[args.cmd](args.task)
+    if args.cmd == "champion":
+        reps = args.repeats if args.repeats is not None else (3 if args.task == "cartpole" else 1)
+        cmd_champion(args.task, reps)
+    else:
+        {"table": cmd_table, "figure": cmd_figure, "attrib": cmd_attrib}[args.cmd](args.task)
 
 
 if __name__ == "__main__":
