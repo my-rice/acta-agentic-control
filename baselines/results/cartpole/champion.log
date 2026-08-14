@@ -1,0 +1,14 @@
+
+agent champion (iter 9): test_success_rate = NA  [recorded on its own tuning branch]
+
+random champion (iter 9): {'horizon': 44, 'n_samples': 119, 'noise_sigma': 0.4036926036930294, 'temperature': 2.8478757709399947, 'w_cart': 6.974150078762637, 'w_velocity': 0.507944790081422}
+  repeat 0: test_success_rate=1.0000  cost=10.4367  plan_ms=5.506  feasible=True
+  repeat 1: test_success_rate=1.0000  cost=10.4367  plan_ms=5.193  feasible=True
+  repeat 2: test_success_rate=1.0000  cost=10.4367  plan_ms=5.278  feasible=True
+
+bo champion (iter 47): {'horizon': 40, 'n_samples': 186, 'noise_sigma': 0.19725708604662562, 'temperature': 2.5747302739606006, 'w_cart': 7.014170942985817, 'w_velocity': 0.5497353407302702}
+  repeat 0: test_success_rate=1.0000  cost=8.5497  plan_ms=7.338  feasible=True
+  repeat 1: test_success_rate=1.0000  cost=8.5497  plan_ms=7.710  feasible=True
+  repeat 2: test_success_rate=1.0000  cost=8.5497  plan_ms=7.286  feasible=True
+
+Held-out batch: cartpole TEST_IC_SEED/N_TEST_ICS, PPO TEST_SEED/TEST_NUM_ENVS.

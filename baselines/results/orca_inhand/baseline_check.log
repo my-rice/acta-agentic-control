@@ -1,0 +1,120 @@
+{
+  "params": {
+    "reorient_std": 0.25,
+    "keep_held_w": 0.5,
+    "keep_held_std": 0.04,
+    "action_rate": -0.05,
+    "reorient_reach": 0.0,
+    "desired_kl": 0.01
+  },
+  "runs": [
+    {
+      "status": "ok",
+      "metrics": {
+        "reorient_score": 0.32266700863838194,
+        "orient_rmse": 0.21393945813179016,
+        "hold_err": 0.17857880890369415,
+        "drop_rate": 0.080078125,
+        "success_rate": 0.80908203125,
+        "settle_time": 0.10971679352223873,
+        "action_slew": 0.09549808502197266,
+        "action_slew_rad_s": 2.3874521255493164
+      },
+      "error": null,
+      "traceback": null,
+      "checkpoint": "/home/davide/agentic-control-tuning/baselines/results/orca_inhand/runs/basecheck_000_s3742/train/model_399.pt",
+      "wall_s": 408.6,
+      "task": "orca_inhand",
+      "method": "basecheck",
+      "trial": 0,
+      "seed": 3742,
+      "params": {
+        "reorient_std": 0.25,
+        "keep_held_w": 0.5,
+        "keep_held_std": 0.04,
+        "action_rate": -0.05,
+        "reorient_reach": 0.0,
+        "desired_kl": 0.01
+      }
+    },
+    {
+      "status": "ok",
+      "metrics": {
+        "reorient_score": 0.32475637793540957,
+        "orient_rmse": 0.21949440240859985,
+        "hold_err": 0.18666860461235046,
+        "drop_rate": 0.07421875,
+        "success_rate": 0.80419921875,
+        "settle_time": 0.11419433169066906,
+        "action_slew": 0.10347741842269897,
+        "action_slew_rad_s": 2.5869354605674744
+      },
+      "error": null,
+      "traceback": null,
+      "checkpoint": "/home/davide/agentic-control-tuning/baselines/results/orca_inhand/runs/basecheck_000_s101/train/model_399.pt",
+      "wall_s": 411.3,
+      "task": "orca_inhand",
+      "method": "basecheck",
+      "trial": 0,
+      "seed": 101,
+      "params": {
+        "reorient_std": 0.25,
+        "keep_held_w": 0.5,
+        "keep_held_std": 0.04,
+        "action_rate": -0.05,
+        "reorient_reach": 0.0,
+        "desired_kl": 0.01
+      }
+    },
+    {
+      "status": "ok",
+      "metrics": {
+        "reorient_score": 0.31767935678362846,
+        "orient_rmse": 0.22146160900592804,
+        "hold_err": 0.19274653494358063,
+        "drop_rate": 0.0654296875,
+        "success_rate": 0.77978515625,
+        "settle_time": 0.12427245499566197,
+        "action_slew": 0.10262686759233475,
+        "action_slew_rad_s": 2.5656716898083687
+      },
+      "error": null,
+      "traceback": null,
+      "checkpoint": "/home/davide/agentic-control-tuning/baselines/results/orca_inhand/runs/basecheck_000_s202/train/model_399.pt",
+      "wall_s": 404.6,
+      "task": "orca_inhand",
+      "method": "basecheck",
+      "trial": 0,
+      "seed": 202,
+      "params": {
+        "reorient_std": 0.25,
+        "keep_held_w": 0.5,
+        "keep_held_std": 0.04,
+        "action_rate": -0.05,
+        "reorient_reach": 0.0,
+        "desired_kl": 0.01
+      }
+    }
+  ],
+  "agg": {
+    "status": "ok",
+    "_mean": 0.32170091445247334,
+    "_scores": [
+      0.32266700863838194,
+      0.32475637793540957,
+      0.31767935678362846
+    ],
+    "_sem": 0.0020992904021537137,
+    "_n_ok": 3,
+    "_n": 3,
+    "_timed_out": false,
+    "reorient_score": 0.32170091445247334,
+    "orient_rmse": 0.21829848984877268,
+    "hold_err": 0.1859979828198751,
+    "drop_rate": 0.0732421875,
+    "success_rate": 0.7976888020833334,
+    "settle_time": 0.11606119340285659,
+    "action_slew": 0.10053412367900212,
+    "action_slew_rad_s": 2.5133530919750533
+  }
+}

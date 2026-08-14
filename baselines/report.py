@@ -89,12 +89,22 @@ def best_so_far(task: str, rows: list[dict]) -> tuple[list[int], list[float]]:
 
 
 def select_best(task: str, rows: list[dict]) -> dict | None:
-    """The task's own selection rule -- NOT just argmin/argmax of the metric.
+    """Each arm's own final selected configuration (PREREGISTRATION.md 6).
 
-    cartpole gates on `feasible` (a candidate that misses the 20 ms real-time
-    budget is not a controller at all) and then breaks ties on mean_cost and
-    time_to_upright, exactly as cartpole/PROGRAM.md specifies.
+    For the AGENT that is its final incumbent -- the last row it kept -- NOT the
+    best-scoring row it ever saw.  The agent's protocol resets to the best kept
+    commit after a discard, so a discarded row is a config it explicitly rejected
+    and never shipped.  On cartpole exp01, iteration 9 has the lowest mean_cost of
+    any row (7.8355) but was discarded because its plan time only passed the gate
+    by dilution; crediting the agent with it would flatter it against the samplers.
+
+    For the samplers there is no incumbent to inherit, so their selection is the
+    task rule over all candidates: for cartpole the feasibility gate first, then
+    success_rate, then mean_cost, then time_to_upright, per cartpole/PROGRAM.md.
     """
+    keeps = [r for r in rows if r.get("status") in ("keep", "baseline")]
+    if keeps and any(r.get("method") == "agent" for r in rows):
+        rows = [keeps[-1]]                      # the agent's final incumbent
     scored = [(score_of(task, r), r) for r in rows]
     scored = [(s, r) for s, r in scored if s is not None]
     if task != "cartpole":

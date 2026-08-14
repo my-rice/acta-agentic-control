@@ -68,6 +68,38 @@ Any of the three venvs can run the driver (they all have numpy and optuna); the
 driver picks the right venv per trial itself. Use the task's own venv anyway, so a
 sweep has no cross-task dependency.
 
+## Stopping and resuming
+
+The whole campaign is safe to kill at any moment and restart later — that is how a
+multi-day sweep survives a reboot.
+
+```bash
+# STOP  (order matters: kill the queue first, or it starts the next sweep)
+pkill -f queue_all.sh ; pkill -f "baselines.py drive" ; pkill -f baselines/worker.py
+
+# RESUME  (same command as the first launch; it works out where it got to)
+cd ~/agentic-control-tuning/baselines
+setsid nohup ./queue_all.sh > results/queue.log 2>&1 < /dev/null &
+
+# STATUS
+grep '^\[queue\]' results/queue.log | tail -3      # which stage
+tail -3 results/<task>/sweep.log                   # progress within it
+```
+
+What survives: everything already written to `trials.jsonl`. Each `drive` replays
+it, skips completed `(candidate, seed)` pairs and continues, so **a kill loses at
+most the one training run in flight** (≤ 9 min). The one-off steps — champion
+evaluations and the orca_inhand pre-flight — are guarded on their output file, so
+a restart skips them instead of redoing ~50 minutes of work.
+
+Two caveats. The random arm's design is drawn up front from a fixed seed, so its
+candidates are unchanged by a restart; **TPE's are not bit-identical**, because
+replaying the history through `add_trial` restores the observations but not the
+sampler's internal RNG position (PREREGISTRATION.md §11). And workers carry
+`PR_SET_PDEATHSIG`, so killing the driver takes its worker with it — but check
+`pgrep -f baselines/worker.py` anyway before resuming, since an orphan would race
+the new run for the GPU.
+
 ## Design notes
 
 **Subprocess per trial.** Import cost is 4.3 s, under 1% of an `orca_inhand` run.
