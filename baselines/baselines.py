@@ -744,6 +744,68 @@ def verify(task: str) -> int:
     return 1 if bad else 0
 
 
+def check(task: str | None = None) -> int:
+    """Integrity of the recorded results -- run after every stop/resume.
+
+    A kill mid-candidate is the hazard: it can leave duplicate (trial, seed)
+    records, a TSV row without its runs, or a score that no longer matches the
+    raw records.  Verifies all of that plus that the random design still
+    reproduces the parameters actually evaluated.
+    """
+    import csv
+    from collections import Counter
+
+    bad = 0
+    for t in ([task] if task else list(TASKS)):
+        jl = HERE / "results" / t / "trials.jsonl"
+        if not jl.exists():
+            continue
+        recs = [json.loads(l) for l in jl.read_text().splitlines() if l.strip()]
+        tsv = HERE / "results" / t / "baseline_results.tsv"
+        rows = list(csv.DictReader(tsv.open(), delimiter="\t")) if tsv.exists() else []
+        seeds = TASKS[t]["seeds"] or [None]
+        metric = TASKS[t]["metric"]
+        print(f"\n=== {t} ===  {len(recs)} run records, {len(rows)} TSV rows")
+
+        dup = [k for k, n in Counter((r["method"], r["trial"], r.get("seed"))
+                                     for r in recs).items() if n > 1]
+        dup_rows = [k for k, n in Counter((r["method"], r["iter"])
+                                          for r in rows).items() if n > 1]
+        bad += len(dup) + len(dup_rows)
+        print(f"  duplicate run records   : {len(dup) or 'OK'}")
+        print(f"  duplicate TSV rows      : {len(dup_rows) or 'OK'}")
+
+        worst = 0.0
+        for method in sorted({r["method"] for r in rows}):
+            done, _ = load_state(jl, method, seeds)
+            n_rows = sum(1 for r in rows if r["method"] == method)
+            ok = n_rows == len(done)
+            bad += not ok
+            for r in rows:
+                agg = done.get(int(r["iter"])) if r["method"] == method else None
+                if agg and agg.get("status") == "ok" and r.get(metric) not in ("NA", None):
+                    worst = max(worst, abs(float(r[metric]) - agg["_mean"]))
+            print(f"  {method:<9} rows {n_rows:>3} vs complete {len(done):>3}  "
+                  f"{'OK' if ok else 'MISMATCH'}")
+        bad += worst >= 1e-6
+        print(f"  TSV vs re-aggregated    : {worst:.2e} {'OK' if worst < 1e-6 else 'MISMATCH'}")
+
+        for m in {r["method"] for r in recs if r["method"].startswith("random")}:
+            dpath = HERE / "results" / t / f"design_{m}.json"
+            if not dpath.exists():
+                dpath = HERE / "results" / t / "design.json"
+            if not dpath.exists():
+                continue
+            design = json.loads(dpath.read_text())
+            rr = [r for r in recs if r["method"] == m]
+            ok = all(decode(SPACES[t], design[r["trial"]]) == r["params"] for r in rr)
+            bad += not ok
+            print(f"  {m:<9} design reproduces params  {'OK' if ok else 'MISMATCH'}")
+
+    print(f"\n{'INTEGRITY OK' if not bad else f'{bad} PROBLEM(S)'}")
+    return 1 if bad else 0
+
+
 def show_space(task: str) -> None:
     space = SPACES[task]
     print(f"{task}: d={len(space)}   metric={TASKS[task]['metric']} "
@@ -763,6 +825,7 @@ def main() -> int:
     sub.add_parser("selftest")
     p = sub.add_parser("space"); p.add_argument("--task", required=True, choices=TASKS)
     p = sub.add_parser("verify"); p.add_argument("--task", required=True, choices=TASKS)
+    p = sub.add_parser("check"); p.add_argument("--task", choices=TASKS, default=None)
     p = sub.add_parser("drive")
     p.add_argument("--task", required=True, choices=TASKS)
     p.add_argument("--method", required=True, choices=["random", "bo"])
@@ -782,6 +845,8 @@ def main() -> int:
         show_space(args.task); return 0
     if args.cmd == "verify":
         return verify(args.task)
+    if args.cmd == "check":
+        return check(args.task)
     if args.cmd == "drive":
         drive(args.task, args.method, args.n, args.seed); return 0
 
