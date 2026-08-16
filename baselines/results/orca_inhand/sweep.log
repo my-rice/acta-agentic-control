@@ -1,0 +1,7 @@
+[orca_inhand/random] 0 candidates already complete, target 60
+[orca_inhand/random] trial   0/60  keep     score=0.4101  best=0.4101  eta=44.2h
+[orca_inhand/random] trial   1/60  discard  score=0.5869  best=0.4101  eta=43.5h
+[orca_inhand/random] trial   2/60  discard  score=0.4546  best=0.4101  eta=42.8h
+[orca_inhand/random] trial   3/60  discard  score=0.6255  best=0.4101  eta=42.0h
+[orca_inhand/random] trial   4/60  discard  score=0.4602  best=0.4101  eta=41.2h
+[orca_inhand/random] trial   5/60  discard  score=0.6294  best=0.4101  eta=40.5h
