@@ -124,3 +124,7 @@
 [orca/bo] trial  58/60  discard  score=0.1207  best=0.1079  eta=0.2h
 [orca/bo] trial  59/60  discard  score=0.2333  best=0.1079  eta=0.0h
 [orca/bo] done.
+[orca/random] 60 candidates already complete, target 60
+[orca/random] done.
+[orca/bo] 60 candidates already complete, target 60
+[orca/bo] done.
