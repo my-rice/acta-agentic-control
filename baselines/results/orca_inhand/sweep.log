@@ -28,3 +28,5 @@
 [orca_inhand/random] trial  24/60  discard  score=0.3054  best=0.2331  eta=26.2h
 [orca_inhand/random] trial  25/60  discard  score=0.3593  best=0.2331  eta=25.5h
 [orca_inhand/random] trial  26/60  discard  score=0.4015  best=0.2331  eta=24.8h
+[orca_inhand/random] trial  27/60  tie      score=0.2506  best=0.2331  eta=24.0h
+[orca_inhand/random] trial  28/60  discard  score=0.5445  best=0.2331  eta=23.2h
