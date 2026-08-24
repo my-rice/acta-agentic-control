@@ -30,6 +30,7 @@ from __future__ import annotations
 import argparse
 import csv
 import io
+import math
 import re
 import subprocess
 from pathlib import Path
@@ -105,14 +106,33 @@ def feasible(row: dict) -> bool:
     return str(row.get("feasible", "")).lower() == "true"
 
 
-def incumbent_trace(task: str, rows: list[dict]) -> tuple[list[int], list[float]]:
-    """Monotone best-so-far, x = iteration (one candidate), 0-based.
+def sel_key(task: str, row: dict) -> tuple:
+    """The task's selection order as a sort key -- smaller is better.
+
+    cartpole is lexicographic (cartpole/PROGRAM.md:184): max `success_rate`, then
+    min `mean_cost` (tie-break 1), then min `time_to_upright` (tie-break 2).  The
+    tie-breaks decide which config an arm actually ships once success_rate
+    saturates at 1.0, which on this task is nearly always.
+    """
+    s = score_of(task, row)
+    if task == "cartpole":
+        return (-s, _f(row.get("mean_cost")), _f(row.get("time_to_upright")))
+    return (s,) if TASKS[task]["direction"] == "minimize" else (-s,)
+
+
+def incumbent_rows(task: str, rows: list[dict]) -> list[tuple[int, dict]]:
+    """(iteration, the row that is the incumbent after it), 0-based iterations.
 
     The iteration is the comparable unit of search effort, not the training run: a
     candidate costs 1 run on cartpole and 3 on the PPO tasks, and on
     `orca_tracking_tuning/exp02` it costs 1 or 3 depending on whether the candidate
     was promoted.  `run_cost` still reports the compute each arm spent, in the
     table view.
+
+    Returning the row, not just its score, is what lets the secondary-metric
+    panels report `mean_cost` and `time_to_upright` *of the config the selection
+    rule chose*.  Tracking those independently would draw a running minimum that
+    belongs to no single candidate and that no arm ever shipped.
 
     For the agent only rows it kept can become the incumbent: its protocol resets
     to the best kept commit after a discard, so a discarded row is a config it
@@ -121,25 +141,28 @@ def incumbent_trace(task: str, rows: list[dict]) -> tuple[list[int], list[float]
     every candidate they drew is eligible.  On cartpole the wall-clock
     feasibility gate is applied first, per cartpole/PROGRAM.md.
     """
-    maximize = TASKS[task]["direction"] == "maximize"
     is_agent = any(r.get("method") == "agent" for r in rows)
-    xs, ys, best = [], [], None
+    out, best = [], None
     for n, r in enumerate(rows):
         # exp02's results.tsv predates the `iter` column; its row order is the
         # iteration order, so the enumeration index is the same number.
         it = int(r["iter"]) if str(r.get("iter", "")).strip().isdigit() else n
-        s = score_of(task, r)
-        eligible = s is not None
+        eligible = score_of(task, r) is not None
         if eligible and is_agent:
             eligible = r.get("status") in INCUMBENT
         if eligible and task == "cartpole":
             eligible = feasible(r)
-        if eligible and (best is None or (s > best if maximize else s < best)):
-            best = s
+        if eligible and (best is None or sel_key(task, r) < sel_key(task, best)):
+            best = r
         if best is not None:
-            xs.append(it)
-            ys.append(best)
-    return xs, ys
+            out.append((it, best))
+    return out
+
+
+def incumbent_trace(task: str, rows: list[dict]) -> tuple[list[int], list[float]]:
+    """The incumbent's primary metric per iteration."""
+    pairs = incumbent_rows(task, rows)
+    return [it for it, _ in pairs], [score_of(task, r) for _, r in pairs]
 
 
 def agent_champion(task: str, rows: list[dict]) -> tuple[dict | None, float | None]:
@@ -303,8 +326,74 @@ def panel_trace(ax, task: str, agent: list[dict], bl: list[dict],
                     path_effects=[pe.withStroke(linewidth=2.2, foreground=SURFACE)])
     ax.set_xlabel("iteration", fontsize=7.5, color=INK_2)
     ax.set_ylabel(f"incumbent {cfg['metric']}", fontsize=7.5, color=INK_2)
-    leg = ax.legend(frameon=False, fontsize=6.5, labelcolor=INK_2,
-                    loc="best", handlelength=1.6, borderpad=0.2)
+    leg = ax.legend(fontsize=6.5, labelcolor=INK_2, loc="best", handlelength=1.6,
+                    borderpad=0.3, frameon=True, facecolor=SURFACE,
+                    edgecolor="none", framealpha=0.93)
+    for t in leg.get_texts():
+        t.set_color(INK_2)
+
+
+# Metrics that are not the selection metric but decide what an arm ships once the
+# primary saturates.  (column, axis label, decimals, threshold).  Only cartpole
+# has them: its primary hits 1.0 for almost every arm, so the tie-breaks carry the
+# whole comparison.  The PPO tasks' metrics are already composites.
+SECONDARY = {
+    "cartpole": [
+        ("mean_cost", "incumbent mean_cost", 2, None),
+        ("time_to_upright", "incumbent time_to_upright  (s)", 2, None),
+        ("plan_time_ms", "incumbent mean_plan_time_ms", 1, 20.0),
+    ],
+}
+
+
+def panel_secondary(ax, task: str, agent: list[dict], bl: list[dict],
+                    col: str, ylabel: str, dec: int, threshold: float | None) -> None:
+    """A secondary metric of the incumbent, per iteration.
+
+    The series is the value of `col` on whichever config the selection rule held at
+    that iteration -- so it can rise, when an arm trades a tie-break away for a
+    better `success_rate`.  That is the point of the panel and not an artefact.
+    """
+    ends = []
+    for arm, color in ARMS.items():
+        labels = ["agent"] if arm == "agent" else arm_methods(bl, arm)
+        for j, m in enumerate(labels):
+            rows = agent if arm == "agent" else [r for r in bl if r.get("method") == m]
+            pairs = [(it, _f(r.get(col))) for it, r in incumbent_rows(task, rows)]
+            pairs = [(it, v) for it, v in pairs if math.isfinite(v)]
+            if not pairs:
+                continue
+            xs, ys = [it for it, _ in pairs], [v for _, v in pairs]
+            lead = j == 0
+            ax.step(xs, ys, where="post", color=color, solid_capstyle="butt",
+                    lw=1.6 if lead else 0.8, alpha=1.0 if lead else 0.4,
+                    label=ARM_LABEL[arm] if lead else None, zorder=3 if lead else 2)
+            if lead:
+                ends.append((xs[-1], ys[-1], ARM_LABEL[arm], color))
+
+    if threshold is not None:
+        ax.axhline(threshold, color=MUTED, lw=0.6, ls=(0, (1, 2)), zorder=1)
+        ax.annotate(f"{threshold:g} ms budget", (1.0, threshold),
+                    xycoords=("axes fraction", "data"), fontsize=6, color=MUTED,
+                    va="bottom", ha="right", xytext=(0, 2), textcoords="offset points")
+
+    ax.margins(y=0.14)
+    ax.set_xlim(-2, 68)
+    ax.set_xticks([0, 10, 20, 30, 40, 50, 60])
+    last = max((e[0] for e in ends), default=0)
+    for x, y, dy, _, color in spread_labels(ax, ends, min_sep_pt=8.0):
+        if x < last:
+            dy += 9.0
+        ax.scatter([x], [y], s=14, color=SURFACE, zorder=4)
+        ax.scatter([x], [y], s=7, color=color, zorder=5)
+        ax.annotate(f"{y:.{dec}f}", (x, y), fontsize=6.5, color=color, va="center",
+                    ha="left", xytext=(7, dy), textcoords="offset points", zorder=6,
+                    path_effects=[pe.withStroke(linewidth=2.2, foreground=SURFACE)])
+    ax.set_xlabel("iteration", fontsize=7.5, color=INK_2)
+    ax.set_ylabel(ylabel, fontsize=7.5, color=INK_2)
+    leg = ax.legend(fontsize=6.5, labelcolor=INK_2, loc="best", handlelength=1.6,
+                    borderpad=0.3, frameon=True, facecolor=SURFACE,
+                    edgecolor="none", framealpha=0.93)
     for t in leg.get_texts():
         t.set_color(INK_2)
 
@@ -411,8 +500,43 @@ def caption(task: str) -> dict[str, str]:
             "`HAND_ACTION_SCALE` are frozen for this task and deliberately outside the "
             "declared space."),
     }
-    return {"main": lead + " " + caveats[task],
-            "trace": sub_trace, "heldout": sub_heldout}
+    out = {"main": lead + " " + caveats[task],
+           "trace": sub_trace, "heldout": sub_heldout}
+
+    # Secondary metrics get their own subcaptions, plus a main caption of their own
+    # since they read as a separate figure from the primary comparison.
+    if SECONDARY.get(task):
+        out["secondary_main"] = (
+            f"**Secondary metrics on `{task}`.** `success_rate` saturates at 1.000 for "
+            f"almost every arm, so what each arm actually ships is decided by the "
+            f"tie-breaks: `mean_cost` first, then `time_to_upright` "
+            f"(`cartpole/PROGRAM.md`). Each series is that metric **on whichever "
+            f"config the selection rule held at that iteration** -- not an independent "
+            f"running minimum, which would describe a config no arm ever chose. A "
+            f"series can therefore rise: an arm that finds a higher `success_rate` "
+            f"adopts it even if the new config is costlier. BO does this at iteration "
+            f"8 (success 0.10 -> 0.90, cost 8.66 -> 12.76) and recovers over iterations "
+            f"30-47 once success saturates and cost becomes the active criterion; "
+            f"random does it at iteration 9 (success 0.65 -> 1.00, cost 10.37 -> 11.18) "
+            f"and never recovers, which is why its champion is the costliest of the "
+            f"three. Same arms, colours and 60-candidate budgets as the "
+            f"primary comparison; bold trace is each sampler's first of three "
+            f"independent searches, faint ones the other two.")
+        out["mean_cost"] = (
+            "Integrated frozen quadratic cost of the incumbent, tie-break 1 (minimize). "
+            "This is where the three arms actually differ: they tie at "
+            "`success_rate` 1.000 but not here.")
+        out["time_to_upright"] = (
+            "Mean seconds for the incumbent to settle upright, tie-break 2 (minimize). "
+            "Only consulted when `mean_cost` ties, so it is reported rather than "
+            "decisive.")
+        out["plan_time_ms"] = (
+            "Mean per-step planning time of the incumbent against the 20 ms control "
+            "period (dotted). This is not an objective -- it is the feasibility "
+            "constraint, and a candidate over the line is excluded however well it "
+            "scores. Headroom below the line matters because the gate is wall-clock "
+            "and can flip under machine load.")
+    return out
 
 
 SUFFIX = {"trace": "search_trace", "heldout": "heldout_champion"}
@@ -436,7 +560,14 @@ def figures(task: str, out_dir: Path) -> dict[str, Path]:
     panel_champion(ax, task, agent_test, baseline_champions(task), test_col)
     fig.subplots_adjust(top=0.975, bottom=0.145, left=0.21, right=0.975)
     heldout = save(fig, out_dir / f"{task}_{SUFFIX['heldout']}.png")
-    return {"trace": trace, "heldout": heldout}
+
+    out = {"trace": trace, "heldout": heldout}
+    for col, ylabel, dec, thr in SECONDARY.get(task, []):
+        fig, ax = new_fig(PANEL_SIZE)
+        panel_secondary(ax, task, agent, bl, col, ylabel, dec, thr)
+        fig.subplots_adjust(top=0.975, bottom=0.145, left=0.155, right=0.975)
+        out[col] = save(fig, out_dir / f"{task}_secondary_{col}.png")
+    return out
 
 
 # --------------------------------------------------------------------------- #
@@ -457,20 +588,36 @@ def table(task: str) -> str:
              f"**(a)** {cap['trace']}", "",
              f"![{task} held-out champion]({task}_{SUFFIX['heldout']}.png)", "",
              f"**(b)** {cap['heldout']}", "",
-             cap["main"], "",
-             f"### Table view — metric `{TASKS[task]['metric']}` "
+             cap["main"], ""]
+    if SECONDARY.get(task):
+        lines.append("### Secondary metrics")
+        lines.append("")
+        for tag, (col, *_ ) in zip("abc", SECONDARY[task]):
+            lines += [f"![{task} {col}]({task}_secondary_{col}.png)", "",
+                      f"**({tag})** {cap[col]}", ""]
+        lines += [cap["secondary_main"], ""]
+    lines += [f"### Table view — metric `{TASKS[task]['metric']}` "
              f"({TASKS[task]['direction']})", ""]
     if base_row is not None:
         lines += [f"Untuned baseline: `{score_of(task, base_row):.6f}` "
                   f"(agent branch iteration 0).", ""]
-    lines += [f"| arm | source | iterations | training runs | final incumbent "
-              f"| `{test_col}` |", "|---|---|---|---|---|---|"]
+    # Every plotted number needs a table twin, so the secondary panels add their
+    # final values as columns -- read off the same selected config the panels plot.
+    sec = SECONDARY.get(task, [])
+    head = ["arm", "source", "iterations", "training runs", "final incumbent"]
+    head += [f"`{col}`" for col, *_ in sec] + [f"`{test_col}`"]
+    lines += ["| " + " | ".join(head) + " |", "|" + "---|" * len(head)]
+
+    def secondary_cells(rows: list[dict]) -> str:
+        pairs = incumbent_rows(task, rows)
+        final = pairs[-1][1] if pairs else {}
+        return "".join(f" `{_f(final.get(col)):.{dec}f}` |" for col, _, dec, _ in sec)
 
     runs = sum(run_cost(task, r) for r in agent)
     _, ys = incumbent_trace(task, agent)
-    lines.append(f"| agent | `{branch}` | {len(agent)} | {runs} | "
-                 f"`{ys[-1]:.6f}` | "
-                 + (f"`{agent_test:.6f}`" if agent_test is not None else "—") + " |")
+    lines.append(f"| agent | `{branch}` | {len(agent)} | {runs} | `{ys[-1]:.6f}` |"
+                 + secondary_cells(agent)
+                 + (f" `{agent_test:.6f}` |" if agent_test is not None else " — |"))
     for arm in ("random", "bo"):
         for m in arm_methods(bl, arm):
             rows = [r for r in bl if r.get("method") == m]
@@ -479,8 +626,8 @@ def table(task: str) -> str:
             held = (f"`{np.mean(reps):.6f}`" + (f" (n={len(reps)})" if len(reps) > 1 else "")
                     ) if reps else "—"
             lines.append(f"| {m} | `baselines/exp01` | {len(rows)} | "
-                         f"{sum(run_cost(task, r) for r in rows)} | "
-                         f"`{ys[-1]:.6f}` | {held} |")
+                         f"{sum(run_cost(task, r) for r in rows)} | `{ys[-1]:.6f}` |"
+                         + secondary_cells(rows) + f" {held} |")
     return "\n".join(lines + [""])
 
 

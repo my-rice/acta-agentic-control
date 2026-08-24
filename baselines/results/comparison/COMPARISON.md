@@ -14,19 +14,35 @@ Figures from `plot_comparison.py`. Each task's two panels are separate PNGs, eac
 
 **Agentic tuning versus parametric search on `cartpole`.** The agent arm is `cartpole_tuning/exp01` (15 candidates, 15 training runs, final incumbent 13); the two sampler arms each draw 60 candidates from the same declared 6-D distributions of `PREREGISTRATION.md`, so the sampler is the only difference between them. A candidate costs one deterministic evaluation; the iteration rather than the run is plotted so the arms are comparable. Each sampler arm is three independent searches (design seeds 0/1/2 for random, sampler seeds 0/1/2 for BO): the bold trace is the first, the two faint ones the others, and the held-out bar is their mean with the three values as dots. The agent arm is a single search. Candidates whose mean plan time exceeds the 20 ms control period are infeasible and cannot enter the incumbent however high they score.
 
+### Secondary metrics
+
+![cartpole mean_cost](cartpole_secondary_mean_cost.png)
+
+**(a)** Integrated frozen quadratic cost of the incumbent, tie-break 1 (minimize). This is where the three arms actually differ: they tie at `success_rate` 1.000 but not here.
+
+![cartpole time_to_upright](cartpole_secondary_time_to_upright.png)
+
+**(b)** Mean seconds for the incumbent to settle upright, tie-break 2 (minimize). Only consulted when `mean_cost` ties, so it is reported rather than decisive.
+
+![cartpole plan_time_ms](cartpole_secondary_plan_time_ms.png)
+
+**(c)** Mean per-step planning time of the incumbent against the 20 ms control period (dotted). This is not an objective -- it is the feasibility constraint, and a candidate over the line is excluded however well it scores. Headroom below the line matters because the gate is wall-clock and can flip under machine load.
+
+**Secondary metrics on `cartpole`.** `success_rate` saturates at 1.000 for almost every arm, so what each arm actually ships is decided by the tie-breaks: `mean_cost` first, then `time_to_upright` (`cartpole/PROGRAM.md`). Each series is that metric **on whichever config the selection rule held at that iteration** -- not an independent running minimum, which would describe a config no arm ever chose. A series can therefore rise: an arm that finds a higher `success_rate` adopts it even if the new config is costlier. BO does this at iteration 8 (success 0.10 -> 0.90, cost 8.66 -> 12.76) and recovers over iterations 30-47 once success saturates and cost becomes the active criterion; random does it at iteration 9 (success 0.65 -> 1.00, cost 10.37 -> 11.18) and never recovers, which is why its champion is the costliest of the three. Same arms, colours and 60-candidate budgets as the primary comparison; bold trace is each sampler's first of three independent searches, faint ones the other two.
+
 ### Table view — metric `success_rate` (maximize)
 
 Untuned baseline: `0.450000` (agent branch iteration 0).
 
-| arm | source | iterations | training runs | final incumbent | `test_success_rate` |
-|---|---|---|---|---|---|
-| agent | `cartpole_tuning/exp01` | 15 | 15 | `1.000000` | `1.000000` |
-| random | `baselines/exp01` | 60 | 60 | `1.000000` | `1.000000` (n=3) |
-| random1 | `baselines/exp01` | 60 | 60 | `1.000000` | `1.000000` (n=3) |
-| random2 | `baselines/exp01` | 60 | 60 | `1.000000` | `0.950000` (n=3) |
-| bo | `baselines/exp01` | 60 | 60 | `1.000000` | `1.000000` (n=3) |
-| bo1 | `baselines/exp01` | 60 | 60 | `1.000000` | `1.000000` (n=3) |
-| bo2 | `baselines/exp01` | 60 | 60 | `1.000000` | `1.000000` (n=3) |
+| arm | source | iterations | training runs | final incumbent | `mean_cost` | `time_to_upright` | `plan_time_ms` | `test_success_rate` |
+|---|---|---|---|---|---|---|---|---|
+| agent | `cartpole_tuning/exp01` | 15 | 15 | `1.000000` | `7.88` | `2.43` | `2.7` | `1.000000` |
+| random | `baselines/exp01` | 60 | 60 | `1.000000` | `11.18` | `2.94` | `5.2` | `1.000000` (n=3) |
+| random1 | `baselines/exp01` | 60 | 60 | `1.000000` | `8.84` | `3.43` | `12.0` | `1.000000` (n=3) |
+| random2 | `baselines/exp01` | 60 | 60 | `1.000000` | `9.67` | `5.09` | `3.6` | `0.950000` (n=3) |
+| bo | `baselines/exp01` | 60 | 60 | `1.000000` | `8.41` | `2.43` | `8.5` | `1.000000` (n=3) |
+| bo1 | `baselines/exp01` | 60 | 60 | `1.000000` | `8.58` | `2.48` | `3.5` | `1.000000` (n=3) |
+| bo2 | `baselines/exp01` | 60 | 60 | `1.000000` | `8.52` | `2.84` | `3.4` | `1.000000` (n=3) |
 
 ## `orca`
 
