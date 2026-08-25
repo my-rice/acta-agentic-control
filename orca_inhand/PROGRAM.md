@@ -1,10 +1,17 @@
-# Orcahand In-Hand Reorientation Tuning Protocol (Human-in-the-Loop)
+# Orcahand In-Hand Reorientation Tuning Protocol (Autonomous)
 
-This folder contains the material used to run a human-in-the-loop controller tuning on the Orcahand contact-rich in-hand reorientation task.
+This folder contains the material used to run an **autonomous** controller tuning on the Orcahand contact-rich in-hand reorientation task.
 The goal of the project is to tune a reinforcement-learning controller (PPO) that makes a fixed, palm-up dexterous hand rotate a held cube to target yaw angles without dropping it, minimizing the reorientation error.
 
-This task is not autonomous. 
-Every iteration ends by presenting the current best model to the user and waiting for their feedback (Section 6).
+This task is autonomous.
+The agent chooses every experimental change on its own evidence and never pauses for human feedback; it runs until the iteration budget in Section 5 is exhausted.
+
+> This protocol is the autonomous counterpart of the human-in-the-loop protocol on
+> `orca_inhand_tuning/exp04`. The task itself is untouched: `prepare.py`, `assets/`,
+> `model.py`, `train.py` and `test.py` are byte-identical to that branch's starting
+> commit, and the metric, seeds, compute budget and decision rule are unchanged.
+> **The removal of the human is the only difference**, so the two campaigns are
+> directly comparable.
 
 ---
 
@@ -146,12 +153,12 @@ The evaluation is deterministic given its seed. RL training, however, carries se
 
 ## 4. Setting Up a New Experiment
 
-Work through these steps with the user.
+Work through these steps before the first run.
 
-1. **Agree a run tag** (e.g. `exp01`, or a date). The branch is `orca_inhand_tuning/<tag>` and must not already exist; create it from the current main branch with `git checkout -b orca_inhand_tuning/<tag>`.
+1. **Choose a run tag** (e.g. `exp01`, or a date). The branch is `orca_inhand_auto/<tag>` and must not already exist; create it from the current main branch with `git checkout -b orca_inhand_auto/<tag>`.
 2. **Read the in-scope files**: this `PROGRAM.md`, `prepare.py`, `model.py` and `train.py`.
 3. **Initialize the records**: create `results.tsv` containing only the header row; reset `search_journal.md` so it holds no entries from previous experiments and its iteration count starts again at `0`; record at the top of the journal which concrete seed values A, B and C refer to for this experiment (read them from `prepare.py`), since the `results.tsv` column names are seed-agnostic; clear any `best_model/` and `videos/` carried over from a previous experiment.
-4. **Confirm** all of the above before the first run.
+4. **Confirm** all of the above before the first run, then begin the loop and run it to completion without pausing.
 
 ---
 
@@ -161,7 +168,7 @@ One iteration is **three** training runs, one per seed:
 
 1. Check the Git state (active branch, current commit).
 2. Iteration 0 is always the baseline: run it with `model.py` and `train.py` exactly as the branch starts, with no change, so later candidates have a clear reference. 
-For every later iteration, make one experimental change to `model.py` and/or `train.py`, guided by the user's latest feedback, and commit it before logging the result.
+For every later iteration, make one experimental change to `model.py` and/or `train.py`, chosen by you from the evidence in `results.tsv`, `search_journal.md` and this iteration's video, and commit it before logging the result.
 3. Run the three seeds, one at a time, each to its own log (substitute the three concrete values for `<sA> <sB> <sC>`):
 
    ```bash
@@ -182,28 +189,36 @@ For every later iteration, make one experimental change to `model.py` and/or `tr
 7. **Record the video** for this iteration (Section 7).
 8. Write this iteration's `search_journal.md` entry, including what the video shows.
 9. When a candidate becomes the **new confirmed best**, copy its checkpoint into `best_model/` and refresh its card and video (Section 9).
-10. **Present the current best model to the user and STOP** (Section 6).
-11. Wait for the user's feedback, then use it to choose the next change and continue from step 2.
+10. **Write the iteration report** into `search_journal.md` (Section 6). Do not stop; do not ask for feedback.
+11. Choose the next single change yourself from that report and continue from step 2, until the budget below is exhausted.
 
 If the iteration is a `discard` or a `tie`, reset the repository to the current best kept commit before starting the next candidate.
+
+### Stop condition
+
+The loop runs for a **fixed budget of 21 iterations** (iteration 0, the baseline, through iteration 20), i.e. 63 training runs.
+This matches the budget spent by the human-in-the-loop campaign on `orca_inhand_tuning/exp04`, so the two are compared at equal compute.
+Stop when the budget is exhausted, whatever the state of the search; do not stop early because progress has stalled, and do not continue past it because it has not.
+Then run the held-out evaluation once (`test.py`) on the final best model and record it.
+
+Stop early **only** for a hard blocker that makes further runs meaningless (for example the trainer crashing identically at every seed on an unmodified baseline). Record the blocker in the journal and stop; do not improvise around a frozen file.
 
 To inspect the hand + cube in a viewer (debugging only, needs a display, not part of the loop): `uv run python prepare.py --viewer`.
 
 ---
 
-## 6. The Human-in-the-Loop Step
+## 6. The Per-Iteration Report
 
-At the end of every iteration, before doing anything else, post to the user:
+At the end of every iteration, before choosing the next change, write into `search_journal.md`:
 
 - **The current best model**: its `model.py` / `train.py` config (the changes relative to baseline) and its validation metrics: `reorient_score` (3-seed mean **+/- s.e.**, with the three per-seed values listed), `orient_rmse`, `hold_err`, `drop_rate`, `success_rate`, `settle_time`, plus this iteration's 3-seed mean and whether it was a keep, a tie or a discard.
 - **A short behavior note**: a plain-language description of how the best policy behaves (e.g. "reorients quickly but chatters near the target", "holds the cube well but under-rotates on large targets", "drops on ~15% of episodes").
-- **The videos**: the path of this iteration's video and of the current best policy's video (`best_model/policy.mp4`), so the user can watch them.
-- **A concrete suggestion** for what to try next, and then an explicit request for the user's feedback.
+- **The videos**: the path of this iteration's video and of the current best policy's video (`best_model/policy.mp4`), and what watching this iteration's video shows about the behaviour -- the videos are the qualitative record the metric cannot convey, and reading them is now your job, not a reviewer's.
+- **The next single change and why**, argued from the evidence above rather than from a hunch: which sub-metric is the current bottleneck (`orient_rmse`, `hold_err`, `drop_rate`, `action_slew`), what the video shows about it, and what you expect the change to do to it.
 
-Then **stop and wait**. The user replies with simple, high-level feedback (for example: "it's dropping too much, prioritize keeping it held", "it under-rotates on the big targets", "reorientation looks good, reduce the chatter", "explore more"). 
-Translate that feedback into the next single experimental change. Do not run another training iteration until the user has responded.
+Then continue immediately with that change. The report replaces the human's feedback: it is the record that the choice was reasoned, and it is what makes this campaign comparable with the human-in-the-loop one.
 
-Never batch several iterations without pausing, and never continue past the presentation step on your own initiative.
+Do not pause for approval at any point. Run exactly one change per iteration, so each result is attributable to one cause.
 
 ---
 
@@ -272,7 +287,7 @@ After every completed iteration write short but explicit sentences stating:
 - what the video shows qualitatively (e.g. "turns the cube in one smooth motion but loses it on the largest targets") — this is what makes the videos readable later;
 - whether the iteration was a keep, a tie or a discard. 
 For a `tie`, say so explicitly: the difference was below the seed noise, so the incumbent stands;
-- the user's feedback for that iteration, and what to try next.
+- the reasoning that selected the next change, and what to try next.
 
 A reader should be able to follow the reasoning of the search without inferring it from Git diffs.
 
