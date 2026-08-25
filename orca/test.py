@@ -36,7 +36,15 @@ def main() -> dict:
 
     print("Held-out test summary")
     print(f"checkpoint      : {checkpoint}")
-    print(f"test_track_rmse : {result['track_rmse']:.6f}")
+    # `track_score` is the composite SELECTION metric, `track_rmse` only its first
+    # term (score = track_rmse + HOLD_VEL_LAMBDA * hold_vel_rmse).  Printing the
+    # rmse alone made the held-out result incomparable with every validation
+    # number recorded during a search; both terms are printed now so the held-out
+    # composite can be reconstructed.  Evaluation itself is unchanged --
+    # score_checkpoint already returned these.
+    print(f"test_track_score  : {result['track_score']:.6f}")
+    print(f"test_track_rmse   : {result['track_rmse']:.6f}")
+    print(f"test_hold_vel_rmse: {result['hold_vel_rmse']:.6f}")
     print(f"test_hold_rmse  : {result['hold_rmse']:.6f}")
     print(f"test_settle_time: {result['settle_time']:.6f}")
     print(f"test_success    : {result['success_rate']:.6f}")
