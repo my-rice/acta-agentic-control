@@ -213,7 +213,7 @@ The recorder also leaves a 5x3 contact sheet at `checkpoints/video_grid.png` (gi
 Tab-separated (not comma-separated), tracked by Git, one row per completed iteration, with a header row:
 
 ```text
-iter	commit	track_score	score_sem	score_seedA	score_seedB	score_seedC	track_rmse	hold_rmse	hold_vel_rmse	settle_time	success_rate	test_track_rmse	status	video	description
+iter	commit	track_score	score_sem	score_seedA	score_seedB	score_seedC	track_rmse	hold_rmse	hold_vel_rmse	settle_time	success_rate	test_track_score	test_track_rmse	status	video	description
 ```
 
 1. `iter`: the iteration number, matching the video filename;
@@ -226,7 +226,13 @@ iter	commit	track_score	score_sem	score_seedA	score_seedB	score_seedC	track_rmse
 8. `hold_vel_rmse`: steady-state smoothness component (RMS joint velocity at the holds, rad/s), 3-seed mean;
 9. `settle_time`: mean seconds to settle below the threshold after a move, 3-seed mean (report);
 10. `success_rate`: fraction of held poses reached within the threshold, 3-seed mean (report);
-11. `test_track_rmse`: from `test.py` if run, otherwise `NA`;
+11. `test_track_score`: the held-out **composite**, from `test.py` if run, otherwise `NA`;
+12. `test_track_rmse`: from `test.py` if run, otherwise `NA`;
+
+Record the composite, not only its first term. `track_score = track_rmse +
+HOLD_VEL_LAMBDA * hold_vel_rmse`, so a held-out `track_rmse` is not comparable with
+any validation number in this file, and the composite cannot be reconstructed from
+it afterwards.
 12. `status`: `keep`, `tie` or `discard`;
 13. `video`: the path of this iteration's mp4;
 14. `description`: a short explanation of what the iteration changed.
