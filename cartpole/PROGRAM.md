@@ -176,7 +176,7 @@ The recorder also leaves a 5x3 contact sheet at `checkpoints/video_grid.png` (gi
 Tab-separated (not comma-separated), tracked by Git, one row per completed iteration, with a header row:
 
 ```text
-iter	commit	success_rate	feasible	mean_cost	time_to_upright	plan_time_ms	test_success_rate	status	video	description
+iter	commit	success_rate	feasible	mean_cost	time_to_upright	plan_time_ms	test_success_rate	test_mean_cost	test_time_to_upright	status	video	description
 ```
 
 1. `iter`: the iteration number, matching the video filename;
@@ -187,6 +187,12 @@ iter	commit	success_rate	feasible	mean_cost	time_to_upright	plan_time_ms	test_su
 6. `time_to_upright`: mean seconds to settle upright (tie-break 2, minimize);
 7. `plan_time_ms`: mean per-step planning time (report; drives `feasible`);
 8. `test_success_rate`: from `test.py` if run, otherwise `NA`;
+9. `test_mean_cost`: from `test.py` if run, otherwise `NA`;
+10. `test_time_to_upright`: from `test.py` if run, otherwise `NA`;
+
+`test.py` reports every term the selection rule uses, so record every term. Keeping
+only `test_success_rate` loses the two tie-breakers that actually decide this task
+once the success rate saturates, and they cannot be recovered afterwards.
 9. `status`: `keep` or `discard`;
 10. `video`: the path of this iteration's mp4;
 11. `description`: a short explanation of what the iteration changed.
