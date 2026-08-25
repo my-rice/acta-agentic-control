@@ -234,7 +234,7 @@ Do not change its framing, its seed, or its episode count between iterations.
 Tab-separated, tracked by Git, one row per completed iteration (all three seeds), committed alongside the code change, with a header row:
 
 ```text
-iter	commit	reorient_score	score_sem	score_seedA	score_seedB	score_seedC	orient_rmse	hold_err	drop_rate	success_rate	settle_time	action_slew	test_orient_rmse	status	video	description
+iter	commit	reorient_score	score_sem	score_seedA	score_seedB	score_seedC	orient_rmse	hold_err	drop_rate	success_rate	settle_time	action_slew	test_reorient_score	test_orient_rmse	status	video	description
 ```
 
 1. `iter`: the iteration number, matching the video filename;
@@ -249,7 +249,13 @@ iter	commit	reorient_score	score_sem	score_seedA	score_seedB	score_seedC	orient_
 9. `success_rate`: fraction of goals reached within the threshold and not dropped, 3-seed mean;
 10. `settle_time`: mean seconds to reorient below the threshold after a goal switch, 3-seed mean;
 11. `action_slew`: the control-smoothness component, 3-seed mean;
-12. `test_orient_rmse`: from `test.py` if run, otherwise `NA`;
+12. `test_reorient_score`: the held-out **composite**, from `test.py` if run, otherwise `NA`;
+13. `test_orient_rmse`: from `test.py` if run, otherwise `NA`;
+
+Record the composite, not only its first term. `reorient_score = orient_rmse +
+DROP_LAMBDA * drop_rate + SMOOTH_LAMBDA * action_slew`, so a held-out `orient_rmse`
+is not comparable with any validation number in this file. `test.py` already prints
+the composite; it was simply not being recorded.
 13. `status`: `keep`, `tie` or `discard`;
 14. `video`: the path of this iteration's mp4;
 15. `description`: a short explanation of what the iteration changed.
