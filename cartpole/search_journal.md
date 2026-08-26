@@ -123,3 +123,44 @@ the bottleneck is not the shaping — it is that the planner still only sees 0.8
 ahead while a swing takes 1.7 s. The next candidate should buy lookahead
 directly: roughly double the horizon and pay for it out of the sample count so
 the step stays inside the 20 ms budget.
+
+## Iteration 3 — trade samples for horizon (status: `discard`)
+
+**Change.** `horizon` 40 -> 80 and `n_samples` 256 -> 128 in `PARAMS`. The
+product `horizon * n_samples` is unchanged, so the rollout work per control step
+is the same and the planning time should not move.
+
+**Why.** Iteration 2 showed the energy shaping was not the binding constraint.
+A swing takes ~1.7 s (the pendulum period implied by `alpha`) while the planner
+only looked 0.8 s ahead, so it was optimizing a fragment of the manoeuvre. This
+buys the full swing inside the lookahead and pays for it out of the sample count
+rather than out of the real-time budget.
+
+**What happened.** `val_cartpole_score` 4.8680 -> **6.4470** s, clearly worse,
+and `val_success_rate` 1.0000 -> **0.0000**: not one IC holds the settle window.
+`val_time_to_upright` 5.4920 -> 9.8970 s. Yet `val_mean_cost` *improved*,
+8.9325 -> 8.4607, and `val_plan_time_ms` came in at 11.347 ms, confirming the
+compute trade was neutral as intended. `val_feasible = True`, so this is a
+genuine quality regression, not a budget failure.
+
+**What the video shows.** The diagnosis is right there and it is not what the
+score alone suggests. The swing-up is visibly *faster* than iteration 2 — every
+one of the three ICs is already near vertical by the second tile, earlier than
+before — so the extra lookahead did buy a better pump. What breaks is the hold.
+The pole never locks: it keeps a small persistent tilt for the rest of the
+episode and the cart wanders instead of parking, ending at |cart| = 0.29, 0.47
+and 0.25 m with |angle| = 0.010, 0.020 and 0.059 rad. That is the pathology the
+selection metric is built to catch and the frozen quadratic cost is blind to:
+the controller sits just outside the 0.05 rad / 0.5 m box, so `mean_cost` looks
+better while `success_rate` collapses to zero.
+
+**Decision.** Discard. Best stays 4.8680 s at commit `d922bfe`; `model.py` was
+reset to that state before the next candidate.
+
+**Next.** The lesson is that the horizon was worth having and the sample count
+was what paid too dearly: 128 Gaussian samples cannot resolve an 80-dimensional
+control sequence finely enough to hold a balance. The fix is to stop sampling in
+the full 80-dimensional space — sample a handful of knots and interpolate them
+over the horizon, so the same 128 rollouts explore a low-dimensional, smooth
+family of plans. That keeps iteration 3's better pump and should restore the
+precise hold.
