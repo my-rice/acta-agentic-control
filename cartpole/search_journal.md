@@ -335,3 +335,40 @@ marginally inside tolerance rather than solidly inside it. The next candidate
 should sharpen the terminal end of the plan — the cost currently weights every
 step of the horizon equally, so the planner is content to be roughly upright
 across the whole horizon instead of precisely upright at the end of it.
+
+## Iteration 8 — saturating precision well on the angle (status: `discard`)
+
+**Change.** A new term `w_tight * (1 - exp(-0.5*(angle / (0.5*ANGLE_SUCCESS))^2))`
+with `w_tight = 20.0`. It is steep across the success tolerance and saturates to
+a constant far from upright, the intent being to buy hold precision without
+touching the swing-up shaping.
+
+**Why.** Iteration 7 bought its score with a fast pump but left the hold only
+marginally inside tolerance, so 7 of 20 ICs wandered back out. `angle**2` is very
+nearly level over the tolerance band, so the planner had little to gain from
+trimming a 0.03 rad lean. A well whose gradient is concentrated exactly where the
+metric's threshold sits should give it that reason.
+
+**What happened.** `val_cartpole_score` 2.9070 -> **6.7250** s, far worse, with
+`val_success_rate` 0.6500 -> 0.2000 and `val_time_to_upright` 6.4270 -> 9.0220 s.
+`val_feasible = True` at 15.103 ms.
+
+**What the video shows.** This is the informative part, and it says the idea is
+right but the weight is wrong. The angle precision is the best of the entire
+search: the pole finishes at |angle| = 0.003, 0.006 and 0.014 rad, tighter than
+the 0.010–0.034 of iteration 7, and it is visibly rigid in the later tiles. What
+fails is the cart. In all three ICs it drifts off centre and parks at |cart| =
+0.44, 0.42 and 0.41 m — right against the 0.5 m edge of the success box — and the
+tiles show it settling clearly left or right of the frame's midpoint rather than
+at it. At `w_tight = 20` the well contributes up to 20 per step while the cart
+term at 0.44 m contributes 0.19, so the planner correctly concluded that holding
+a perfect angle anywhere on the rail beats holding a good angle at the centre.
+It optimized what it was asked to.
+
+**Decision.** Discard. Best stays 2.9070 s at commit `a06efbe`; `model.py` reset
+to that state.
+
+**Next.** Keep the well, but size it against the terms it has to coexist with
+rather than against the angle term alone. Reintroducing it at roughly a tenth of
+this weight should preserve the angle precision the video demonstrates while
+leaving the cart cost able to compete.
