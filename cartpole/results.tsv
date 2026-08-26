@@ -6,3 +6,4 @@ iter	commit	cartpole_score	feasible	success_rate	mean_cost	time_to_upright	plan_
 4	9653da1	9.3560	True	0.0000	8.8758	9.9970	11.600	NA	NA	NA	NA	discard	videos/iter_04_discard.mp4	knot-interpolated smooth noise (10 knots) over horizon 80, n_samples 128
 5	2233c57	4.0090	True	1.0000	8.3636	4.1130	11.269	NA	NA	NA	NA	keep	videos/iter_05_keep.mp4	add one-sided cart barrier w_bound*max(|cart|-0.5,0)^2 with w_bound=60
 6	df14137	3.7010	True	1.0000	8.6806	3.7160	11.647	NA	NA	NA	NA	keep	videos/iter_06_keep.mp4	lift rollout thread cap 16->64 and n_samples 256->768
+7	a06efbe	2.9070	True	0.6500	8.5703	6.4270	14.847	NA	NA	NA	NA	keep	videos/iter_07_keep.mp4	horizon 40->60 at n_samples 768, worker cap 64->96

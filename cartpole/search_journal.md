@@ -291,3 +291,47 @@ Final |angle| is 0.001, 0.006 and 0.012 rad and final |cart| 0.009, 0.034 and
 horizon does produce a faster pump and only failed because it starved the sample
 count; that objection is gone now that 64 workers are available. The next
 candidate should raise the horizon again, this time without giving up samples.
+
+## Iteration 7 — horizon 60 at full sample count (status: `keep`)
+
+**Change.** `horizon` 40 -> 60 (1.2 s of lookahead) with `n_samples` left at 768,
+and `max_threads` 64 -> 96 so the extra rollout length stays inside the budget.
+
+**Why.** Iteration 3 showed a longer horizon produces a faster pump and failed
+only because it paid for the horizon out of the sample count. Iteration 6 removed
+that constraint by lifting the worker cap, so the horizon can now be raised
+without starving the search. A timing sweep put horizon 60 / 768 samples at
+15.6 ms per step on 96 workers, inside the 20 ms budget.
+
+**What happened.** The selection metric fell sharply: `val_cartpole_score`
+3.7010 -> **2.9070** s, the best of the search and a 21 % improvement.
+`val_feasible = True` at 14.847 ms. But the two report-only numbers moved the
+other way and they should be recorded plainly: `val_success_rate` 1.0000 ->
+**0.6500** and `val_time_to_upright` 3.7160 -> **6.4270** s. Those are consistent
+with each other and with the score. The controller now swings up much faster —
+that is what buys the 0.8 s of score — but on 7 of the 20 ICs it briefly leaves
+the tolerance box again later in the episode, and a single such excursion sets
+that IC's `time_to_upright` to the full 10 s and its `success` to False while
+costing the score only the few hundredths of a second it was actually outside.
+
+**What the video shows.** Both halves of that story. The swing-up is the fastest
+of the search: the pole is vertical by the second tile in every one of the three
+ICs, roughly a tile earlier than iteration 6. Then IC 0 shows the new flaw — the
+pole is not perfectly still in the later tiles, it carries a small residual lean
+and finishes at |angle| = 0.034 rad, which is inside the 0.05 rad tolerance but
+close enough to it that a small disturbance crosses the line, and that IC is
+scored a failure. ICs 1 and 2 hold cleanly at 0.010 and 0.009 rad. The cart is
+well-behaved throughout, never far from centre.
+
+**Decision.** Keep. The rule is one metric and one comparison: `val_feasible` is
+True and `val_cartpole_score` decreased from 3.7010 to 2.9070, so this is a keep,
+and the fall in `success_rate` does not enter the decision. New best: 2.9070 s at
+commit `a06efbe`. It is worth being explicit that this iteration bought a faster
+swing-up at the price of a less certain hold.
+
+**Next.** The score is now split between transit time and these late tolerance
+excursions, and the excursions are the cheaper thing to fix: the hold is only
+marginally inside tolerance rather than solidly inside it. The next candidate
+should sharpen the terminal end of the plan — the cost currently weights every
+step of the horizon equally, so the planner is content to be roughly upright
+across the whole horizon instead of precisely upright at the end of it.
