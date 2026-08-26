@@ -164,3 +164,47 @@ the full 80-dimensional space — sample a handful of knots and interpolate them
 over the horizon, so the same 128 rollouts explore a low-dimensional, smooth
 family of plans. That keeps iteration 3's better pump and should restore the
 precise hold.
+
+## Iteration 4 — knot-interpolated smooth sampling (status: `discard`)
+
+**Change.** The MPPI perturbation is no longer white noise per control step. A
+new `n_knots = 10` parameter sets a coarse grid of knots across the horizon; the
+noise is drawn on those 10 knots and lifted to the 80 steps through a fixed
+linear-interpolation basis built once in `MPPIController._knot_basis`. The
+horizon 80 / `n_samples` 128 of iteration 3 was restored underneath it, since
+this candidate is precisely the attempt to make that configuration work.
+
+**Why.** Iteration 3 established two things: the longer horizon genuinely
+improved the pump, and 128 samples were too few to resolve an 80-dimensional
+control sequence, which is what wrecked the hold. Sampling on 10 knots collapses
+the search space to 10 dimensions, so the same 128 rollouts should cover it far
+more densely, and every sampled plan is a smooth control signal rather than
+50 Hz chatter.
+
+**What happened.** Worse than iteration 3, not better: `val_cartpole_score`
+4.8680 (best) -> **9.3560** s, which is close to the 10 s ceiling, with
+`val_success_rate = 0.0000` and `val_time_to_upright = 9.9970` s. `val_mean_cost`
+stayed low at 8.8758 and `val_feasible = True` at 11.600 ms, so again the
+failure is quality, not budget.
+
+**What the video shows.** The smoothness helps exactly where I expected and
+hurts exactly where I did not. The pump is clean and fast — all three ICs are up
+near vertical by the second tile — but the pole is then never held: it hangs at a
+persistent lean of 10–25 degrees and the cart slides steadily away, ending at
+|cart| = 0.40, 1.76 and 1.79 m, with ICs 1 and 2 pinned against the rail limit.
+The controller looks like it is trying to balance in slow motion. With knots
+0.16 s apart and the pole's own instability timescale at ~0.27 s, the plan simply
+cannot change force fast enough to catch a falling pole, so the correction always
+arrives late and the cart has to keep accelerating to compensate.
+
+**Decision.** Discard. Best stays 4.8680 s at commit `d922bfe`; `model.py` reset
+to that state.
+
+**Next.** Iterations 3 and 4 both say the same thing from different directions:
+swing-up wants a long, coarse, smooth plan, and the catch wants a short, fine,
+high-bandwidth one. No single MPPI parameterization has served both. Rather than
+keep hunting for a compromise, the next candidate should stop asking one
+controller to do both jobs — before that, though, the current best deserves a
+per-IC breakdown, because a 4.87 s score with a 100 % success rate means some ICs
+are taking far longer to get up than the three in the video suggest, and that is
+where the remaining seconds actually are.

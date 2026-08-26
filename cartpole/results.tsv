@@ -3,3 +3,4 @@ iter	commit	cartpole_score	feasible	success_rate	mean_cost	time_to_upright	plan_
 1	35c886e	4.8770	True	0.9500	8.9583	5.8050	10.820	NA	NA	NA	NA	keep	videos/iter_01_keep.mp4	clip the MPPI nominal plan U to [-1,1] after the weighted update (was unbounded, saturating every sample)
 2	d922bfe	4.8680	True	1.0000	8.9325	5.4920	11.220	NA	NA	NA	NA	keep	videos/iter_02_keep.mp4	add normalized pole-energy error term (w_energy=30) to stage_cost for swing-up shaping
 3	b0ed147	6.4470	True	0.0000	8.4607	9.8970	11.347	NA	NA	NA	NA	discard	videos/iter_03_discard.mp4	horizon 40->80 with n_samples 256->128 at constant rollout compute
+4	9653da1	9.3560	True	0.0000	8.8758	9.9970	11.600	NA	NA	NA	NA	discard	videos/iter_04_discard.mp4	knot-interpolated smooth noise (10 knots) over horizon 80, n_samples 128
