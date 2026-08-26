@@ -509,3 +509,34 @@ mostly the physical transit itself, so further gains there will be small. The
 newly-introduced `temp_frac` was picked from one instrumented episode and is the
 obvious thing to probe next, together with the gate parameters from iteration 10,
 which were never measured at all.
+
+## Iteration 12 — more softmax averaging (status: `discard`)
+
+**Change.** `temp_frac` 0.2 -> 0.5, so the temperature is half the cost spread
+instead of a fifth. Nothing else changed.
+
+**Why.** Iteration 11 showed the temperature was the strongest lever found so
+far, and it was picked from a single instrumented episode. Averaging over more
+of the sample population is the direction that produced the gain, so the obvious
+first probe is whether more of it is better still.
+
+**What happened.** No: `val_cartpole_score` 1.8600 -> **2.4670** s, clearly
+worse. `val_success_rate` stays at 1.0000 and `val_feasible = True` at 14.690 ms,
+but `val_time_to_upright` 1.9330 -> 2.7460 s and `val_mean_cost` 7.9828 ->
+10.1465, the worst `mean_cost` since iteration 0.
+
+**What the video shows.** The swing-up has lost its edge. On the one-second sheet
+the pole is still hanging-to-diagonal at t = 1 s and only reaches vertical at
+t = 2 s in IC 0 and closer to t = 3 s in IC 1 — a full second later than
+iteration 11, which was vertical at t = 2 s everywhere. The hold is still clean
+(|angle| = 0.000, 0.005, 0.003 rad) but the cart settles further out, at 0.178,
+0.317 and 0.308 m against 0.089, 0.062 and 0.008 m. Averaging over half the cost
+spread pulls in too many mediocre rollouts, so the plan is a blend of a good pump
+and several poor ones and comes out indecisive.
+
+**Decision.** Discard. Best stays 1.8600 s at commit `e9b0a45`; `model.py` reset
+to that state.
+
+**Next.** The lever is real but it points the other way: 0.5 is too soft and 0.2
+works, so the useful range is below 0.2, between the current setting and the old
+effectively-greedy behaviour. Try 0.1 next.
