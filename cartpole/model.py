@@ -17,7 +17,7 @@ PARAMS = {
     "n_samples": 768,       # MPPI rollouts per control step
     "temperature": 0.5,     # MPPI lambda: floor on the softmax temperature
     "temp_frac": 0.1,       # softmax temperature as a fraction of the cost spread
-    "noise_sigma": 2.0,     # exploration std while far from upright
+    "noise_sigma": 1.0,     # exploration std while far from upright
     "sigma_min": 0.1,       # exploration std once balancing
     "gate_angle": 0.30,     # rad: angle at which the noise is fully wide
     "gate_vel": 1.5,        # rad/s: pole rate at which the noise is fully wide
