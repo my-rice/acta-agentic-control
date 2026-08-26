@@ -13,10 +13,11 @@ import prepare
 # ===========================================================================
 
 PARAMS = {
-    "horizon": 40,          # planning horizon [control steps]
-    "n_samples": 256,       # MPPI rollouts per control step
+    "horizon": 80,          # planning horizon [control steps]
+    "n_samples": 128,       # MPPI rollouts per control step
     "temperature": 0.5,     # MPPI lambda (softmax temperature)
     "noise_sigma": 1.0,     # exploration std on the (clipped) controls
+    "n_knots": 10,          # control knots the noise is sampled on, then interpolated
     "w_angle": 10.0,        # cost weight: pole angle error from upright
     "w_cart": 1.0,          # cost weight: cart position from centre
     "w_velocity": 0.1,      # cost weight: cart + pole velocities
@@ -77,6 +78,13 @@ class MPPIController:
         self.decimation = prepare.DECIMATION
         self.params["energy_alpha"] = self._energy_alpha()
 
+        # Perturbations are drawn on a coarse grid of knots and interpolated
+        # over the horizon, so the search space is n_knots-dimensional instead
+        # of horizon-dimensional and every sample is a smooth control signal.
+        self._basis = self._knot_basis(
+            int(self.params["horizon"]), int(self.params["n_knots"])
+        )
+
         # Warm threaded rollout pool (created once, reused across control steps
         # so the measured planning time reflects steady-state compute).
         self.nthread = max(1, min(int(self.params["n_samples"]), os.cpu_count() or 1, 16))
@@ -85,6 +93,18 @@ class MPPIController:
 
         self.rng: np.random.Generator | None = None
         self.U = np.zeros(int(self.params["horizon"]))
+
+    @staticmethod
+    def _knot_basis(horizon: int, n_knots: int) -> np.ndarray:
+        """(n_knots, horizon) linear-interpolation basis from knots to steps."""
+        knots = np.linspace(0.0, horizon - 1, n_knots)
+        steps = np.arange(horizon, dtype=float)
+        basis = np.empty((n_knots, horizon))
+        for k in range(n_knots):
+            column = np.zeros(n_knots)
+            column[k] = 1.0
+            basis[k] = np.interp(steps, knots, column)
+        return basis
 
     def _energy_alpha(self) -> float:
         """I_hinge / (m * g * l_com) for the pole, read off the compiled model."""
@@ -112,7 +132,8 @@ class MPPIController:
         temperature = float(self.params["temperature"])
 
         # Sample noisy control sequences around the nominal plan, clip to range.
-        eps = self.rng.normal(0.0, sigma, size=(K, H))
+        # The noise lives on the knots and is interpolated up to the horizon.
+        eps = self.rng.normal(0.0, sigma, size=(K, int(self.params["n_knots"]))) @ self._basis
         V = np.clip(self.U[None, :] + eps, -1.0, 1.0)          # (K, H)
 
         # Expand each control over the decimation sub-steps for the rollout.
