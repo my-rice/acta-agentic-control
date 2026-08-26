@@ -356,12 +356,7 @@ HELDOUT = {
     #          so these two must name one quantity measured on two batches --
     #          otherwise the panel repeats the very mismatch it exists to explain.
     "cartpole": ("test_cartpole_score", "cartpole_score", "cartpole_score", True),
-    # PENDING the gea re-run: orca/test.py now prints test_track_score, but the
-    # agent's champion has not been re-scored yet, so the composite is not
-    # available for all three arms.  Until it is, the pair is track_rmse on both
-    # sides -- one quantity, two batches, internally consistent, and labelled as
-    # the component it is.
-    "orca": ("test_track_rmse", "track_rmse", "track_rmse", False),
+    "orca": ("track_score", "track_score", "track_score", True),
     "orca_inhand": ("reorient_score", "reorient_score", "reorient_score", True),
 }
 
@@ -369,6 +364,11 @@ HELDOUT = {
 # component.  Sourced from the tuning branch's own journal, not recomputed.
 AGENT_HELDOUT = {
     "orca_inhand": (0.189516, "orca_inhand/search_journal.md:1432"),
+    # Measured on gea by orca/eval_champion.py against best_model/model_399.pt,
+    # after orca/test.py was extended to print the composite.  Checks out against
+    # its own terms: 0.086814 + 0.015 * 1.450609 = 0.108573, and the rmse term
+    # reproduces the value exp02 recorded.
+    "orca": (0.108573, "orca/champion_heldout.json"),
 }
 
 
@@ -505,12 +505,8 @@ def caption(task: str) -> dict[str, str]:
         f"winner, so the held-out marker is the honest result and the gap length is "
         f"how much of each arm's apparent win was selection luck."
         + ("" if is_metric else
-           f" Both markers are `track_rmse`, the RMSE component of `track_score`, "
-           f"not the score: `orca/test.py` has been extended to print "
-           f"`test_track_score` but the agent's champion has not yet been re-scored "
-           f"on gea, so the composite is not yet available for all three arms. Using "
-           f"the component keeps the two markers one quantity on two batches, which "
-           f"is what this panel compares."))
+           " Both markers are a component of the selection metric rather than the "
+           "metric itself; see the task's notes."))
 
     lead = (
         f"**Agentic tuning versus parametric search on `{task}`.** The agent arm is "
@@ -601,7 +597,11 @@ def table(task: str) -> str:
         lines += [f"Untuned baseline: `{score_of(task, base_row):.6f}` "
                   f"(agent branch iteration 0).", ""]
     head = ["arm", "source", "iterations", "training runs", "final incumbent"]
-    head += [f"`{test_col}`"]
+    # Label the column with the quantity actually in it (HELDOUT), NOT the TSV's
+    # test_ column: they differ wherever the held-out value is the composite while
+    # results.tsv only carries a component, which is exactly the mismatch this
+    # panel exists to avoid restating.
+    head += [f"held-out `{hkey if hkey.startswith('test_') else 'test_' + hkey}`"]
     lines += ["| " + " | ".join(head) + " |", "|" + "---|" * len(head)]
 
     runs = sum(run_cost(task, r) for r in agent)

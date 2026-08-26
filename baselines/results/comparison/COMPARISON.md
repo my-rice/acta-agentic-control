@@ -10,7 +10,7 @@ Figures from `plot_comparison.py`. Each task's two panels are separate PNGs, eac
 
 ![orca held-out champion](orca_heldout_champion.png)
 
-**(b)** Each arm's champion -- the single config it would ship -- measured twice. The open marker is `track_rmse` on the **validation** batch, the data every arm selected on, and is the same number the search trace ends at. The filled marker is the same config re-scored on the **held-out** batch, which the selection never saw. The line between them is the screening's optimistic bias: picking the best of 60 noisy candidates flatters the winner, so the held-out marker is the honest result and the gap length is how much of each arm's apparent win was selection luck. Both markers are `track_rmse`, the RMSE component of `track_score`, not the score: `orca/test.py` has been extended to print `test_track_score` but the agent's champion has not yet been re-scored on gea, so the composite is not yet available for all three arms. Using the component keeps the two markers one quantity on two batches, which is what this panel compares.
+**(b)** Each arm's champion -- the single config it would ship -- measured twice. The open marker is `track_score` on the **validation** batch, the data every arm selected on, and is the same number the search trace ends at. The filled marker is the same config re-scored on the **held-out** batch, which the selection never saw. The line between them is the screening's optimistic bias: picking the best of 60 noisy candidates flatters the winner, so the held-out marker is the honest result and the gap length is how much of each arm's apparent win was selection luck.
 
 **Agentic tuning versus parametric search on `orca`.** The agent arm is `orca_tracking_tuning/exp02` (12 candidates, 14 training runs, final incumbent f034b85); the two sampler arms each draw 60 candidates from the same declared 6-D distributions of `PREREGISTRATION.md`, so the sampler is the only difference between them. A candidate costs 3 training runs (seeds 3742/101/202) and is scored as their mean; the iteration rather than the run is plotted so the arms are comparable. The two arms do not use the same score estimator. `exp02` scores each candidate at one seed and pays for the 3-seed confirm only when promoting one, so its search-trace y values are the noisier single-seed estimate, while both sampler arms average 3 seeds throughout; the iteration axis is unaffected and so is the held-out panel. `exp03` is the 3-seed sibling of this branch if a like-for-like y axis is wanted.
 
@@ -18,11 +18,11 @@ Figures from `plot_comparison.py`. Each task's two panels are separate PNGs, eac
 
 Untuned baseline: `0.661181` (agent branch iteration 0).
 
-| arm | source | iterations | training runs | final incumbent | `test_track_rmse` |
+| arm | source | iterations | training runs | final incumbent | held-out `test_track_score` |
 |---|---|---|---|---|---|
-| agent | `orca_tracking_tuning/exp02` | 12 | 14 | `0.111090` | `0.086814` |
-| random | `baselines/exp01` | 60 | 180 | `0.111737` | `0.087529` |
-| bo | `baselines/exp01` | 60 | 180 | `0.107924` | `0.084397` |
+| agent | `orca_tracking_tuning/exp02` | 12 | 14 | `0.111090` | `0.108573` |
+| random | `baselines/exp01` | 60 | 180 | `0.111737` | `0.109486` |
+| bo | `baselines/exp01` | 60 | 180 | `0.107924` | `0.105637` |
 
 ## `orca_inhand`
 
@@ -40,7 +40,7 @@ Untuned baseline: `0.661181` (agent branch iteration 0).
 
 Untuned baseline: `0.311938` (agent branch iteration 0).
 
-| arm | source | iterations | training runs | final incumbent | `test_orient_rmse` |
+| arm | source | iterations | training runs | final incumbent | held-out `test_reorient_score` |
 |---|---|---|---|---|---|
 | agent | `orca_inhand_tuning/exp04` | 21 | 63 | `0.171839` | `0.189516` |
 | random | `baselines/exp01` | 60 | 180 | `0.233131` | `0.270739` |

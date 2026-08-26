@@ -1,4 +1,17 @@
-# Pending: orca held-out composite (run on gea)
+# DONE: orca held-out composite (measured on gea)
+
+> **Resolved.** `orca/eval_champion.py best_model/model_399.pt` was run on gea against
+> `orca_tracking_tuning/exp02`. Measured **`test_track_score` = 0.108573**
+> (`test_track_rmse` 0.086814 + 0.015 x `test_hold_vel_rmse` 1.450609), with the rmse
+> term reproducing the value exp02 had recorded. The journal's estimate from the
+> validation `hold_vel_rmse` was ~0.109, so the estimate was sound.
+>
+> `baselines/plot_comparison.py` now plots the composite for all three orca arms:
+> `HELDOUT["orca"]` uses `track_score` and `AGENT_HELDOUT["orca"]` carries the
+> measured value. Nothing below is outstanding; kept as the record of what was done
+> and why.
+
+---
 
 ## Why
 
