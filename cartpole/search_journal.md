@@ -208,3 +208,46 @@ controller to do both jobs — before that, though, the current best deserves a
 per-IC breakdown, because a 4.87 s score with a 100 % success rate means some ICs
 are taking far longer to get up than the three in the video suggest, and that is
 where the remaining seconds actually are.
+
+## Iteration 5 — one-sided cart barrier (status: `keep`)
+
+**Change.** A new term in `stage_cost`,
+`w_bound * max(|cart| - prepare.CART_SUCCESS_BOUND, 0)^2` with `w_bound = 60.0`,
+on top of the unchanged `w_cart = 1.0` quadratic. It is exactly zero anywhere
+inside the ±0.5 m success box and rises steeply outside it. The bound is read
+from `prepare` rather than hard-coded. `model.py` was otherwise the iteration-2
+state.
+
+**Why.** Before choosing this I ran a per-IC breakdown of the best controller,
+and it was unusually uniform: all 20 validation ICs scored between 4.6 and 5.6 s
+out of tolerance, all 20 first reached |angle| <= 0.05 rad at around 3.5 s, and
+**all 20 drove the cart to |cart| = 1.83 m**, i.e. flat against the rail limit.
+So the score was not being paid for a bad catch at all — it was being paid for
+the trip home. The pump threw the cart the length of the rail, and after the pole
+was already upright the run stayed out of tolerance simply because the cart was
+outside ±0.5 m and had to crawl back. `w_cart = 1.0` charges only 3.2 for sitting
+at the rail end against 98 for a hanging pole, so the excursion was effectively
+free. The barrier charges it where the metric charges it, and nowhere else.
+
+**What happened.** `val_cartpole_score` 4.8680 -> **4.0090** s, an 18 % drop and
+the largest gain since iteration 1, with `val_success_rate` holding at
+**1.0000**. `val_time_to_upright` 5.4920 -> 4.1130 s and `val_mean_cost` 8.9325
+-> 8.3636. `val_feasible = True` at 11.269 ms; the extra term is free.
+
+**What the video shows.** The manoeuvre is qualitatively different and much
+tidier. The cart no longer sweeps down the rail: it stays visually near the
+middle of the frame for the whole episode, pumps the pole up with short strokes
+around centre, and the pole is vertical by the third tile in all three ICs. The
+final approach is a small correction rather than a long return journey, and all
+three settle to |cart| = 0.05, 0.02, 0.03 m with the pole dead vertical. Compare
+the iteration-2 sheet, where the cart is visibly displaced across the middle
+tiles.
+
+**Decision.** Keep. New best: 4.0090 s at commit `2233c57`.
+
+**Next.** The cart is now well-behaved, so the remaining ~4 s is genuinely the
+swing-up: the per-IC data said the pole first reaches tolerance at ~3.5 s and
+that number should be reducible. Keeping the cart local makes the pump harder,
+which is a real trade, so the next candidate should give the planner more search
+power to find a tighter pump within the box — the budget is still only half
+spent at 11.3 ms of 20 ms, and `n_samples` is the obvious thing to spend it on.
