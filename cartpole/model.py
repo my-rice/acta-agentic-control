@@ -13,7 +13,7 @@ import prepare
 # ===========================================================================
 
 PARAMS = {
-    "horizon": 40,          # planning horizon [control steps]
+    "horizon": 60,          # planning horizon [control steps]
     "n_samples": 768,       # MPPI rollouts per control step
     "temperature": 0.5,     # MPPI lambda (softmax temperature)
     "noise_sigma": 1.0,     # exploration std on the (clipped) controls
@@ -23,7 +23,7 @@ PARAMS = {
     "w_control": 0.01,      # cost weight: control effort
     "w_energy": 30.0,       # cost weight: pole energy error from the upright orbit
     "w_bound": 60.0,        # cost weight: cart excursion beyond the success bound
-    "max_threads": 64,      # rollout worker cap (the real-time budget is the limit)
+    "max_threads": 96,      # rollout worker cap (the real-time budget is the limit)
 }
 
 
