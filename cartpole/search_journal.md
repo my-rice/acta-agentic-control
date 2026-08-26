@@ -540,3 +540,35 @@ to that state.
 **Next.** The lever is real but it points the other way: 0.5 is too soft and 0.2
 works, so the useful range is below 0.2, between the current setting and the old
 effectively-greedy behaviour. Try 0.1 next.
+
+## Iteration 13 — less softmax averaging (status: `keep`)
+
+**Change.** `temp_frac` 0.2 -> 0.1, applied to the iteration-11 best.
+
+**Why.** Iteration 12 established the sign: 0.5 is too soft. The useful range is
+therefore below 0.2, between the current setting and the effectively-greedy
+weighting the search started with, so 0.1 is the natural next probe.
+
+**What happened.** A small improvement, and every reported number moved with it.
+`val_cartpole_score` 1.8600 -> **1.8420** s (1 %), `val_time_to_upright` 1.9330
+-> 1.8730 s, `val_mean_cost` 7.9828 -> **7.5185**, the lowest of the search, and
+`val_success_rate` stays at 1.0000. `val_feasible = True` at 14.884 ms. The size
+of the change says the temperature is near a broad optimum: 0.2 and 0.1 are
+within 1 % of each other while 0.5 costs 0.6 s, so the curve is flat below 0.2
+and steep above it.
+
+**What the video shows.** Very close to iteration 11, as the 1 % would suggest,
+with the swing-up profile intact: hanging at t = 0, horizontal at t = 1 s,
+vertical at t = 2 s in all three ICs. The visible gain is in the cart, which is
+tidier than iteration 11 and back to iteration-10 quality — the three runs settle
+at |cart| = 0.040, 0.029 and 0.007 m against 0.089, 0.062 and 0.008 m — with
+angles of 0.004, 0.000 and 0.004 rad. That tighter, quieter settle is what the
+lower `mean_cost` is measuring.
+
+**Decision.** Keep. New best: 1.8420 s at commit `e8ddf31`.
+
+**Next.** The temperature is now on a flat part of its curve, so there is little
+left in it. The iteration-10 gate parameters (`sigma_min`, `gate_angle`,
+`gate_vel`) were never measured at all and are the last untouched piece of the
+mechanism that produced the two biggest structural gains, so they are the
+sensible next target.
