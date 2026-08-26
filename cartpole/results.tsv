@@ -9,4 +9,4 @@ iter	commit	cartpole_score	feasible	success_rate	mean_cost	time_to_upright	plan_
 7	a06efbe	2.9070	True	0.6500	8.5703	6.4270	14.847	NA	NA	NA	NA	keep	videos/iter_07_keep.mp4	horizon 40->60 at n_samples 768, worker cap 64->96
 8	f02d711	6.7250	True	0.2000	8.8750	9.0220	15.103	NA	NA	NA	NA	discard	videos/iter_08_discard.mp4	add saturating precision well w_tight*(1-exp(-0.5*(angle/0.025)^2)) on the angle
 9	87cab9d	3.4760	True	0.5500	8.6768	7.3910	15.744	NA	NA	NA	NA	discard	videos/iter_09_discard.mp4	reintroduce the angle precision well at w_tight=2 instead of 20
-10	6c4c8e6	2.6940	True	1.0000	8.5256	2.7090	14.644	NA	NA	NA	NA	keep	videos/iter_10_keep.mp4	state-dependent exploration noise: sigma gated from 1.0 down to 0.1 near upright
+10	6c4c8e6	2.6940	True	1.0000	8.5256	2.7090	14.644	2.5090	1.0000	8.1959	2.5325	keep	videos/iter_10_keep.mp4	state-dependent exploration noise: sigma gated from 1.0 down to 0.1 near upright

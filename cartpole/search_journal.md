@@ -457,3 +457,12 @@ That is the last thing left to attack, and the gate parameters were picked by
 reasoning rather than measurement, so there is likely room in them; the budget
 also still has ~5 ms free. Worth running `test.py` on this controller first, to
 confirm the held-out batch agrees before pushing further.
+
+**Held-out check on iteration 10.** `test.py` was run on the 40 held-out ICs, for
+reporting only — it plays no part in any keep/discard decision. It agrees with
+the validation batch and slightly beats it: `test_cartpole_score = 2.5090` s
+against `val_cartpole_score = 2.6940`, `test_success_rate = 1.0000`,
+`test_mean_cost = 8.1959`, `test_time_to_upright = 2.5325` s, feasible at
+14.750 ms. So the controller is not fitted to the 20 validation ICs; it behaves
+the same on twice as many unseen ones. Recorded in the `test_*` columns of the
+iteration-10 row of `results.tsv`.
