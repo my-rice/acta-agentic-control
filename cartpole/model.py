@@ -22,6 +22,7 @@ PARAMS = {
     "w_velocity": 0.1,      # cost weight: cart + pole velocities
     "w_control": 0.01,      # cost weight: control effort
     "w_energy": 30.0,       # cost weight: pole energy error from the upright orbit
+    "w_bound": 60.0,        # cost weight: cart excursion beyond the success bound
 }
 
 
@@ -53,11 +54,19 @@ def stage_cost(states: np.ndarray, controls: np.ndarray, idx: dict[str, int],
     # pendulum period sees almost no reward for starting to pump.
     energy = 0.5 * params["energy_alpha"] * pole_vel**2 + np.cos(angle)
 
+    # One-sided barrier on the cart: free anywhere inside the success box,
+    # sharply penalised outside it. The metric charges every step with
+    # |cart| > CART_SUCCESS_BOUND exactly as if the pole had fallen, and the
+    # measured behaviour is that the pump throws the cart all the way to the
+    # rail limit and then has to crawl back, so this is charged directly.
+    excess = np.maximum(np.abs(cart) - prepare.CART_SUCCESS_BOUND, 0.0)
+
     traj = (
         params["w_angle"] * angle**2
         + params["w_cart"] * cart**2
         + params["w_velocity"] * (cart_vel**2 + pole_vel**2)
         + params["w_energy"] * (energy - 1.0) ** 2
+        + params["w_bound"] * excess**2
     ).sum(axis=1)
     effort = params["w_control"] * (controls**2).sum(axis=1)
     return traj + effort
