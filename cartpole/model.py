@@ -15,7 +15,8 @@ import prepare
 PARAMS = {
     "horizon": 60,          # planning horizon [control steps]
     "n_samples": 768,       # MPPI rollouts per control step
-    "temperature": 0.5,     # MPPI lambda (softmax temperature)
+    "temperature": 0.5,     # MPPI lambda: floor on the softmax temperature
+    "temp_frac": 0.2,       # softmax temperature as a fraction of the cost spread
     "noise_sigma": 1.0,     # exploration std while far from upright
     "sigma_min": 0.1,       # exploration std once balancing
     "gate_angle": 0.30,     # rad: angle at which the noise is fully wide
@@ -155,7 +156,16 @@ class MPPIController:
         costs = stage_cost(out_state, V, self.idx, self.params)
 
         # Path-integral (softmax) weighting; shift by the min for stability.
+        # The temperature is set from the spread of this step's own costs. A
+        # fixed lambda cannot serve both regimes: the costs span ~4000 during
+        # swing-up and ~80 at the hold, so lambda=0.5 gave a measured effective
+        # sample size of 1.0 out of 768 while pumping -- the controller was
+        # paying for 768 rollouts and using one, i.e. best-of-N shooting rather
+        # than a path integral. Scaling with the spread keeps the weighting
+        # informative in both regimes.
         beta = costs.min()
+        temperature = max(temperature,
+                          float(self.params["temp_frac"]) * (costs.mean() - beta))
         weights = np.exp(-(costs - beta) / max(temperature, 1e-6))
         weights /= weights.sum()
 
