@@ -372,3 +372,41 @@ to that state.
 rather than against the angle term alone. Reintroducing it at roughly a tenth of
 this weight should preserve the angle precision the video demonstrates while
 leaving the cart cost able to compete.
+
+## Iteration 9 — the same well at a tenth of the weight (status: `discard`)
+
+**Change.** The iteration-8 precision well re-added to the iteration-7 best, with
+`w_tight` 20.0 -> **2.0**. Nothing else changed.
+
+**Why.** Iteration 8's video showed the well delivering the tightest angles of
+the search while the cart drifted to the edge of the box, which reads as a
+weighting failure rather than a bad idea: at 20 per step the well outweighed the
+cart terms by two orders of magnitude. At 2 it is comparable to what the cart
+contributes near the box edge, so both should be able to compete.
+
+**What happened.** Better than iteration 8 but still worse than the best:
+`val_cartpole_score` **3.4760** s against the 2.9070 s best.
+`val_success_rate = 0.5500`, `val_time_to_upright = 7.3910` s,
+`val_mean_cost = 8.6768`, `val_feasible = True` at 15.744 ms.
+
+**What the video shows.** The rebalance did what it was meant to do and it still
+was not enough. Angles are held tight — 0.013, 0.016 and 0.006 rad — and the cart
+is much better behaved than at `w_tight = 20`: IC 0 settles at 0.094 m, properly
+centred, and holds. But ICs 1 and 2 still creep outward across the later tiles
+and finish at 0.396 and 0.492 m, the second of them essentially on the 0.5 m
+line, so both are scored failures. The pattern across iterations 8 and 9 is
+consistent: any weight large enough to sharpen the angle also biases the
+controller toward tolerating cart offset, because a well that is flat outside
+the tolerance band gives the planner no reason to prefer centre once the angle
+is good.
+
+**Decision.** Discard. Best stays 2.9070 s at commit `a06efbe`; `model.py` reset
+to that state.
+
+**Next.** Two iterations have now failed to fix the marginal hold from the cost
+side, and the reason is probably not the cost at all. Near the balance point the
+required control is small — on the order of 0.05 — while the sampler explores
+with `noise_sigma = 1.0`, so the useful signal is buried under noise twenty times
+its size and the plan cannot resolve a fine correction. That is a property of the
+optimizer, not of the weights. The next candidate should scale the exploration
+noise with distance from upright: wide while swinging up, narrow while balancing.
