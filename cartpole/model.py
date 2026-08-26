@@ -16,7 +16,10 @@ PARAMS = {
     "horizon": 60,          # planning horizon [control steps]
     "n_samples": 768,       # MPPI rollouts per control step
     "temperature": 0.5,     # MPPI lambda (softmax temperature)
-    "noise_sigma": 1.0,     # exploration std on the (clipped) controls
+    "noise_sigma": 1.0,     # exploration std while far from upright
+    "sigma_min": 0.1,       # exploration std once balancing
+    "gate_angle": 0.30,     # rad: angle at which the noise is fully wide
+    "gate_vel": 1.5,        # rad/s: pole rate at which the noise is fully wide
     "w_angle": 10.0,        # cost weight: pole angle error from upright
     "w_cart": 1.0,          # cost weight: cart position from centre
     "w_velocity": 0.1,      # cost weight: cart + pole velocities
@@ -120,7 +123,17 @@ class MPPIController:
         H = int(self.params["horizon"])
         K = int(self.params["n_samples"])
         D = self.decimation
-        sigma = float(self.params["noise_sigma"])
+        # State-dependent exploration. Balancing needs corrections of order
+        # 0.05, so a fixed sigma of 1.0 buries the useful signal under noise
+        # twenty times its size and the plan cannot resolve a fine trim; the
+        # swing-up, in contrast, needs the wide noise to find a pump at all.
+        # The gate is 1 far from upright and 0 once the pole is up and slow.
+        angle_now = abs(float(prepare.wrap_angle(state[self.idx["pole_angle"]])))
+        rate_now = abs(float(state[self.idx["pole_vel"]]))
+        gate = min(1.0, max(angle_now / float(self.params["gate_angle"]),
+                            rate_now / float(self.params["gate_vel"])))
+        sigma_min = float(self.params["sigma_min"])
+        sigma = sigma_min + (float(self.params["noise_sigma"]) - sigma_min) * gate
         temperature = float(self.params["temperature"])
 
         # Sample noisy control sequences around the nominal plan, clip to range.
