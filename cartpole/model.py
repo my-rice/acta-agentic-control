@@ -21,6 +21,7 @@ PARAMS = {
     "w_cart": 1.0,          # cost weight: cart position from centre
     "w_velocity": 0.1,      # cost weight: cart + pole velocities
     "w_control": 0.01,      # cost weight: control effort
+    "w_energy": 30.0,       # cost weight: pole energy error from the upright orbit
 }
 
 
@@ -44,10 +45,19 @@ def stage_cost(states: np.ndarray, controls: np.ndarray, idx: dict[str, int],
     cart_vel = states[:, :, idx["cart_vel"]]
     pole_vel = states[:, :, idx["pole_vel"]]
 
+    # Normalized pole energy in the cart frame: 0.5*alpha*pole_vel^2 + cos(angle),
+    # with alpha = I_hinge / (m*g*l_com) so that the term equals 1 exactly on the
+    # upright equilibrium at rest and -1 hanging at rest. Penalising its error
+    # gives the swing-up a gradient the angle term does not have: `angle**2` is
+    # stationary at the hanging position, so a horizon shorter than half a
+    # pendulum period sees almost no reward for starting to pump.
+    energy = 0.5 * params["energy_alpha"] * pole_vel**2 + np.cos(angle)
+
     traj = (
         params["w_angle"] * angle**2
         + params["w_cart"] * cart**2
         + params["w_velocity"] * (cart_vel**2 + pole_vel**2)
+        + params["w_energy"] * (energy - 1.0) ** 2
     ).sum(axis=1)
     effort = params["w_control"] * (controls**2).sum(axis=1)
     return traj + effort
@@ -65,6 +75,7 @@ class MPPIController:
             self.model, mujoco.mjtState.mjSTATE_FULLPHYSICS
         )
         self.decimation = prepare.DECIMATION
+        self.params["energy_alpha"] = self._energy_alpha()
 
         # Warm threaded rollout pool (created once, reused across control steps
         # so the measured planning time reflects steady-state compute).
@@ -74,6 +85,17 @@ class MPPIController:
 
         self.rng: np.random.Generator | None = None
         self.U = np.zeros(int(self.params["horizon"]))
+
+    def _energy_alpha(self) -> float:
+        """I_hinge / (m * g * l_com) for the pole, read off the compiled model."""
+        bid = mujoco.mj_name2id(self.model, mujoco.mjtObj.mjOBJ_BODY, "pole_1")
+        mass = float(self.model.body_mass[bid])
+        l_com = float(abs(self.model.body_ipos[bid][2]))
+        # Transverse inertia about the hinge axis; the axial term is negligible
+        # for a slender capsule, so the largest diagonal entry is the right one.
+        inertia_hinge = float(max(self.model.body_inertia[bid])) + mass * l_com**2
+        gravity = float(abs(self.model.opt.gravity[2]))
+        return inertia_hinge / (mass * gravity * l_com)
 
     def reset(self, seed: int) -> None:
         """Clear the nominal plan and (re)seed the sampler deterministically."""
