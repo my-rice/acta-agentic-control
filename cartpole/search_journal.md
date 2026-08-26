@@ -637,3 +637,68 @@ lever is exhausted too. One standard MPC element has never been tried in this
 search: the cost weights every step of the horizon equally, so a plan that is
 roughly right throughout scores the same as one that ends precisely on target.
 A terminal cost on the final state is the natural remaining structural change.
+
+## Iteration 16 — terminal cost on the final horizon state (status: `discard`)
+
+**Change.** A new `w_terminal = 25.0` charging the last step of each rollout as
+if it were 25 steps, applied to the angle, cart and velocity terms (not to the
+energy or barrier terms, which are already zero on target).
+
+**Why.** The running cost weights every step of the horizon equally, so a plan
+that is roughly right throughout is scored the same as one that ends precisely on
+target. Weighting the endpoint is the standard MPC remedy and was the last
+untried structural element after the horizon and the sampler were both exhausted.
+
+**What happened.** Essentially a tie, on the wrong side of it:
+`val_cartpole_score` 1.8420 -> **1.8550** s. `val_time_to_upright` 1.8730 ->
+1.9360 s, `val_mean_cost` 7.5185 -> 7.5576, `val_success_rate = 1.0000`,
+`val_feasible = True` at 13.736 ms — the cheapest step time of any recent
+iteration.
+
+**What the video shows.** Very slightly better-looking than iteration 13 and
+slightly worse-scoring, which is the shape of this plateau. The swing-up profile
+is identical (vertical by t = 2 s in all three ICs) and the settle is the most
+uniform of the search: |angle| = 0.003 rad on all three ICs and |cart| = 0.020,
+0.092 and 0.042 m. The terminal weight does tidy the endpoint, it just costs a
+fraction of a control step more to get there, and the metric counts steps.
+
+**Decision.** Discard. Best stays 1.8420 s at commit `e8ddf31`; `model.py` reset
+to that state.
+
+## Where the search ended
+
+Sixteen iterations, seven kept. `val_cartpole_score` went from **7.6520 s** at
+the baseline to **1.8420 s**, a 76 % reduction, with `val_success_rate` from
+0.4500 to 1.0000, `val_time_to_upright` from 8.3280 s to 1.8730 s and
+`val_mean_cost` from 14.5108 to 7.5185, all inside the real-time gate at
+14.9 ms of the 20 ms budget.
+
+Four of the seven keeps did nearly all the work, and each came from measuring the
+controller rather than from tuning it:
+
+1. **Iteration 1** (7.65 -> 4.88): the nominal plan was never clipped to the
+   actuator range and had drifted to |U| ~ 12, so every sample saturated and MPPI
+   had degenerated into bang-bang. Found by logging the plan on a failing IC.
+2. **Iteration 5** (4.87 -> 4.01): a per-IC breakdown showed all 20 ICs driving
+   the cart to the rail limit and then crawling back, so the score was being paid
+   for the return trip. A one-sided barrier outside the success box fixed it.
+3. **Iteration 10** (2.91 -> 2.69): balancing needs corrections of order 0.05
+   while the sampler explored with sigma = 1.0. Gating the noise on distance from
+   upright restored a 100 % success rate and cut the settle time by more than half.
+4. **Iteration 11** (2.69 -> 1.86): instrumenting the softmax showed an effective
+   sample size of **1 out of 768** during swing-up — the controller was paying for
+   768 rollouts and using one. Setting the temperature from the cost spread was
+   the single largest gain of the search.
+
+The five discards are as informative. Iterations 3 and 4 showed swing-up and
+balancing want opposite parameterizations, which is what iteration 10 eventually
+reconciled. Iterations 8 and 9 showed a cost term sharp enough to fix the angle
+also biases the cart, which is why the fix had to come from the optimizer.
+Iterations 14, 15 and 16 all landed within 0.04 s of the best from three
+different directions — wider noise, longer horizon, terminal cost — which is what
+a genuine plateau looks like.
+
+The remaining 1.84 s is close to the physical floor: the pole is vertical about
+2 s into every episode and never leaves tolerance afterwards, and roughly half a
+pendulum period is irreducible. Further gains would need a different attack on
+the swing-up trajectory itself, not more tuning of this controller.

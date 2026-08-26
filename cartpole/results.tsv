@@ -15,3 +15,4 @@ iter	commit	cartpole_score	feasible	success_rate	mean_cost	time_to_upright	plan_
 13	e8ddf31	1.8420	True	1.0000	7.5185	1.8730	14.884	NA	NA	NA	NA	keep	videos/iter_13_keep.mp4	temp_frac 0.2->0.1 (less softmax averaging)
 14	9bcba50	1.8420	True	1.0000	7.4737	1.8770	14.323	NA	NA	NA	NA	discard	videos/iter_14_discard.mp4	noise_sigma 1.0->2.0 for the gated swing-up regime
 15	413e74c	1.8820	True	1.0000	7.8293	2.0490	15.319	NA	NA	NA	NA	discard	videos/iter_15_discard.mp4	horizon 60->70 at n_samples 768
+16	a8fb680	1.8550	True	1.0000	7.5576	1.9360	13.736	NA	NA	NA	NA	discard	videos/iter_16_discard.mp4	add terminal cost (w_terminal=25) on the final horizon state
