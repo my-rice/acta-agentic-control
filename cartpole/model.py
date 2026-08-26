@@ -14,7 +14,7 @@ import prepare
 
 PARAMS = {
     "horizon": 40,          # planning horizon [control steps]
-    "n_samples": 256,       # MPPI rollouts per control step
+    "n_samples": 768,       # MPPI rollouts per control step
     "temperature": 0.5,     # MPPI lambda (softmax temperature)
     "noise_sigma": 1.0,     # exploration std on the (clipped) controls
     "w_angle": 10.0,        # cost weight: pole angle error from upright
@@ -23,6 +23,7 @@ PARAMS = {
     "w_control": 0.01,      # cost weight: control effort
     "w_energy": 30.0,       # cost weight: pole energy error from the upright orbit
     "w_bound": 60.0,        # cost weight: cart excursion beyond the success bound
+    "max_threads": 64,      # rollout worker cap (the real-time budget is the limit)
 }
 
 
@@ -88,7 +89,9 @@ class MPPIController:
 
         # Warm threaded rollout pool (created once, reused across control steps
         # so the measured planning time reflects steady-state compute).
-        self.nthread = max(1, min(int(self.params["n_samples"]), os.cpu_count() or 1, 16))
+        self.nthread = max(1, min(int(self.params["n_samples"]),
+                                  os.cpu_count() or 1,
+                                  int(self.params["max_threads"])))
         self._rollout = rollout.Rollout(nthread=self.nthread)
         self._datas = [mujoco.MjData(self.model) for _ in range(self.nthread)]
 
