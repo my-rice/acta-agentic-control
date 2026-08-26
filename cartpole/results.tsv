@@ -1,2 +1,3 @@
 iter	commit	cartpole_score	feasible	success_rate	mean_cost	time_to_upright	plan_time_ms	test_cartpole_score	test_success_rate	test_mean_cost	test_time_to_upright	status	video	description
 0	5b0d2b1	7.6520	True	0.4500	14.5108	8.3280	11.140	NA	NA	NA	NA	baseline	videos/iter_00_baseline.mp4	untouched baseline MPPI (horizon 40, 256 samples, temp 0.5, sigma 1.0, w=[10,1,0.1,0.01])
+1	35c886e	4.8770	True	0.9500	8.9583	5.8050	10.820	NA	NA	NA	NA	keep	videos/iter_01_keep.mp4	clip the MPPI nominal plan U to [-1,1] after the weighted update (was unbounded, saturating every sample)
