@@ -23,6 +23,7 @@ PARAMS = {
     "w_control": 0.01,      # cost weight: control effort
     "w_energy": 30.0,       # cost weight: pole energy error from the upright orbit
     "w_bound": 60.0,        # cost weight: cart excursion beyond the success bound
+    "w_tight": 2.0,         # cost weight: precision well on the angle inside tolerance
     "max_threads": 96,      # rollout worker cap (the real-time budget is the limit)
 }
 
@@ -62,12 +63,21 @@ def stage_cost(states: np.ndarray, controls: np.ndarray, idx: dict[str, int],
     # rail limit and then has to crawl back, so this is charged directly.
     excess = np.maximum(np.abs(cart) - prepare.CART_SUCCESS_BOUND, 0.0)
 
+    # Precision well on the angle: steep across the success tolerance, flat far
+    # from upright, so it buys hold precision without reshaping the swing-up.
+    # `w_angle * angle**2` is nearly level over the tolerance band, which is why
+    # iteration 7 was content with a marginal lean. The weight is sized against
+    # the cart terms it competes with, not against the angle term: at 20 it
+    # swamped them and the cart settled at the edge of the success box.
+    tight = 1.0 - np.exp(-0.5 * (angle / (0.5 * prepare.ANGLE_SUCCESS)) ** 2)
+
     traj = (
         params["w_angle"] * angle**2
         + params["w_cart"] * cart**2
         + params["w_velocity"] * (cart_vel**2 + pole_vel**2)
         + params["w_energy"] * (energy - 1.0) ** 2
         + params["w_bound"] * excess**2
+        + params["w_tight"] * tight
     ).sum(axis=1)
     effort = params["w_control"] * (controls**2).sum(axis=1)
     return traj + effort
