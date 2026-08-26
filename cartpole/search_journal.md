@@ -251,3 +251,43 @@ that number should be reducible. Keeping the cart local makes the pump harder,
 which is a real trade, so the next candidate should give the planner more search
 power to find a tighter pump within the box — the budget is still only half
 spent at 11.3 ms of 20 ms, and `n_samples` is the obvious thing to spend it on.
+
+## Iteration 6 — spend the unused real-time budget on rollouts (status: `keep`)
+
+**Change.** `n_samples` 256 -> 768, together with the change that makes it
+affordable: the hard-coded worker cap in `MPPIController.__init__` became a new
+`max_threads = 64` parameter, so `nthread = min(n_samples, cpu_count,
+max_threads)` instead of `min(..., 16)`.
+
+**Why.** Every iteration so far has been feasible with roughly 9 ms of the 20 ms
+budget unspent, and the machine has 512 cores while the controller was using 16
+of them. A short timing sweep confirmed the rollout scales well with workers:
+`n_samples = 256` at 16 threads measured 10.5 ms/step, the same 256 at 32 threads
+7.3 ms, and 768 at 64 threads 13.1 ms — so tripling the sample count is nearly
+free once the thread cap is lifted. Iteration 5 made the pump harder by confining
+the cart to the box, and more samples is the direct way to give the planner the
+search power to find a good pump under that constraint.
+
+**What happened.** `val_cartpole_score` 4.0090 -> **3.7010** s, and
+`val_time_to_upright` 4.1130 -> **3.7160** s, so the whole gain is a faster
+swing-up as intended. `val_success_rate` stays at 1.0000. `val_mean_cost` rose
+slightly, 8.3636 -> 8.6806, which is expected: a brisker pump spends more effort
+and more angle early to save time later, and the frozen quadratic cost prices
+that trade differently from the metric. `val_feasible = True` at **11.647 ms**,
+comfortably better than the 14 ms the sweep predicted, so about 8 ms is still
+unspent.
+
+**What the video shows.** The clearest sheet yet. The pole is already vertical in
+the second tile of IC 0 and the third of ICs 1 and 2, and from there nothing
+moves: the remaining tiles are visually identical, a dead-vertical pole on a cart
+sitting at centre. The cart barely leaves the middle of the frame at any point.
+Final |angle| is 0.001, 0.006 and 0.012 rad and final |cart| 0.009, 0.034 and
+0.037 m, the tightest of any iteration so far.
+
+**Decision.** Keep. New best: 3.7010 s at commit `df14137`.
+
+**Next.** There is still ~8 ms of budget free and the score is now almost exactly
+`time_to_upright`, i.e. pure swing-up transit. Iteration 3 showed a longer
+horizon does produce a faster pump and only failed because it starved the sample
+count; that objection is gone now that 64 workers are available. The next
+candidate should raise the horizon again, this time without giving up samples.
