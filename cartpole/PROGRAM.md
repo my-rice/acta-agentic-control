@@ -40,7 +40,7 @@ val_cartpole_score = val_mean_cost + (1 - val_success_rate) * FAIL_COST      (mi
 
 - `val_mean_cost` is the mean integrated cost under the frozen weights `prepare.EVAL_Q`.
 - `val_success_rate` is the fraction of ICs for which the pole holds within `[-0.05, 0.05]` rad of upright **and** the cart within `[-0.5, 0.5]` m of centre at **every** step of the final 2 s.
-- `prepare.FAIL_COST` = 96.15, the integrated cost of a zero-control rollout, measured once and frozen. `prepare.py` re-measures it on every import-time sanity check and aborts if the plant no longer matches it.
+- `prepare.FAIL_COST` = 96.15, the integrated cost of a zero-control rollout, measured once and frozen so the metric has no free weight. Running `prepare.py` directly re-measures it and aborts if the plant no longer produces that value; setup does this before the first run (Section 4, step 4), because a silent change here would rescale every score in the campaign.
 
 **There are no secondary metrics and no tie-breakers.** This is the whole selection rule, and it replaces the previous lexicographic rule (max `success_rate`, then min `mean_cost`, then min `time_to_upright`) for two reasons. `success_rate` saturates: it reaches 1.0 for nearly every competent controller and from then on carries no signal at all, so the search was in practice being ranked on a tie-breaker. And `mean_cost` on its own is not safe either — a controller that gives up cheaply can integrate less error than one that commits to a vigorous catch, so cost alone would reward not trying. Charging failures the do-nothing cost fixes both in one scalar, in cost units, with no weight to tune.
 
@@ -136,7 +136,8 @@ Work through these steps with the user.
 1. **Agree a run tag** (e.g. `exp01`, or a date). The branch is `cartpole_tuning/<tag>` and must not already exist; create it from the current main branch with `git checkout -b cartpole_tuning/<tag>`.
 2. **Read the in-scope files** in full: this `PROGRAM.md`, `prepare.py`, and `model.py`.
 3. **Initialize the records**: create `results.tsv` containing only the header row; reset `search_journal.md` so it holds no entries from previous experiments and its iteration count starts again at `0`; clear any `videos/` directory carried over from a previous experiment.
-4. **Confirm** all of the above before the first run.
+4. **Verify the plant** with `uv run python prepare.py`. It compiles the model, builds the validation ICs and re-measures the zero-control cost against the frozen `FAIL_COST`; it aborts if they disagree. A campaign must not start on a plant that no longer matches the constant its metric is scaled by.
+5. **Confirm** all of the above before the first run.
 
 ---
 
