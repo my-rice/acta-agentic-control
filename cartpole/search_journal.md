@@ -410,3 +410,50 @@ with `noise_sigma = 1.0`, so the useful signal is buried under noise twenty time
 its size and the plan cannot resolve a fine correction. That is a property of the
 optimizer, not of the weights. The next candidate should scale the exploration
 noise with distance from upright: wide while swinging up, narrow while balancing.
+
+## Iteration 10 — state-dependent exploration noise (status: `keep`)
+
+**Change.** The sampler's standard deviation is no longer constant. Three new
+parameters — `sigma_min = 0.1`, `gate_angle = 0.30` rad, `gate_vel = 1.5` rad/s —
+define a gate computed at the top of `plan` from the *current* state:
+`gate = min(1, max(|angle| / gate_angle, |pole_vel| / gate_vel))`, and the noise
+used for the rollouts is `sigma_min + (noise_sigma - sigma_min) * gate`. So the
+noise is the full 1.0 while the pole is down or spinning, and shrinks to 0.1 once
+the pole is up and slow. No cost weight was touched.
+
+**Why.** Iterations 8 and 9 both tried to fix the marginal hold from the cost
+side and both failed, which pointed at the optimizer instead. Balancing needs
+control corrections of order 0.05, and the sampler was exploring with a standard
+deviation of 1.0 — the useful signal sat under noise twenty times its size, so
+the weighted update near the balance point was mostly noise and the plan could
+not resolve a fine trim. The swing-up genuinely needs the wide noise, so the
+answer is to make the width depend on which job the controller is currently
+doing rather than pick one width for both.
+
+**What happened.** The best result of the search, and it fixed the regression
+iteration 7 introduced rather than trading against it. `val_cartpole_score`
+2.9070 -> **2.6940** s. `val_success_rate` 0.6500 -> **1.0000**, back to every IC
+holding. `val_time_to_upright` 6.4270 -> **2.7090** s, a collapse that says the
+late tolerance excursions are simply gone: the score and the settle time are now
+almost the same number, which is what it looks like when a run goes out once,
+comes up, and never leaves again. `val_mean_cost` 8.5703 -> 8.5256.
+`val_feasible = True` at 14.644 ms.
+
+**What the video shows.** The cleanest run so far by a wide margin. All three ICs
+pump up by the second or third tile, and from then on the frames are
+indistinguishable from one another — a vertical pole on a cart sitting dead
+centre. The final numbers are the striking part: |angle| = 0.002, 0.001 and
+0.001 rad and |cart| = 0.001, 0.003 and 0.003 m, one to two orders of magnitude
+tighter than any previous iteration, where the best had been 0.001–0.012 rad at
+0.009–0.037 m. The residual jitter visible in every earlier sheet is gone,
+because the controller is no longer injecting 1.0-sigma noise into a plan that
+only needs a whisper of force.
+
+**Decision.** Keep. New best: 2.6940 s at commit `6c4c8e6`.
+
+**Next.** The hold is essentially perfect and the score is now, once again,
+almost entirely swing-up transit time (2.69 s score against 2.71 s settle time).
+That is the last thing left to attack, and the gate parameters were picked by
+reasoning rather than measurement, so there is likely room in them; the budget
+also still has ~5 ms free. Worth running `test.py` on this controller first, to
+confirm the held-out batch agrees before pushing further.
