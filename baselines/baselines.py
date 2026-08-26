@@ -135,7 +135,7 @@ TASKS: dict[str, dict] = {
             # Lower bound: it failed to finish 1e4 plan calls within the timeout.
             "mean_plan_time_ms": 1000.0 * t / 1e4, "control_period_ms": 20.0,
         },
-        "agent_branch": "cartpole_tuning/exp01",
+        "agent_branch": "archive/cartpole_tuning-exp01",
         # (tsv column, metric key)  -- None means "filled in by the driver"
         "columns": [
             ("success_rate", "success_rate"),

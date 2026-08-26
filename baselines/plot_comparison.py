@@ -46,7 +46,7 @@ from report import arm_methods, load_baseline, score_of, _f
 
 # The agent branch each task is compared against.
 AGENT_BRANCHES = {
-    "cartpole": "cartpole_tuning/exp01",
+    "cartpole": "archive/cartpole_tuning-exp01",   # branch deleted; tag keeps it reachable
     "orca": "orca_tracking_tuning/exp02",
     "orca_inhand": "orca_inhand_tuning/exp04",
 }
@@ -398,46 +398,142 @@ def panel_secondary(ax, task: str, agent: list[dict], bl: list[dict],
         t.set_color(INK_2)
 
 
-def panel_champion(ax, task: str, agent_test: float | None,
-                   champs: dict[str, list[dict]], test_col: str) -> None:
-    """Held-out metric per arm: bar = arm mean, dots = its repeats."""
-    vals: dict[str, list[float]] = {}
-    if agent_test is not None:
-        vals["agent"] = [agent_test]
-    for arm in ("random", "bo"):
-        # One value per INDEPENDENT search (cartpole runs three per sampler), each
-        # already the mean of that champion's measurement repeats.  Pooling the
-        # repeats instead would report n=9 for what is really 3 searches re-timed
-        # 3x apiece, and the repeat spread is measurement noise, not search noise.
-        per_search = [float(np.mean([r[test_col] for r in champs[m] if test_col in r]))
-                      for m in arm_methods([{"method": a} for a in champs], arm)
-                      if any(test_col in r for r in champs.get(m, []))]
-        if per_search:
-            vals[arm] = per_search
+# What panel (b) plots, per task: (key in champion.log, axis label, is the
+# selection metric itself?).
+#
+# This MUST be the same quantity as the trace panel wherever it is measured.  The
+# PPO scores are composites of a non-negative RMSE plus non-negative penalties
+# (`reorient_score = orient_rmse + 1.0*drop_rate + 0.3*action_slew`,
+# `track_score = track_rmse + 0.015*hold_vel_rmse`), so plotting the held-out RMSE
+# *component* against the validation *composite* invites a comparison that is not
+# just incomparable but visibly absurd -- the part reading larger than the whole.
+# On orca_inhand it also inverted the result: by held-out RMSE, bo (0.2396) beats
+# random (0.2530); by the held-out score it is the other way round (0.3047 vs
+# 0.2707), because bo's champion buys RMSE with drop_rate and action_slew.
+HELDOUT = {
+    # log_key: the held-out value's key in champion.log.
+    # val_col: the SAME quantity measured on the validation batch, as a column of
+    #          both results.tsv and baseline_results.tsv.  The panel plots the pair,
+    #          so these two must name one quantity measured on two batches --
+    #          otherwise the panel repeats the very mismatch it exists to explain.
+    "cartpole": ("test_success_rate", "success_rate", "test_success_rate", True),
+    # PENDING the gea re-run: orca/test.py now prints test_track_score, but the
+    # agent's champion has not been re-scored yet, so the composite is not
+    # available for all three arms.  Until it is, the pair is track_rmse on both
+    # sides -- one quantity, two batches, internally consistent, and labelled as
+    # the component it is.
+    "orca": ("test_track_rmse", "track_rmse", "track_rmse", False),
+    "orca_inhand": ("reorient_score", "reorient_score", "reorient_score", True),
+}
 
-    order = [a for a in ARMS if a in vals]
+# The agent's held-out COMPOSITE, where its results.tsv carries only the RMSE
+# component.  Sourced from the tuning branch's own journal, not recomputed.
+AGENT_HELDOUT = {
+    "orca_inhand": (0.189516, "orca_inhand/search_journal.md:1432"),
+}
+
+
+def heldout_agent(task: str, rows: list[dict]) -> float | None:
+    """Panel (b)'s agent value: the composite when recorded, else the TSV column."""
+    if task in AGENT_HELDOUT:
+        return AGENT_HELDOUT[task][0]
+    return agent_champion(task, rows)[1]
+
+
+def champion_pair(task: str, agent_rows: list[dict], bl: list[dict],
+                  champs: dict[str, list[dict]], arm: str) -> tuple[float, float] | None:
+    """(validation, held-out) for one arm's champion -- the same config, twice.
+
+    Validation is the batch every arm selected on; held-out is a batch the
+    selection never saw.  The difference between them is the screening's
+    optimistic bias, which is the whole point of the panel.
+    """
+    log_key, val_col, _, _ = HELDOUT[task]
+    if arm == "agent":
+        pairs = incumbent_rows(task, agent_rows)
+        held = heldout_agent(task, agent_rows)
+        if not pairs or held is None:
+            return None
+        return _f(pairs[-1][1].get(val_col)), held
+    vals, helds = [], []
+    for m in arm_methods(bl, arm):
+        rows = [r for r in bl if r.get("method") == m]
+        reps = [r[log_key] for r in champs.get(m, []) if log_key in r]
+        pairs = incumbent_rows(task, rows)
+        if not reps or not pairs:
+            continue
+        vals.append(_f(pairs[-1][1].get(val_col)))
+        helds.append(float(np.mean(reps)))
+    if not vals:
+        return None
+    return float(np.mean(vals)), float(np.mean(helds))
+
+
+def panel_champion(ax, task: str, agent_rows: list[dict], bl: list[dict],
+                   champs: dict[str, list[dict]]) -> None:
+    """Each champion measured on both batches, as a gap.
+
+    Replaces a plain bar of the held-out number, which stated a value that
+    disagreed with the search trace and gave the reader nothing to explain the
+    disagreement with.  Here both measurements are on one row, so the gap is the
+    mark and its direction reads directly.
+    """
+    _, _, label, _ = HELDOUT[task]
+    maximize = TASKS[task]["direction"] == "maximize"
+    pairs = {a: p for a in ARMS if (p := champion_pair(task, agent_rows, bl, champs, a))}
+    order = [a for a in ARMS if a in pairs]
     ys = np.arange(len(order))[::-1]
+
     for y, arm in zip(ys, order):
-        v = vals[arm]
-        mean = float(np.mean(v))
-        ax.barh(y, mean, height=0.26, color=ARMS[arm], zorder=2)
-        if len(v) > 1:
-            # A surface ring keeps a dot readable where it sits on its own bar.
-            ax.scatter(v, [y] * len(v), s=11, color=SURFACE, zorder=3)
-            ax.scatter(v, [y] * len(v), s=5, color=INK, zorder=4)
-        ax.annotate(f"{mean:.4f}", (max(max(v), mean), y), fontsize=6.5,
-                    color=INK_2, va="center", ha="left", xytext=(6, 0),
-                    textcoords="offset points")
+        val, held = pairs[arm]
+        color = ARMS[arm]
+        ax.plot([val, held], [y, y], color=color, lw=1.4, zorder=2,
+                solid_capstyle="butt")
+        # Open = validation (what the search saw), filled = held-out (what it did
+        # not).  Shape carries which batch, so the arm keeps one colour per row.
+        ax.scatter([val], [y], s=26, facecolors=SURFACE, edgecolors=color,
+                   linewidths=1.2, zorder=3)
+        ax.scatter([held], [y], s=26, color=color, zorder=4)
+        worse = (held < val) if maximize else (held > val)
+        # Each label goes on the OUTER side of its own dot.  Keying the side to
+        # val/held instead would collide whenever held-out lands left of
+        # validation, which is every row on a maximize task.
+        same = abs(val - held) < 1e-9
+        for v in ((held,) if same else (val, held)):
+            outer_left = v <= min(val, held)
+            ax.annotate(f"{v:.4f}", (v, y), fontsize=6.5, color=INK_2, va="center",
+                        ha="right" if outer_left else "left",
+                        xytext=(-7 if outer_left else 7, 0),
+                        textcoords="offset points",
+                        path_effects=[pe.withStroke(linewidth=2.2, foreground=SURFACE)])
+        if worse and abs(val - held) > 1e-9:
+            ax.annotate("worse", ((val + held) / 2, y), fontsize=5.6, color=MUTED,
+                        va="bottom", ha="center", xytext=(0, 4),
+                        textcoords="offset points")
 
     ax.set_yticks(ys)
     ax.set_yticklabels([ARM_LABEL[a] for a in order], fontsize=7, color=INK_2)
     ax.tick_params(axis="y", length=0)
     ax.grid(False, axis="y")
     ax.grid(True, axis="x", color=GRID, lw=0.5)
-    ax.set_ylim(-0.6, len(order) - 0.4)
-    hi = max(max(v) for v in vals.values()) if vals else 1.0
-    ax.set_xlim(0, hi * 1.3)
-    ax.set_xlabel(test_col, fontsize=7.5, color=INK_2)
+    ax.set_ylim(-0.75, len(order) - 0.25)
+    flat = [v for p in pairs.values() for v in p]
+    lo, hi = min(flat), max(flat)
+    pad = max(hi - lo, hi * 0.06) * 0.55
+    ax.set_xlim(max(0.0, lo - pad), hi + pad)
+    # Tick only as far as the data: a success_rate cannot exceed 1.0, and the pad
+    # would otherwise put 1.02 on the axis.
+    ax.set_xticks([t for t in ax.get_xticks() if lo - pad <= t <= hi + 1e-9])
+    ax.set_xlabel(label, fontsize=7.5, color=INK_2)
+    handles = [plt.Line2D([], [], marker="o", ls="none", mfc=SURFACE, mec=INK_2,
+                          mew=1.1, ms=4.4, label="validation (selected on)"),
+               plt.Line2D([], [], marker="o", ls="none", color=INK_2, ms=4.4,
+                          label="held-out (never seen)")]
+    leg = ax.legend(handles=handles, frameon=False, fontsize=6.3, loc="best",
+                    handlelength=1.0, borderpad=0.2, labelspacing=0.35,
+                    handletextpad=0.4)
+    for t in leg.get_texts():
+        t.set_color(INK_2)
 
 
 # Everything descriptive that used to be printed into the PNG.  Returns the main
@@ -448,7 +544,6 @@ def caption(task: str) -> dict[str, str]:
     cfg = TASKS[task]
     agent = load_agent(task, branch)
     champ_row, _ = agent_champion(task, agent)
-    test_col = next(c for c, _ in cfg["columns"] if c.startswith("test_"))
     ident = (champ_row.get("iter") or champ_row.get("commit", "")[:7]) if champ_row else "?"
     per = len(cfg["seeds"] or [None])
     n_it = len(agent)
@@ -460,11 +555,23 @@ def caption(task: str) -> dict[str, str]:
         f"config every arm starts from. Only candidates an arm could actually adopt "
         f"enter its incumbent: for the agent that is the rows it kept, since its "
         f"protocol resets to the best kept commit after a discard.")
+    _, val_col, _, is_metric = HELDOUT[task]
     sub_heldout = (
-        f"Each arm's champion re-evaluated on the held-out batch (`{test_col}`). This "
-        f"is the reported result: a screening argmin over 60 noisy candidates is "
-        f"optimistically biased by the max-order statistic, so the search-trace "
-        f"endpoints are not comparable across arms of different budgets and these are.")
+        f"Each arm's champion -- the single config it would ship -- measured twice. "
+        f"The open marker is `{val_col}` on the **validation** batch, the data every "
+        f"arm selected on, and is the same number the search trace ends at. The "
+        f"filled marker is the same config re-scored on the **held-out** batch, "
+        f"which the selection never saw. The line between them is the screening's "
+        f"optimistic bias: picking the best of 60 noisy candidates flatters the "
+        f"winner, so the held-out marker is the honest result and the gap length is "
+        f"how much of each arm's apparent win was selection luck."
+        + ("" if is_metric else
+           f" Both markers are `track_rmse`, the RMSE component of `track_score`, "
+           f"not the score: `orca/test.py` has been extended to print "
+           f"`test_track_score` but the agent's champion has not yet been re-scored "
+           f"on gea, so the composite is not yet available for all three arms. Using "
+           f"the component keeps the two markers one quantity on two batches, which "
+           f"is what this panel compares."))
 
     lead = (
         f"**Agentic tuning versus parametric search on `{task}`.** The agent arm is "
@@ -548,8 +655,6 @@ def figures(task: str, out_dir: Path) -> dict[str, Path]:
     agent = load_agent(task, branch)
     bl = load_baseline(task)
     base_row = next((r for r in agent if r.get("status") == "baseline"), None)
-    test_col = next(c for c, _ in TASKS[task]["columns"] if c.startswith("test_"))
-    _, agent_test = agent_champion(task, agent)
 
     fig, ax = new_fig(TRACE_SIZE)
     panel_trace(ax, task, agent, bl, base_row)
@@ -557,7 +662,7 @@ def figures(task: str, out_dir: Path) -> dict[str, Path]:
     trace = save(fig, out_dir / f"{task}_{SUFFIX['trace']}.png")
 
     fig, ax = new_fig(BAR_SIZE)
-    panel_champion(ax, task, agent_test, baseline_champions(task), test_col)
+    panel_champion(ax, task, agent, bl, baseline_champions(task))
     fig.subplots_adjust(top=0.975, bottom=0.145, left=0.21, right=0.975)
     heldout = save(fig, out_dir / f"{task}_{SUFFIX['heldout']}.png")
 
@@ -580,7 +685,8 @@ def table(task: str) -> str:
     test_col = next(c for c, _ in TASKS[task]["columns"] if c.startswith("test_"))
     champs = baseline_champions(task)
     base_row = next((r for r in agent if r.get("status") == "baseline"), None)
-    champ_row, agent_test = agent_champion(task, agent)
+    agent_test = heldout_agent(task, agent)
+    hkey = HELDOUT[task][0]
 
     cap = caption(task)
     lines = [f"## `{task}`", "",
@@ -622,7 +728,7 @@ def table(task: str) -> str:
         for m in arm_methods(bl, arm):
             rows = [r for r in bl if r.get("method") == m]
             _, ys = incumbent_trace(task, rows)
-            reps = [r[test_col] for r in champs.get(m, []) if test_col in r]
+            reps = [r[hkey] for r in champs.get(m, []) if hkey in r]
             held = (f"`{np.mean(reps):.6f}`" + (f" (n={len(reps)})" if len(reps) > 1 else "")
                     ) if reps else "—"
             lines.append(f"| {m} | `baselines/exp01` | {len(rows)} | "
