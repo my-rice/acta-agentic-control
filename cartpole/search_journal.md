@@ -572,3 +572,38 @@ left in it. The iteration-10 gate parameters (`sigma_min`, `gate_angle`,
 `gate_vel`) were never measured at all and are the last untouched piece of the
 mechanism that produced the two biggest structural gains, so they are the
 sensible next target.
+
+## Iteration 14 — wider swing-up exploration (status: `discard`)
+
+**Change.** `noise_sigma` 1.0 -> 2.0. Because iteration 10 gated the noise, this
+only affects the swing-up regime; the balancing noise is still `sigma_min = 0.1`.
+
+**Why.** What is left in the score is transit time, and time-optimal pumping of a
+cart-pole is essentially bang-bang. Sampling with a standard deviation of 2.0
+against a `[-1, 1]` actuator makes most samples saturate, so the population is
+concentrated on the near-bang-bang plans the pump actually wants, and the gate
+means nothing is risked at the hold.
+
+**What happened.** `val_cartpole_score = 1.8420` s — **identical** to the best, to
+all four decimals, not a decrease, so the rule makes it a discard. The report-only
+numbers moved a hair in both directions: `val_mean_cost` 7.5185 -> 7.4737
+(slightly better) and `val_time_to_upright` 1.8730 -> 1.8770 s (slightly worse).
+`val_success_rate = 1.0000`, `val_feasible = True` at 14.323 ms.
+
+**What the video shows.** Indistinguishable from iteration 13, which is what an
+identical score to four decimals implies: hanging at t = 0, horizontal at t = 1 s,
+vertical at t = 2 s, then still. Final |angle| = 0.004, 0.001, 0.005 rad and
+|cart| = 0.030, 0.056, 0.030 m, the same quality as before. The interpretation is
+that the change is a no-op in effect rather than a wrong direction: at
+`sigma = 1.0` the samples already clip to the rails often enough during the pump
+that doubling the width adds no new behaviour, it just moves probability mass
+that was already saturating.
+
+**Decision.** Discard — the score did not decrease. Best stays 1.8420 s at commit
+`e8ddf31`; `model.py` reset to that state.
+
+**Next.** This says the swing-up is no longer exploration-limited, so widening or
+sharpening the sampler will not buy the remaining transit time. The one lever
+that has produced a clear gain twice and has not been pushed since iteration 7 is
+the horizon, and the budget has ~5 ms free: a horizon of 70 measured 17.45 ms in
+the sweep, which fits.
