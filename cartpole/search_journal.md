@@ -80,3 +80,46 @@ the hanging position (the gradient of `angle^2` vanishes at `angle = pi`), so
 there is little signal telling MPPI to start pumping. The next candidate should
 reshape the swing-up half of the cost, e.g. an energy-based pumping term, while
 keeping the quadratic near upright for the catch.
+
+## Iteration 2 — energy-shaping term in `stage_cost` (status: `keep`)
+
+**Change.** Added a normalized pole-energy error term to `stage_cost`:
+`w_energy * (0.5*alpha*pole_vel^2 + cos(angle) - 1)^2` with a new
+`w_energy = 30.0` in `PARAMS`. The constant `alpha = I_hinge / (m*g*l_com)` is
+read off the compiled model in a new `MPPIController._energy_alpha` (it comes
+out at 0.0702) so nothing is hard-coded; it is stashed into `self.params` so the
+`stage_cost` signature is unchanged. The term is exactly zero on the upright
+equilibrium at rest, so it costs the stabilizer nothing.
+
+**Why.** After iteration 1 the controller holds the pole on 19 of 20 ICs, so
+what is left in the score is transit time, not failure: `time_to_upright` was
+5.81 s against a 4.88 s score. `angle**2` is stationary at the hanging position,
+so it gives MPPI almost no reason to start pumping, and `alpha` implies a
+pendulum period of 1.66 s while the horizon is only 0.8 s — less than half a
+period, so the planner cannot see a pump pay off within its own lookahead.
+Energy is the natural surrogate for that missing lookahead: it tells the planner
+a swing is progress even when the angle has not improved yet.
+
+**What happened.** `val_cartpole_score` 4.8770 -> **4.8680** s, a decrease, so by
+the rule this is a keep — but it is a 0.2 % decrease, essentially nothing. The
+clearer movements are `val_success_rate` 0.9500 -> **1.0000** (the last failing
+IC now holds) and `val_time_to_upright` 5.8050 -> 5.4920 s. `val_mean_cost`
+8.9583 -> 8.9325. `val_feasible = True` at 11.220 ms, the extra term costs
+0.4 ms.
+
+**What the video shows.** Qualitatively very close to iteration 1, which matches
+the tiny metric change. All three ICs swing up in one pump and hold; the settled
+pole is vertical and the cart parks within 0.03–0.10 m of centre. The visible
+difference is in the middle of the swing: the pole passes through horizontal
+looking more committed, with less of the hesitant back-and-forth of iteration 1,
+and IC 2 in particular reaches vertical noticeably earlier in its row of tiles.
+The catch itself is unchanged.
+
+**Decision.** Keep (score decreased, and success is now 1.00 which removes the
+single remaining hold failure). New best: 4.8680 s at commit `d922bfe`.
+
+**Next.** The energy term helped the pump but barely moved the score, which says
+the bottleneck is not the shaping — it is that the planner still only sees 0.8 s
+ahead while a swing takes 1.7 s. The next candidate should buy lookahead
+directly: roughly double the horizon and pay for it out of the sample count so
+the step stays inside the 20 ms budget.
