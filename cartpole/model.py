@@ -13,7 +13,7 @@ import prepare
 # ===========================================================================
 
 PARAMS = {
-    "horizon": 60,          # planning horizon [control steps]
+    "horizon": 70,          # planning horizon [control steps]
     "n_samples": 768,       # MPPI rollouts per control step
     "temperature": 0.5,     # MPPI lambda: floor on the softmax temperature
     "temp_frac": 0.1,       # softmax temperature as a fraction of the cost spread
