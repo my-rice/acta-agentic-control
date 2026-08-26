@@ -466,3 +466,46 @@ against `val_cartpole_score = 2.6940`, `test_success_rate = 1.0000`,
 14.750 ms. So the controller is not fitted to the 20 validation ICs; it behaves
 the same on twice as many unseen ones. Recorded in the `test_*` columns of the
 iteration-10 row of `results.tsv`.
+
+## Iteration 11 — temperature set from the cost spread (status: `keep`)
+
+**Change.** The softmax temperature is no longer the fixed `lambda = 0.5`. A new
+`temp_frac = 0.2` makes it `max(temperature, temp_frac * (costs.mean() -
+costs.min()))`, recomputed from this step's own sample costs; the old
+`temperature` entry survives as a floor.
+
+**Why.** I instrumented the weighting before choosing this, and the result was
+stark. The sample costs span about 4000 during the swing-up and about 80 at the
+hold, so a single fixed lambda cannot serve both. At lambda = 0.5 the measured
+effective sample size was **1.0 out of 768** while pumping and 34 at the hold:
+the controller was paying for 768 rollouts and using one. That is best-of-N
+random shooting, not a path integral, and it explains why every previous attempt
+to buy quality with more samples returned so little. Scaling the temperature with
+the spread keeps the weighting informative in both regimes — at `temp_frac = 0.2`
+the same instrumentation puts the effective sample size in the hundreds
+throughout.
+
+**What happened.** The largest gain since iteration 1. `val_cartpole_score`
+2.6940 -> **1.8600** s, a 31 % drop, with `val_success_rate` holding at
+**1.0000**. `val_time_to_upright` 2.7090 -> **1.9330** s and `val_mean_cost`
+8.5256 -> 7.9828, so every reported number improved together, which has not
+happened before in this search. `val_feasible = True` at 15.084 ms; the change
+costs nothing, it is two reductions over an array already in cache.
+
+**What the video shows.** A tiled sheet at one-second intervals over the first
+5 s makes the difference plain: every IC is hanging at t = 0, roughly horizontal
+at t = 1 s, and vertical at t = 2 s. One clean pump, no second swing, no
+hesitation — where iteration 10 needed most of 3 s. The hold is as good as
+iteration 10's, finishing at |angle| = 0.002, 0.003 and 0.006 rad; the cart is
+slightly less perfectly centred than iteration 10 (0.089, 0.062, 0.008 m against
+0.001–0.003 m) but comfortably inside the box and stationary. Trading a few
+centimetres of cart offset for most of a second of swing-up is exactly the trade
+the metric wants.
+
+**Decision.** Keep. New best: 1.8600 s at commit `e9b0a45`.
+
+**Next.** The swing-up is now close to one clean pump and the remaining 1.86 s is
+mostly the physical transit itself, so further gains there will be small. The
+newly-introduced `temp_frac` was picked from one instrumented episode and is the
+obvious thing to probe next, together with the gate parameters from iteration 10,
+which were never measured at all.
