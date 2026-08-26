@@ -6,7 +6,25 @@ readme = "README.md"
 requires-python = ">=3.10,<3.14"
 dependencies = [
     "mjlab>=1.3,<2",
+    "optuna>=4.9.0",
+    # Declared explicitly only so the cu128 source below can bind them:
+    # tool.uv.sources applies to direct dependencies, not transitive ones.
+    "torch>=2.7",
+    "torchvision",
 ]
 
 [tool.uv]
 package = false
+
+# torch's default PyPI wheels are CUDA 13 builds, which need driver >= 580.
+# The gea server runs 550 (CUDA 12.4), so take the CUDA 12.8 build instead: it
+# covers gea's RTX 4090 (sm_89) and this laptop's RTX 5070 Ti (sm_120), so a
+# single lock serves both machines.
+[[tool.uv.index]]
+name = "pytorch-cu128"
+url = "https://download.pytorch.org/whl/cu128"
+explicit = true
+
+[tool.uv.sources]
+torch = { index = "pytorch-cu128" }
+torchvision = { index = "pytorch-cu128" }

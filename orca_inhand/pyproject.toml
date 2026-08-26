@@ -5,8 +5,35 @@ description = "Agentic AI for control: autonomous RL-controller tuning for the O
 readme = "README.md"
 requires-python = ">=3.10,<3.14"
 dependencies = [
-    "mjlab>=1.3,<2",
+    # Pinned to the versions that produced the recorded results, so the server
+    # reproduces this environment instead of resolving newer ones.
+    "mjlab==1.5.2",
+    "mujoco==3.10.0",
+    "mujoco-warp==3.10.0.2",
+    "warp-lang==1.15.0",
+    # numpy left unpinned: 2.4.6 needs Python >=3.11 and this project
+    # declares >=3.10, so pinning it would force requires-python up.
+    # Used by baselines/baselines.py; was installed but never declared, so
+    # `uv sync` would have pruned it.
+    "optuna>=4.9.0",
+    # Declared explicitly only so the cu128 source below can bind them:
+    # tool.uv.sources applies to direct dependencies, not transitive ones.
+    "torch>=2.7",
+    "torchvision",
 ]
 
 [tool.uv]
 package = false
+
+# torch's default PyPI wheels are CUDA 13 builds, which need driver >= 580.
+# The gea server runs 550 (CUDA 12.4), so take the CUDA 12.8 build instead: it
+# covers gea's RTX 4090 (sm_89) and this laptop's RTX 5070 Ti (sm_120), so a
+# single lock serves both machines.
+[[tool.uv.index]]
+name = "pytorch-cu128"
+url = "https://download.pytorch.org/whl/cu128"
+explicit = true
+
+[tool.uv.sources]
+torch = { index = "pytorch-cu128" }
+torchvision = { index = "pytorch-cu128" }

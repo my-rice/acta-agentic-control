@@ -204,19 +204,19 @@ iter	commit	cartpole_score	feasible	success_rate	mean_cost	time_to_upright	plan_
 5. `success_rate`: the held-upright fraction (report, a term of the score);
 6. `mean_cost`: the integrated frozen quadratic cost (report, a term of the score);
 7. `time_to_upright`: mean seconds to settle upright (report only);
-7. `plan_time_ms`: mean per-step planning time (report; drives `feasible`);
-8. `test_cartpole_score`: the held-out selection metric, from `test.py` if run, otherwise `NA`;
-9. `test_success_rate`: from `test.py` if run, otherwise `NA`;
-9. `test_mean_cost`: from `test.py` if run, otherwise `NA`;
-10. `test_time_to_upright`: from `test.py` if run, otherwise `NA`;
+8. `plan_time_ms`: mean per-step planning time (report; drives `feasible`);
+9. `test_cartpole_score`: the held-out selection metric, from `test.py` if run, otherwise `NA`;
+10. `test_success_rate`: from `test.py` if run, otherwise `NA`;
+11. `test_mean_cost`: from `test.py` if run, otherwise `NA`;
+12. `test_time_to_upright`: from `test.py` if run, otherwise `NA`;
 
 `test.py` reports the held-out score and every term of it, so record all of them.
 Recording only a term would leave the held-out result incomparable with every
 validation number in this file, and the score cannot be reconstructed from a term
 afterwards.
-9. `status`: `keep` or `discard`;
-10. `video`: the path of this iteration's mp4;
-11. `description`: a short explanation of what the iteration changed.
+13. `status`: `keep` or `discard`;
+14. `video`: the path of this iteration's mp4;
+15. `description`: a short explanation of what the iteration changed.
 
 If a run crashes with no valid result, record `cartpole_score=inf`, `success_rate=0`, `feasible=NA`,
 `status=discard`, and a short crash description.

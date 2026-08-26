@@ -1,0 +1,10 @@
+
+agent champion (iter 12): test_orient_rmse = 0.162172  [recorded on its own tuning branch]
+
+random champion (iter 17): {'action_rate': -0.011340576771365447, 'desired_kl': 0.010785211933206838, 'keep_held_std': 0.035807357067065226, 'keep_held_w': 1.7922829755101048, 'reorient_reach': -0.43940974265763855, 'reorient_std': 1.6502472407153304}
+  repeat 0: test_orient_rmse=0.252963  reorient_score=0.270739
+
+bo champion (iter 41): {'action_rate': -0.18699109379386242, 'desired_kl': 0.04860340691723925, 'keep_held_std': 0.08830788691538385, 'keep_held_w': 3.0632294395965114, 'reorient_reach': -0.3453576250035291, 'reorient_std': 0.1339980989954931}
+  repeat 0: test_orient_rmse=0.239593  reorient_score=0.304682
+
+Held-out batch: cartpole TEST_IC_SEED/N_TEST_ICS, PPO TEST_SEED/TEST_NUM_ENVS.
