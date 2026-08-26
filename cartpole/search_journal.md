@@ -607,3 +607,33 @@ sharpening the sampler will not buy the remaining transit time. The one lever
 that has produced a clear gain twice and has not been pushed since iteration 7 is
 the horizon, and the budget has ~5 ms free: a horizon of 70 measured 17.45 ms in
 the sweep, which fits.
+
+## Iteration 15 — horizon 70 (status: `discard`)
+
+**Change.** `horizon` 60 -> 70 (1.4 s of lookahead), `n_samples` left at 768.
+
+**Why.** The horizon produced clear gains twice (iterations 3 and 7) and had not
+been touched since, and iteration 14 ruled out exploration width as the remaining
+limit on transit time. A timing sweep put horizon 70 at 17.45 ms, inside budget.
+
+**What happened.** Marginally worse, not better: `val_cartpole_score` 1.8420 ->
+**1.8820** s. `val_time_to_upright` 1.8730 -> 2.0490 s and `val_mean_cost`
+7.5185 -> 7.8293. `val_success_rate = 1.0000`, `val_feasible = True` at
+15.319 ms.
+
+**What the video shows.** The swing-up profile is unchanged — vertical by
+t = 2 s in all three ICs — so the extra lookahead neither helped nor hurt the
+pump. The visible difference is IC 1, which overshoots on the catch and settles
+noticeably off-centre at |cart| = 0.291 m, against 0.029 m for the same IC at
+horizon 60, with the pole at 0.014 rad rather than 0.000. With 768 samples spread
+over 70 steps instead of 60 the plan is a little less well resolved, and it shows
+up in the part of the manoeuvre that needs the most precision.
+
+**Decision.** Discard. Best stays 1.8420 s at commit `e8ddf31`; `model.py` reset
+to that state.
+
+**Next.** The horizon is now past its useful point at this sample count, so that
+lever is exhausted too. One standard MPC element has never been tried in this
+search: the cost weights every step of the horizon equally, so a plan that is
+roughly right throughout scores the same as one that ends precisely on target.
+A terminal cost on the final state is the natural remaining structural change.
