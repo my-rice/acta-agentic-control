@@ -16,7 +16,7 @@ PARAMS = {
     "horizon": 60,          # planning horizon [control steps]
     "n_samples": 768,       # MPPI rollouts per control step
     "temperature": 0.5,     # MPPI lambda: floor on the softmax temperature
-    "temp_frac": 0.5,       # softmax temperature as a fraction of the cost spread
+    "temp_frac": 0.2,       # softmax temperature as a fraction of the cost spread
     "noise_sigma": 1.0,     # exploration std while far from upright
     "sigma_min": 0.1,       # exploration std once balancing
     "gate_angle": 0.30,     # rad: angle at which the noise is fully wide
