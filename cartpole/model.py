@@ -27,6 +27,7 @@ PARAMS = {
     "w_control": 0.01,      # cost weight: control effort
     "w_energy": 30.0,       # cost weight: pole energy error from the upright orbit
     "w_bound": 60.0,        # cost weight: cart excursion beyond the success bound
+    "w_terminal": 25.0,     # multiplier on the final horizon step of the state cost
     "max_threads": 96,      # rollout worker cap (the real-time budget is the limit)
 }
 
@@ -74,7 +75,17 @@ def stage_cost(states: np.ndarray, controls: np.ndarray, idx: dict[str, int],
         + params["w_bound"] * excess**2
     ).sum(axis=1)
     effort = params["w_control"] * (controls**2).sum(axis=1)
-    return traj + effort
+
+    # Terminal cost. The running cost weights every step of the horizon equally,
+    # so a plan that is roughly right throughout scores the same as one that ends
+    # precisely on target; charging the final state as if it were `w_terminal`
+    # steps makes the planner care where the horizon actually lands.
+    terminal = params["w_terminal"] * (
+        params["w_angle"] * angle[:, -1] ** 2
+        + params["w_cart"] * cart[:, -1] ** 2
+        + params["w_velocity"] * (cart_vel[:, -1] ** 2 + pole_vel[:, -1] ** 2)
+    )
+    return traj + effort + terminal
 
 
 class MPPIController:
