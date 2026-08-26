@@ -42,14 +42,6 @@ CART_LIMIT = 1.8             # rail half-length (model joint range); reference o
 # reshaping the controller's own cost cannot inflate/deflate this number.
 EVAL_Q = {"q_angle": 1.0, "q_cart": 0.1, "q_ctrl": 0.01}
 
-# FROZEN failure charge for `cartpole_score`, in the same units as `mean_cost`.
-# An initial condition that does not end up held upright is charged what doing
-# nothing would have cost: the integrated EVAL_Q cost of a zero-control rollout
-# from the first validation IC, measured once and frozen here rather than
-# recomputed, so the metric cannot drift.  The __main__ sanity check re-measures
-# it and fails loudly if the plant ever changes underneath this number.
-FAIL_COST = 96.15
-
 # Seeds.
 IC_SEED = 4242               # validation initial conditions.
 TEST_IC_SEED = 90210         # held-out initial conditions (test.py only).
@@ -65,17 +57,31 @@ IC_ANGLE_DOWN = np.pi
 IC_ANGLE_PERTURB = 0.15      # rad.
 IC_CART_PERTURB = 0.10       # m.
 
-# The SELECTION metric: one scalar, minimized, subject to the real-time gate.
-#   cartpole_score = mean over ICs of [ cost_i + (1 - success_i) * FAIL_COST ]
-#                  = mean_cost + (1 - success_rate) * FAIL_COST
-# Each IC is charged its integrated quadratic cost, plus the do-nothing cost if
-# the controller failed to hold the pole upright.  `success_rate` alone saturates
-# at 1.0 for nearly every competent controller and then carries no signal, which
-# is why it is no longer the headline; `mean_cost` alone would prefer a
-# controller that gives up cheaply over one that commits to the catch.  There
-# are no tie-breakers: `time_to_upright` is not a separate criterion because the
-# integrated cost already charges for a slow swing-up.
-VALIDATION_METRIC = "cartpole_score"   # minimize (subject to feasibility).
+# The SELECTION metric: one scalar in SECONDS, minimized, subject to the
+# real-time gate.
+#
+#   cartpole_score = mean over ICs of (seconds with |angle| > ANGLE_SUCCESS
+#                                      or |cart| > CART_SUCCESS_BOUND)
+#
+# "How long was the pole not where it should be."  Range 0 .. EPISODE_LENGTH_S.
+# It reuses the thresholds that already define success, so it inherits the task's
+# own notion of doing it right instead of inventing a second one, and it needs no
+# weights, no reference scale and no exchange rate: there is only one quantity.
+#
+# It replaces every criterion the old lexicographic rule used, structurally:
+#   - never swings up            -> ~EPISODE_LENGTH_S, the worst attainable value
+#   - swings up slowly           -> large, so `time_to_upright` is subsumed rather
+#                                   than being a separate tie-break
+#   - holds at 0.1 rad, outside  -> penalised.  This is the case an integrated
+#     the 0.05 rad tolerance        quadratic cost is BLIND to: at the tolerance
+#                                   boundary angle^2 = 0.0025 against 0.0225 at
+#                                   0.15 rad, a ~0.04 difference in a cost
+#                                   spanning 7..96, while success flips outright.
+#   - fast and tight             -> near 0, and still ordered against other good
+#                                   controllers, so it does not saturate the way
+#                                   `success_rate` does (it hit exactly 1.00 for
+#                                   71 of the 312 feasible candidates ever run).
+VALIDATION_METRIC = "cartpole_score"   # minimize, in seconds (subject to feasibility).
 
 
 # ---------------------------------------------------------------------------
@@ -131,12 +137,15 @@ def score_controller(
     hold the returned control for DECIMATION sim steps.
 
     Returns a dict:
-      * ``cartpole_score``      - the SELECTION metric (HEADLINE, minimize):
-                                   ``mean_cost + (1 - success_rate) * FAIL_COST``
+      * ``cartpole_score``      - the SELECTION metric (HEADLINE, minimize), mean
+                                   seconds per IC out of the success tolerance
       * ``success_rate``        - fraction of ICs upright AND cart-bounded for the
                                    whole final settle window   (report, maximize)
-      * ``mean_time_to_upright``- mean seconds until the pole settles upright for
-                                   good (censored at EPISODE_LENGTH_S)  (minimize)
+      * ``mean_time_to_upright``- mean seconds until the run enters the final
+                                   in-tolerance streak that lasts to the end of
+                                   the episode; EPISODE_LENGTH_S if it never
+                                   does, or if it leaves tolerance again before
+                                   the end   (report, minimize)
       * ``mean_cost``           - mean integrated FROZEN quadratic cost  (minimize)
       * ``mean_plan_time_ms``   - mean per-step wall-clock planning time
       * ``control_period_ms``   - the real-time budget
@@ -149,6 +158,7 @@ def score_controller(
     controller = build_controller()
 
     successes = []
+    times_out = []          # seconds per IC outside the success box: the metric
     times_to_upright = []
     costs = []
     plan_times = []  # per-step, pooled across all ICs.
@@ -194,12 +204,20 @@ def score_controller(
         centred = np.abs(carts[settle]) <= CART_SUCCESS_BOUND
         successes.append(bool(np.all(upright & centred)))
 
-        # Time until the pole settles upright for good: start of the final
-        # contiguous in-threshold streak that reaches the episode end.
-        out = np.abs(angles) > ANGLE_SUCCESS
-        last_out = np.max(np.where(out)[0]) if out.any() else -1
-        t_settle_step = last_out + 1  # 0..NUM_CONTROL_STEPS
-        times_to_upright.append(min(t_settle_step * dt, EPISODE_LENGTH_S))
+        # The selection metric, per IC: seconds spent outside the success box.
+        # Computed over the WHOLE episode, so a slow swing-up and a sloppy hold
+        # are charged by the same number and neither needs its own term.
+        out_of_tol = (np.abs(angles) > ANGLE_SUCCESS) | (np.abs(carts) > CART_SUCCESS_BOUND)
+        times_out.append(float(np.count_nonzero(out_of_tol)) * CONTROL_PERIOD)
+
+        # Time until the controller settles for good: the start of the final
+        # contiguous in-tolerance streak that reaches the episode end.  Uses the
+        # SAME `out_of_tol` predicate as the score and as `success`, so all three
+        # agree on what "in tolerance" means -- it previously tested the angle
+        # only, and could report an early settle for a run that failed because
+        # the cart had drifted out of bounds.
+        last_out = int(np.max(np.where(out_of_tol)[0])) if out_of_tol.any() else -1
+        times_to_upright.append((last_out + 1) * dt)   # 0 .. EPISODE_LENGTH_S
 
         cost = dt * float(
             np.sum(q["q_angle"] * angles**2
@@ -211,14 +229,8 @@ def score_controller(
     controller.close()
 
     mean_plan_time_ms = float(np.mean(plan_times) * 1e3)
-    # Per-IC, which is the definition: each IC costs its integrated quadratic
-    # cost, plus the do-nothing charge if it was not held upright.  Equal to
-    # mean_cost + (1 - success_rate) * FAIL_COST, computed this way so the code
-    # reads like the definition.
-    cartpole_score = float(np.mean([c + (0.0 if ok else FAIL_COST)
-                                    for c, ok in zip(costs, successes)]))
     return {
-        "cartpole_score": cartpole_score,
+        "cartpole_score": float(np.mean(times_out)),
         "success_rate": float(np.mean(successes)),
         "mean_time_to_upright": float(np.mean(times_to_upright)),
         "mean_cost": float(np.mean(costs)),
@@ -341,13 +353,6 @@ def main() -> None:
             mujoco.mj_step(model, data)
         theta = wrap_angle(data.qpos[1])
         cost += CONTROL_PERIOD * (q["q_angle"] * theta**2 + q["q_cart"] * data.qpos[0] ** 2)
-    # FAIL_COST is frozen, so verify the plant still produces the value it was
-    # measured from.  A silent change here would rescale the selection metric.
-    if abs(cost - FAIL_COST) > 0.5:
-        raise SystemExit(
-            f"[prepare] FATAL: zero-control cost {cost:.2f} no longer matches the "
-            f"frozen FAIL_COST {FAIL_COST}. The plant or EVAL_Q changed; "
-            f"cartpole_score is not comparable with anything recorded before.")
     print(f"[prepare] zero-control final |angle|={abs(wrap_angle(data.qpos[1])):.3f} rad, "
           f"integrated cost={cost:.2f}  OK")
 

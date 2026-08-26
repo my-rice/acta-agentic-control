@@ -130,13 +130,12 @@ TASKS: dict[str, dict] = {
         # scored -- the far corner of the space (160 x 1024) would need ~29 min.
         "nominal_s": 140,
         "timeout_metrics": lambda t: {
-            # A timeout is a total failure on every IC, so its score is the failure
-            # charge itself: cartpole_score = mean_cost + (1 - 0) * FAIL_COST with
-            # no cost accrued that we can measure.  It MUST be a finite number --
-            # leaving it NaN (as `mean_cost` is) would make `score_of` return None
-            # and the candidate would silently vanish from the sweep instead of
-            # counting as the worst possible result.
-            "cartpole_score": 96.15,
+            # A timeout never produced a trajectory, so it was out of tolerance for
+            # the whole episode: the worst attainable score, EPISODE_LENGTH_S.  It
+            # MUST be a finite number -- leaving it NaN (as `mean_cost` is) would
+            # make `score_of` return None and the candidate would silently vanish
+            # from the sweep instead of counting as the worst possible result.
+            "cartpole_score": 10.0,
             "success_rate": 0.0, "feasible": False,
             "mean_cost": float("nan"), "mean_time_to_upright": float("nan"),
             # Lower bound: it failed to finish 1e4 plan calls within the timeout.

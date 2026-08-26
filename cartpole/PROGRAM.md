@@ -28,23 +28,14 @@ Each control step it samples many noisy control sequences over a finite horizon,
 
 ### Metric
 
-The selection metric to **minimize** is **`val_cartpole_score`**. It is a single number, defined per initial condition (IC):
+The selection metric to **minimize** is **`val_cartpole_score`**, measured in **seconds**. For each initial condition, the time the pole spent outside the success tolerance, i.e. `|angle| > 0.05` rad from upright, or `|cart| > 0.5` m from centre over the whole 10 s episode. The score is the mean of that over the validation ICs.
 
-> Each IC costs its integrated frozen quadratic cost. If the controller did not end up **holding** the pole upright on that IC, it is additionally charged `prepare.FAIL_COST` — what doing nothing would have cost.
-
-Averaged over the validation ICs that is exactly
-
-```
-val_cartpole_score = val_mean_cost + (1 - val_success_rate) * FAIL_COST      (minimize)
-```
+The following metrics are reported, because they can be useful for describing behaviour in the journal but none of them is selected on.
 
 - `val_mean_cost` is the mean integrated cost under the frozen weights `prepare.EVAL_Q`.
 - `val_success_rate` is the fraction of ICs for which the pole holds within `[-0.05, 0.05]` rad of upright **and** the cart within `[-0.5, 0.5]` m of centre at **every** step of the final 2 s.
-- `prepare.FAIL_COST` = 96.15, the integrated cost of a zero-control rollout, measured once and frozen so the metric has no free weight. Running `prepare.py` directly re-measures it and aborts if the plant no longer produces that value; setup does this before the first run (Section 4, step 4), because a silent change here would rescale every score in the campaign.
+- `val_time_to_upright` is the mean, over the validation ICs, of the time at which the run enters the final in-tolerance streak: the last stretch of `|angle| <= 0.05` rad and `|cart| <= 0.5` m that runs unbroken to the end of the episode. It is `0` s if the run is in tolerance from the first step, and the full `10` s if it never reaches tolerance, or reaches it but leaves again before the end.
 
-**There are no secondary metrics and no tie-breakers.** This is the whole selection rule, and it replaces the previous lexicographic rule (max `success_rate`, then min `mean_cost`, then min `time_to_upright`) for two reasons. `success_rate` saturates: it reaches 1.0 for nearly every competent controller and from then on carries no signal at all, so the search was in practice being ranked on a tie-breaker. And `mean_cost` on its own is not safe either — a controller that gives up cheaply can integrate less error than one that commits to a vigorous catch, so cost alone would reward not trying. Charging failures the do-nothing cost fixes both in one scalar, in cost units, with no weight to tune.
-
-`val_time_to_upright` is **reported but not selected on**: the integrated cost already charges for a slow swing-up, so it added no independent information.
 
 ### The real-time gate
 
@@ -76,12 +67,12 @@ Runtime outputs: `run.log` (git-ignored), and the tracked records `results.tsv`,
 
 `train.py` prints:
 
-- `val_cartpole_score` — the selection metric (minimize)
-- `val_feasible` — the real-time gate (keep only if `True`)
-- `val_success_rate` — report (a term of the score)
-- `val_mean_cost` — report (a term of the score)
-- `val_time_to_upright` — report only, not selected on
-- `val_plan_time_ms` — mean per-step planning time, with the budget alongside
+- `val_cartpole_score`: the selection metric, seconds out of tolerance (minimize)
+- `val_feasible`: the real-time gate (keep only if `True`)
+- `val_success_rate`: report only
+- `val_mean_cost`: report only
+- `val_time_to_upright`: report only
+- `val_plan_time_ms`: mean per-step planning time, with the budget alongside
 
 ---
 
@@ -136,7 +127,7 @@ Work through these steps with the user.
 1. **Agree a run tag** (e.g. `exp01`, or a date). The branch is `cartpole_tuning/<tag>` and must not already exist; create it from the current main branch with `git checkout -b cartpole_tuning/<tag>`.
 2. **Read the in-scope files** in full: this `PROGRAM.md`, `prepare.py`, and `model.py`.
 3. **Initialize the records**: create `results.tsv` containing only the header row; reset `search_journal.md` so it holds no entries from previous experiments and its iteration count starts again at `0`; clear any `videos/` directory carried over from a previous experiment.
-4. **Verify the plant** with `uv run python prepare.py`. It compiles the model, builds the validation ICs and re-measures the zero-control cost against the frozen `FAIL_COST`; it aborts if they disagree. A campaign must not start on a plant that no longer matches the constant its metric is scaled by.
+4. **Verify the plant** with `uv run python prepare.py`. It compiles the model, builds the validation ICs and runs the zero-control sanity rollout, which must fail to swing the pole up.
 5. **Confirm** all of the above before the first run.
 
 ---
@@ -199,10 +190,10 @@ iter	commit	cartpole_score	feasible	success_rate	mean_cost	time_to_upright	plan_
 
 1. `iter`: the iteration number, matching the video filename;
 2. `commit`: the short Git commit hash (~7 chars);
-3. `cartpole_score`: the validation selection metric (minimize);
+3. `cartpole_score`: the validation selection metric, mean seconds out of tolerance (minimize);
 4. `feasible`: `True` / `False`, the real-time gate; `False` is always a discard;
-5. `success_rate`: the held-upright fraction (report, a term of the score);
-6. `mean_cost`: the integrated frozen quadratic cost (report, a term of the score);
+5. `success_rate`: the held-upright fraction (report only);
+6. `mean_cost`: the integrated frozen quadratic cost (report only);
 7. `time_to_upright`: mean seconds to settle upright (report only);
 8. `plan_time_ms`: mean per-step planning time (report; drives `feasible`);
 9. `test_cartpole_score`: the held-out selection metric, from `test.py` if run, otherwise `NA`;

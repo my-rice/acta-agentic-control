@@ -3,7 +3,7 @@
 > **⚠️ The `cartpole` arm of this report is superseded.** It was scored under the
 > old lexicographic rule (feasible gate, then max `success_rate`, then min
 > `mean_cost`, then min `time_to_upright`). That rule was replaced by the single
-> metric `cartpole_score = mean_cost + (1 - success_rate) * FAIL_COST`, so every
+> metric `cartpole_score` (mean seconds per IC outside the success tolerance), so every
 > cartpole number below is on a different scale and is **not** comparable with any
 > new result. The sweep data and the agent campaign are preserved on branch
 > `baselines/exp01` and tag `archive/cartpole_tuning-exp01` respectively; both were
