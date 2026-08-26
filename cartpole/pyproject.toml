@@ -8,6 +8,7 @@ dependencies = [
     "mujoco>=3,<4",
     "numpy",
     "mediapy",          # offline mp4 rendering in view_policy.py
+    "optuna>=4.9.0",
 ]
 
 [tool.uv]

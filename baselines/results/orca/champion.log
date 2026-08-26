@@ -1,0 +1,10 @@
+
+agent champion (iter 12): test_track_rmse = 0.088817  [recorded on its own tuning branch]
+
+random champion (iter 33): {'desired_kl': 0.004198891728841827, 'entropy_coef': 0.002076916193470016, 'gamma': 0.9517851587896821, 'hand_kd': 0.044462644654580746, 'track_pos_std': 0.6256360675707082, 'track_reach': -3.1642541510645232}
+  repeat 0: test_track_rmse=0.087529  track_score=0.109486
+
+bo champion (iter 45): {'desired_kl': 0.03258582219293394, 'entropy_coef': 0.029955327201739754, 'gamma': 0.958464010481672, 'hand_kd': 0.701154304162068, 'track_pos_std': 0.32427356205682134, 'track_reach': -0.6247538511920376}
+  repeat 0: test_track_rmse=0.084397  track_score=0.105637
+
+Held-out batch: cartpole TEST_IC_SEED/N_TEST_ICS, PPO TEST_SEED/TEST_NUM_ENVS.

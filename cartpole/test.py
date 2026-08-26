@@ -3,7 +3,7 @@
 Scores the current `model.PARAMS` on a HELD-OUT batch of initial conditions
 (different seed and a larger set than the validation batch). This is for
 monitoring / final reporting ONLY — it must NEVER be used to decide which
-controller to keep (that decision uses `val_success_rate` from train.py, subject
+controller to keep (that decision uses `val_cartpole_score` from train.py, subject
 to feasibility). Analogue of ASIA's / orca's `test.py`.
 
 Run:
@@ -34,6 +34,7 @@ def main() -> dict | None:
     result = prepare.score_controller(build_controller, ics, prepare.MPPI_BASE_SEED)
 
     print("Held-out test summary")
+    print(f"test_cartpole_score  : {result['cartpole_score']:.4f}")
     print(f"test_success_rate    : {result['success_rate']:.4f}")
     print(f"test_feasible        : {result['feasible']}")
     print(f"test_mean_cost       : {result['mean_cost']:.4f}")

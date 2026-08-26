@@ -28,12 +28,19 @@ Each control step it samples many noisy control sequences over a finite horizon,
 
 ### Metric
 
-The selection metric to maximize is **`val_success_rate`**, that is the fraction of validation initial conditions (ICs) for which the pole holds within `[-0.05, 0.05]` rad of upright **and** the cart within `[-0.5, 0.5]` m of centre at **every** step of the final 2 s.
+The selection metric to **minimize** is **`val_cartpole_score`**, measured in **seconds**. For each initial condition, the time the pole spent outside the success tolerance, i.e. `|angle| > 0.05` rad from upright, or `|cart| > 0.5` m from centre over the whole 10 s episode. The score is the mean of that over the validation ICs.
+
+The following metrics are reported, because they can be useful for describing behaviour in the journal but none of them is selected on.
+
+- `val_mean_cost` is the mean integrated cost under the frozen weights `prepare.EVAL_Q`.
+- `val_success_rate` is the fraction of ICs for which the pole holds within `[-0.05, 0.05]` rad of upright **and** the cart within `[-0.5, 0.5]` m of centre at **every** step of the final 2 s.
+- `val_time_to_upright` is the mean, over the validation ICs, of the time at which the run enters the final in-tolerance streak: the last stretch of `|angle| <= 0.05` rad and `|cart| <= 0.5` m that runs unbroken to the end of the episode. It is `0` s if the run is in tolerance from the first step, and the full `10` s if it never reaches tolerance, or reaches it but leaves again before the end.
+
+
+### The real-time gate
 
 A run counts only if **`val_feasible`** is `True`, meaning the mean per-step planning time stays within the control period (`control_period_ms` = 20 ms). 
-A config that plans too slowly is not a real-time controller and is discarded regardless of its success rate.
-
-Among feasible runs with equal `val_success_rate`, ties break on two secondary metrics, both minimized: first `val_mean_cost` (integrated quadratic cost), then `val_time_to_upright` (mean seconds until the pole settles upright for good).
+A config that plans too slowly is not a real-time controller and is discarded **regardless of its score**. This is a hard constraint, not a term in the metric: there is no amount of score that buys a controller which cannot run in real time.
 
 The metric is computed by `prepare.score_controller`, which reads the physical pole and cart state straight off the simulator and uses a frozen evaluation cost (`prepare.EVAL_Q`) independent of any cost weights you edit. 
 Reshaping the controller's own cost therefore cannot inflate the metric.
@@ -60,11 +67,12 @@ Runtime outputs: `run.log` (git-ignored), and the tracked records `results.tsv`,
 
 `train.py` prints:
 
-- `val_success_rate` — the selection metric (maximize)
-- `val_feasible` — the real-time gate (keep only if `True`)
-- `val_mean_cost` — tie-break 1 (minimize)
-- `val_time_to_upright` — tie-break 2 (minimize)
-- `val_plan_time_ms` — mean per-step planning time, with the budget alongside
+- `val_cartpole_score`: the selection metric, seconds out of tolerance (minimize)
+- `val_feasible`: the real-time gate (keep only if `True`)
+- `val_success_rate`: report only
+- `val_mean_cost`: report only
+- `val_time_to_upright`: report only
+- `val_plan_time_ms`: mean per-step planning time, with the budget alongside
 
 ---
 
@@ -119,7 +127,8 @@ Work through these steps with the user.
 1. **Agree a run tag** (e.g. `exp01`, or a date). The branch is `cartpole_tuning/<tag>` and must not already exist; create it from the current main branch with `git checkout -b cartpole_tuning/<tag>`.
 2. **Read the in-scope files** in full: this `PROGRAM.md`, `prepare.py`, and `model.py`.
 3. **Initialize the records**: create `results.tsv` containing only the header row; reset `search_journal.md` so it holds no entries from previous experiments and its iteration count starts again at `0`; clear any `videos/` directory carried over from a previous experiment.
-4. **Confirm** all of the above before the first run.
+4. **Verify the plant** with `uv run python prepare.py`. It compiles the model, builds the validation ICs and runs the zero-control sanity rollout, which must fail to swing the pole up.
+5. **Confirm** all of the above before the first run.
 
 ---
 
@@ -137,11 +146,11 @@ One iteration:
 
 4. Decide `keep` or `discard`:
    - if `val_feasible` is `False`, **discard** it because it is not a real-time controller;
-   - otherwise keep it only if `val_success_rate` improved on the current best, or tied and a tie-breaker (`val_mean_cost`, then `val_time_to_upright`) improved.
+   - otherwise keep it only if `val_cartpole_score` **decreased** versus the current best. There is nothing else to check: one metric, one comparison.
 5. Append this iteration's row to `results.tsv` (the recorder reads the iteration number and status from it).
 6. Record the video for this iteration (Section 6).
 7. Write this iteration's `search_journal.md` entry, including what the video shows.
-8. Optionally run `test.py` to monitor `test_success_rate` and record it. `test.py` cannot be run to decide keep/discard.
+8. Optionally run `test.py` to monitor `test_cartpole_score` and record it. `test.py` cannot be run to decide keep/discard.
 9. If the iteration is a `discard`, reset the repository to the current best kept commit before starting the next candidate.
 10. Continue with the next iteration unless a real blocker requires a decision from the user.
 
@@ -176,22 +185,31 @@ The recorder also leaves a 5x3 contact sheet at `checkpoints/video_grid.png` (gi
 Tab-separated (not comma-separated), tracked by Git, one row per completed iteration, with a header row:
 
 ```text
-iter	commit	success_rate	feasible	mean_cost	time_to_upright	plan_time_ms	test_success_rate	status	video	description
+iter	commit	cartpole_score	feasible	success_rate	mean_cost	time_to_upright	plan_time_ms	test_cartpole_score	test_success_rate	test_mean_cost	test_time_to_upright	status	video	description
 ```
 
 1. `iter`: the iteration number, matching the video filename;
 2. `commit`: the short Git commit hash (~7 chars);
-3. `success_rate`: the validation selection metric (fraction, maximize);
+3. `cartpole_score`: the validation selection metric, mean seconds out of tolerance (minimize);
 4. `feasible`: `True` / `False`, the real-time gate; `False` is always a discard;
-5. `mean_cost`: the integrated frozen quadratic cost (tie-break 1, minimize);
-6. `time_to_upright`: mean seconds to settle upright (tie-break 2, minimize);
-7. `plan_time_ms`: mean per-step planning time (report; drives `feasible`);
-8. `test_success_rate`: from `test.py` if run, otherwise `NA`;
-9. `status`: `keep` or `discard`;
-10. `video`: the path of this iteration's mp4;
-11. `description`: a short explanation of what the iteration changed.
+5. `success_rate`: the held-upright fraction (report only);
+6. `mean_cost`: the integrated frozen quadratic cost (report only);
+7. `time_to_upright`: mean seconds to settle upright (report only);
+8. `plan_time_ms`: mean per-step planning time (report; drives `feasible`);
+9. `test_cartpole_score`: the held-out selection metric, from `test.py` if run, otherwise `NA`;
+10. `test_success_rate`: from `test.py` if run, otherwise `NA`;
+11. `test_mean_cost`: from `test.py` if run, otherwise `NA`;
+12. `test_time_to_upright`: from `test.py` if run, otherwise `NA`;
 
-If a run crashes with no valid result, record `success_rate=0`, `feasible=NA`,
+`test.py` reports the held-out score and every term of it, so record all of them.
+Recording only a term would leave the held-out result incomparable with every
+validation number in this file, and the score cannot be reconstructed from a term
+afterwards.
+13. `status`: `keep` or `discard`;
+14. `video`: the path of this iteration's mp4;
+15. `description`: a short explanation of what the iteration changed.
+
+If a run crashes with no valid result, record `cartpole_score=inf`, `success_rate=0`, `feasible=NA`,
 `status=discard`, and a short crash description.
 
 ### `search_journal.md`
