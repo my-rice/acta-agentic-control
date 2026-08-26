@@ -12,7 +12,7 @@ iter	commit	cartpole_score	feasible	success_rate	mean_cost	time_to_upright	plan_
 10	6c4c8e6	2.6940	True	1.0000	8.5256	2.7090	14.644	2.5090	1.0000	8.1959	2.5325	keep	videos/iter_10_keep.mp4	state-dependent exploration noise: sigma gated from 1.0 down to 0.1 near upright
 11	e9b0a45	1.8600	True	1.0000	7.9828	1.9330	15.084	NA	NA	NA	NA	keep	videos/iter_11_keep.mp4	adaptive softmax temperature: max(0.5, 0.2*(mean-min) of the sample costs)
 12	3a2fb73	2.4670	True	1.0000	10.1465	2.7460	14.690	NA	NA	NA	NA	discard	videos/iter_12_discard.mp4	temp_frac 0.2->0.5 (more softmax averaging)
-13	e8ddf31	1.8420	True	1.0000	7.5185	1.8730	14.884	NA	NA	NA	NA	keep	videos/iter_13_keep.mp4	temp_frac 0.2->0.1 (less softmax averaging)
+13	e8ddf31	1.8420	True	1.0000	7.5185	1.8730	14.884	1.8090	1.0000	7.5209	1.9140	keep	videos/iter_13_keep.mp4	temp_frac 0.2->0.1 (less softmax averaging)
 14	9bcba50	1.8420	True	1.0000	7.4737	1.8770	14.323	NA	NA	NA	NA	discard	videos/iter_14_discard.mp4	noise_sigma 1.0->2.0 for the gated swing-up regime
 15	413e74c	1.8820	True	1.0000	7.8293	2.0490	15.319	NA	NA	NA	NA	discard	videos/iter_15_discard.mp4	horizon 60->70 at n_samples 768
 16	a8fb680	1.8550	True	1.0000	7.5576	1.9360	13.736	NA	NA	NA	NA	discard	videos/iter_16_discard.mp4	add terminal cost (w_terminal=25) on the final horizon state

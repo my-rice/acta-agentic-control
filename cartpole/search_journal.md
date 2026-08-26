@@ -702,3 +702,11 @@ The remaining 1.84 s is close to the physical floor: the pole is vertical about
 2 s into every episode and never leaves tolerance afterwards, and roughly half a
 pendulum period is irreducible. Further gains would need a different attack on
 the swing-up trajectory itself, not more tuning of this controller.
+
+**Held-out check on the final controller (iteration 13, commit `e8ddf31`).**
+`test.py` on the 40 held-out ICs, for reporting only: `test_cartpole_score =
+1.8090` s against `val_cartpole_score = 1.8420`, `test_success_rate = 1.0000`,
+`test_mean_cost = 7.5209`, `test_time_to_upright = 1.9140` s, feasible at
+14.539 ms. As at iteration 10, the held-out batch is marginally *better* than the
+validation batch, so nothing in the search overfitted the 20 validation ICs.
+Recorded in the `test_*` columns of the iteration-13 row.
