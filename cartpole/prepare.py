@@ -42,6 +42,14 @@ CART_LIMIT = 1.8             # rail half-length (model joint range); reference o
 # reshaping the controller's own cost cannot inflate/deflate this number.
 EVAL_Q = {"q_angle": 1.0, "q_cart": 0.1, "q_ctrl": 0.01}
 
+# FROZEN failure charge for `cartpole_score`, in the same units as `mean_cost`.
+# An initial condition that does not end up held upright is charged what doing
+# nothing would have cost: the integrated EVAL_Q cost of a zero-control rollout
+# from the first validation IC, measured once and frozen here rather than
+# recomputed, so the metric cannot drift.  The __main__ sanity check re-measures
+# it and fails loudly if the plant ever changes underneath this number.
+FAIL_COST = 96.15
+
 # Seeds.
 IC_SEED = 4242               # validation initial conditions.
 TEST_IC_SEED = 90210         # held-out initial conditions (test.py only).
@@ -57,7 +65,17 @@ IC_ANGLE_DOWN = np.pi
 IC_ANGLE_PERTURB = 0.15      # rad.
 IC_CART_PERTURB = 0.10       # m.
 
-VALIDATION_METRIC = "success_rate"   # maximize (subject to feasibility).
+# The SELECTION metric: one scalar, minimized, subject to the real-time gate.
+#   cartpole_score = mean over ICs of [ cost_i + (1 - success_i) * FAIL_COST ]
+#                  = mean_cost + (1 - success_rate) * FAIL_COST
+# Each IC is charged its integrated quadratic cost, plus the do-nothing cost if
+# the controller failed to hold the pole upright.  `success_rate` alone saturates
+# at 1.0 for nearly every competent controller and then carries no signal, which
+# is why it is no longer the headline; `mean_cost` alone would prefer a
+# controller that gives up cheaply over one that commits to the catch.  There
+# are no tie-breakers: `time_to_upright` is not a separate criterion because the
+# integrated cost already charges for a slow swing-up.
+VALIDATION_METRIC = "cartpole_score"   # minimize (subject to feasibility).
 
 
 # ---------------------------------------------------------------------------
@@ -113,8 +131,10 @@ def score_controller(
     hold the returned control for DECIMATION sim steps.
 
     Returns a dict:
+      * ``cartpole_score``      - the SELECTION metric (HEADLINE, minimize):
+                                   ``mean_cost + (1 - success_rate) * FAIL_COST``
       * ``success_rate``        - fraction of ICs upright AND cart-bounded for the
-                                   whole final settle window   (HEADLINE, maximize)
+                                   whole final settle window   (report, maximize)
       * ``mean_time_to_upright``- mean seconds until the pole settles upright for
                                    good (censored at EPISODE_LENGTH_S)  (minimize)
       * ``mean_cost``           - mean integrated FROZEN quadratic cost  (minimize)
@@ -191,7 +211,14 @@ def score_controller(
     controller.close()
 
     mean_plan_time_ms = float(np.mean(plan_times) * 1e3)
+    # Per-IC, which is the definition: each IC costs its integrated quadratic
+    # cost, plus the do-nothing charge if it was not held upright.  Equal to
+    # mean_cost + (1 - success_rate) * FAIL_COST, computed this way so the code
+    # reads like the definition.
+    cartpole_score = float(np.mean([c + (0.0 if ok else FAIL_COST)
+                                    for c, ok in zip(costs, successes)]))
     return {
+        "cartpole_score": cartpole_score,
         "success_rate": float(np.mean(successes)),
         "mean_time_to_upright": float(np.mean(times_to_upright)),
         "mean_cost": float(np.mean(costs)),
@@ -314,6 +341,13 @@ def main() -> None:
             mujoco.mj_step(model, data)
         theta = wrap_angle(data.qpos[1])
         cost += CONTROL_PERIOD * (q["q_angle"] * theta**2 + q["q_cart"] * data.qpos[0] ** 2)
+    # FAIL_COST is frozen, so verify the plant still produces the value it was
+    # measured from.  A silent change here would rescale the selection metric.
+    if abs(cost - FAIL_COST) > 0.5:
+        raise SystemExit(
+            f"[prepare] FATAL: zero-control cost {cost:.2f} no longer matches the "
+            f"frozen FAIL_COST {FAIL_COST}. The plant or EVAL_Q changed; "
+            f"cartpole_score is not comparable with anything recorded before.")
     print(f"[prepare] zero-control final |angle|={abs(wrap_angle(data.qpos[1])):.3f} rad, "
           f"integrated cost={cost:.2f}  OK")
 

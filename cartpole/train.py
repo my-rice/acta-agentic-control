@@ -20,10 +20,11 @@ def main() -> dict:
 
     print("")
     print("Cross-validation summary (frozen validation ICs)")
-    print(f"val_success_rate     : {result['success_rate']:.4f}")      # <- selection metric (maximize)
+    print(f"val_cartpole_score   : {result['cartpole_score']:.4f}")    # <- selection metric (MINIMIZE)
     print(f"val_feasible         : {result['feasible']}")              # keep ONLY if True
-    print(f"val_mean_cost        : {result['mean_cost']:.4f}")         # tie-break 1 (minimize)
-    print(f"val_time_to_upright  : {result['mean_time_to_upright']:.4f}")  # tie-break 2 (minimize)
+    print(f"val_success_rate     : {result['success_rate']:.4f}")      # report
+    print(f"val_mean_cost        : {result['mean_cost']:.4f}")         # report (term of the score)
+    print(f"val_time_to_upright  : {result['mean_time_to_upright']:.4f}")  # report
     print(f"val_plan_time_ms     : {result['mean_plan_time_ms']:.3f} "
           f"(budget {result['control_period_ms']:.1f} ms)")
     return result
