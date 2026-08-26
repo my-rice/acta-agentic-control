@@ -112,8 +112,12 @@ class MPPIController:
         weights = np.exp(-(costs - beta) / max(temperature, 1e-6))
         weights /= weights.sum()
 
-        self.U = self.U + (weights[:, None] * eps).sum(axis=0)  # (H,)
-        u0 = float(np.clip(self.U[0], -1.0, 1.0))
+        # Keep the nominal plan inside the actuator range. Without this the
+        # weighted update accumulates unboundedly (measured |U| up to ~12 on a
+        # [-1, 1] actuator), which saturates every sample through the clip in
+        # `V` and degenerates MPPI into a bang-bang policy with no exploration.
+        self.U = np.clip(self.U + (weights[:, None] * eps).sum(axis=0), -1.0, 1.0)
+        u0 = float(self.U[0])
 
         # Receding-horizon warm start: shift the plan, append a zero.
         self.U = np.concatenate([self.U[1:], [0.0]])
