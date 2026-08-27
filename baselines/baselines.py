@@ -141,10 +141,11 @@ TASKS: dict[str, dict] = {
             # Lower bound: it failed to finish 1e4 plan calls within the timeout.
             "mean_plan_time_ms": 1000.0 * t / 1e4, "control_period_ms": 20.0,
         },
-        # Set once the new single-metric campaign has a branch.  The previous
-        # campaign is NOT a valid comparison target: it was scored under the old
+        # The single-metric (`cartpole_score`) agent campaign.  The PREVIOUS
+        # campaign (`cartpole_tuning/exp01`, tag `archive/cartpole_tuning-exp01`)
+        # is NOT a valid comparison target: it was scored under the old
         # lexicographic rule and its numbers are on a different scale.
-        "agent_branch": None,
+        "agent_branch": "cartpole_tuning/exp02",
         # (tsv column, metric key)  -- None means "filled in by the driver"
         "columns": [
             ("cartpole_score", "cartpole_score"),
@@ -521,7 +522,10 @@ def git_commit() -> str:
     try:
         h = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=str(REPO),
                            capture_output=True, text=True, check=True).stdout.strip()
-        dirty = subprocess.run(["git", "status", "--porcelain"], cwd=str(REPO),
+        # --untracked-files=no: the sweep's own results/ output is untracked
+        # until it is committed, and it must not make the code stamp read +dirty.
+        dirty = subprocess.run(["git", "status", "--porcelain", "--untracked-files=no"],
+                               cwd=str(REPO),
                                capture_output=True, text=True).stdout.strip()
         return h + ("+dirty" if dirty else "")
     except Exception:

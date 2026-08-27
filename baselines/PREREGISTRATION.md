@@ -1,13 +1,21 @@
 # Pre-registration — fixed-parameter-space baselines
 
-> **⚠️ The `cartpole` arm of this report is superseded.** It was scored under the
-> old lexicographic rule (feasible gate, then max `success_rate`, then min
-> `mean_cost`, then min `time_to_upright`). That rule was replaced by the single
-> metric `cartpole_score` (mean seconds per IC outside the success tolerance), so every
-> cartpole number below is on a different scale and is **not** comparable with any
-> new result. The sweep data and the agent campaign are preserved on branch
-> `baselines/exp01` and tag `archive/cartpole_tuning-exp01` respectively; both were
-> removed from `master`. The `orca` and `orca_inhand` arms are unaffected.
+> **⚠️ Amendment — the `cartpole` arm was re-registered on 2026-08-27.** The
+> original cartpole arm was scored under a lexicographic rule (feasible gate, then
+> max `success_rate`, then min `mean_cost`, then min `time_to_upright`). That rule
+> was replaced by the single metric `cartpole_score` (mean seconds per IC outside
+> the success tolerance), which is on a different scale and **not** comparable with
+> the retired numbers. §4's cartpole space is unchanged — same six parameters, same
+> bounds, same bases — so only the metric, the direction and the comparison target
+> are re-registered here. The retired sweep data and the `baselines.py` that
+> produced it are preserved at tag `archive/baselines-exp01-lexicographic`; the
+> retired agent campaign at tag `archive/cartpole_tuning-exp01`.
+>
+> **Deviation from the rule below:** a re-registration should take a new branch,
+> but this amendment reuses `baselines/exp01` by decision, so that branch now holds
+> only the `cartpole_score` campaign. The two tags above are the record of what it
+> replaced. The `orca` and `orca_inhand` arms are untouched by this amendment and
+> their data on this branch is the original sweep.
 
 Committed **before** any baseline sweep was run. The search spaces, bound rule,
 budget and selection rule below are fixed at this commit and must not be edited
@@ -37,7 +45,7 @@ advance.**
 and `baselines.py:sample_raw` share `_raw_bounds`), so the only difference between
 the two arms is the sampler.
 
-Agent branches used as the comparison target: `cartpole_tuning/exp01` (15
+Agent branches used as the comparison target: `cartpole_tuning/exp02` (17
 candidates), `orca_tracking_tuning/exp03` (18), `orca_inhand_tuning/exp04` (21).
 
 ## 3. Bound rule
@@ -72,7 +80,7 @@ tasks keeps the baselines' difficulty constant, so the cross-task comparison is 
 Authoritative definition: `SPACES` in `baselines.py`. Reproduce with
 `python baselines.py space --task <task>`.
 
-### cartpole — `model.PARAMS`, metric `success_rate` (maximise), deterministic
+### cartpole — `model.PARAMS`, metric `cartpole_score` (minimise), deterministic
 
 | param | base | low | high | scale |
 |---|---|---|---|---|
@@ -147,7 +155,7 @@ which it is a competent optimiser, and the comparison is made on the
 
 | Task | Candidates per method | Runs per candidate | Runs per method | Agent's runs |
 |---|---|---|---|---|
-| `cartpole` | 60 | 1 | 60 | 15 |
+| `cartpole` | 60 | 1 | 60 | 17 |
 | `orca` | 60 | 3 | 180 | 54 |
 | `orca_inhand` | 60 | 3 | 180 | 63 |
 
