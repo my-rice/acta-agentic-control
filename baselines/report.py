@@ -99,8 +99,10 @@ def select_best(task: str, rows: list[dict]) -> dict | None:
     by dilution; crediting the agent with it would flatter it against the samplers.
 
     For the samplers there is no incumbent to inherit, so their selection is the
-    task rule over all candidates: for cartpole the feasibility gate first, then
-    success_rate, then mean_cost, then time_to_upright, per cartpole/PROGRAM.md.
+    task rule over all candidates: for cartpole the wall-clock feasibility gate
+    first, then min `cartpole_score`, per cartpole/PROGRAM.md ("one metric, one
+    comparison").  The retired lexicographic key (max success_rate, then
+    mean_cost, then time_to_upright) is gone with the metric it selected on.
     """
     keeps = [r for r in rows if r.get("status") in ("keep", "baseline")]
     if keeps and any(r.get("method") == "agent" for r in rows):
@@ -115,7 +117,9 @@ def select_best(task: str, rows: list[dict]) -> dict | None:
 
     def key(t):
         s, r = t
-        return (-s, _f(r.get("mean_cost")), _f(r.get("time_to_upright")))
+        # cartpole_score is MINIMISED.  The trailing terms only break exact ties
+        # (many candidates pin at the 10 s ceiling); they never outrank the score.
+        return (s, _f(r.get("mean_cost")), _f(r.get("time_to_upright")))
 
     return min(feasible, key=key)[1]
 
@@ -166,10 +170,10 @@ def cmd_table(task: str) -> None:
         print(f"{arm:<10}{s:>12.6f}{float(r.get('score_sem') or 0.0):>10.6f}"
               f"{len(sub):>7}{n_runs:>7}{d:>+11.1f}%{tb}  {ok}")
     if task == "cartpole":
-        print("\ncartpole selection: feasible (mean plan time <= 20 ms) FIRST, then max "
-              "success_rate,\nthen min mean_cost, then min time_to_upright "
-              "(cartpole/PROGRAM.md).  Infeasible\ncandidates are excluded however "
-              "high their success_rate.")
+        print("\ncartpole selection: feasible (mean plan time <= 20 ms) FIRST, then min "
+              "cartpole_score\n(cartpole/PROGRAM.md: one metric, one comparison).  Infeasible "
+              "candidates are\nexcluded however good their score.  success_rate and mean_cost "
+              "are report-only.")
     else:
         print("\nReported score is the 3-seed mean of each arm's final selected "
               "configuration (PREREGISTRATION.md §6).")
@@ -266,9 +270,9 @@ def cmd_champion(task: str, repeats: int) -> None:
                 print(f"  repeat {i}: FAILED {r.get('error')}")
                 continue
             if task == "cartpole":
-                print(f"  repeat {i}: test_success_rate={m['success_rate']:.4f}  "
-                      f"cost={m['mean_cost']:.4f}  plan_ms={m['mean_plan_time_ms']:.3f}  "
-                      f"feasible={m['feasible']}")
+                print(f"  repeat {i}: test_cartpole_score={m['cartpole_score']:.4f}  "
+                      f"success_rate={m['success_rate']:.4f}  cost={m['mean_cost']:.4f}  "
+                      f"plan_ms={m['mean_plan_time_ms']:.3f}  feasible={m['feasible']}")
             else:
                 print(f"  repeat {i}: {test_col}={m[test_col.removeprefix('test_')]:.6f}  "
                       f"{TASKS[task]['metric']}={m[TASKS[task]['metric']]:.6f}")

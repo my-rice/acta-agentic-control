@@ -290,17 +290,19 @@ def baseline_raw(space: dict) -> dict:
 def objective(task: str, metrics: dict) -> float:
     """Scalar to minimize.  Selection/status still uses the task's own rule."""
     if task == "cartpole":
-        # Hard real-time gate.  Encode the *direction* of the boundary rather than
-        # a flat penalty, so the sampler learns which way is feasible instead of
-        # seeing a plateau.
+        # Hard real-time gate.  cartpole/PROGRAM.md: "there is no amount of score
+        # that buys a controller which cannot run in real time", so an infeasible
+        # candidate must sort strictly worse than ANY feasible one -- hence the
+        # offset past the worst attainable score (EPISODE_LENGTH_S = 10 s).  The
+        # `over` term still encodes the *direction* of the boundary, so the
+        # sampler learns which way is feasible instead of seeing a plateau.
         if not metrics.get("feasible", False):
             over = metrics["mean_plan_time_ms"] / max(metrics["control_period_ms"], 1e-9)
-            return 1.0 + (over - 1.0)
-        # Order-isomorphic to the lexicographic rule over the observed ranges:
-        # success_rate moves on a 1/20 grid (0.05), mean_cost/1e4 spans ~1e-3.
-        return (-metrics["success_rate"]
-                + metrics["mean_cost"] / 1e4
-                + metrics["mean_time_to_upright"] / 1e6)
+            return 10.0 + over
+        # cartpole/PROGRAM.md: "one metric, one comparison".  success_rate is
+        # report-only and saturates at 1.0, where the retired lexicographic proxy
+        # went flat -- exactly the region this campaign is decided in.
+        return float(metrics["cartpole_score"])
     return float(metrics[TASKS[task]["metric"]])
 
 
@@ -314,22 +316,21 @@ def advance(task: str, cand: dict, best: dict | None) -> tuple[str, dict | None]
 
 def classify(task: str, cand: dict, best: dict | None) -> str:
     """keep / tie / discard, using each task's own protocol rule."""
-    if best is None:
-        return "keep"
     if task == "cartpole":
+        # cartpole/PROGRAM.md: infeasible is a discard regardless of score, and
+        # that holds for the FIRST candidate too -- an incumbent that cannot run
+        # in real time is not a controller.  Checked before `best is None`.
         if not cand.get("feasible", False):
             return "discard"
-        if not best.get("feasible", False):
+        if best is None or not best.get("feasible", False):
             return "keep"
-        if cand["success_rate"] > best["success_rate"]:
-            return "keep"
-        if cand["success_rate"] < best["success_rate"]:
-            return "discard"
-        if cand["mean_cost"] < best["mean_cost"]:
-            return "keep"
-        if cand["mean_cost"] > best["mean_cost"]:
-            return "discard"
-        return "keep" if cand["mean_time_to_upright"] < best["mean_time_to_upright"] else "discard"
+        # PROGRAM.md: "keep it only if val_cartpole_score decreased versus the
+        # current best.  There is nothing else to check: one metric, one
+        # comparison."  success_rate / mean_cost / time_to_upright are reported
+        # but never selected on.
+        return "keep" if cand["cartpole_score"] < best["cartpole_score"] else "discard"
+    if best is None:
+        return "keep"
     # PPO tasks: PROGRAM.md three-seed rule, against the INCUMBENT's s.e.
     m, mb, sem = cand["_mean"], best["_mean"], best["_sem"]
     if m < mb - sem:
