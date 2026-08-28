@@ -11,3 +11,4 @@ iter	commit	reorient_score	score_sem	score_seedA	score_seedB	score_seedC	orient_
 9	a9246ba	0.300509	0.021884	0.259137	0.308826	0.333565	0.209292	0.176458	0.065755	0.822021	0.116297	0.084875	NA	NA	discard	videos/iter_09_discard.mp4	reorient kernel mix 0.65 coarse / 0.35 fine (stds unchanged)
 10	12d38fd	0.389794	0.015419	0.411522	0.359978	0.397881	0.247348	0.222247	0.117839	0.726807	0.150107	0.082024	NA	NA	discard	videos/iter_10_discard.mp4	exploration init_std 0.5 -> 0.3
 11	8e90a5b	0.344960	0.006547	0.343709	0.334299	0.356873	0.232500	0.206755	0.079102	0.765951	0.125121	0.111196	NA	NA	discard	videos/iter_11_discard.mp4	PPO desired_kl 0.01 -> 0.02 (larger permitted policy steps)
+12	c6c2e80	0.308333	0.007424	0.301136	0.323180	0.300684	0.212994	0.179544	0.068360	0.817790	0.115472	0.089932	NA	NA	discard	videos/iter_12_discard.mp4	exploration init_std 0.5 -> 0.7

@@ -719,3 +719,57 @@ else needs to change). Expected effect if the mechanism is right: broader early 
 finds better re-seating strategies, lowering `orient_rmse` and `drop_rate`. The risk is the
 obvious one — noisier rollouts and a chattier final policy — which would show as higher
 `action_slew` and, if it dominates, a higher composite despite any accuracy gain.
+
+---
+
+## Iteration 12 — exploration `init_std` 0.5 -> 0.7 (status: `discard`)
+
+**What was changed.** In `train.py`, `init_std` from 0.5 to 0.7 (still well inside the
+`ClampedLogStdGaussian` range, `log_std_max = 1.0`), on top of the iteration-5 best.
+Commit `c6c2e80`.
+
+**Why.** Iteration 10 produced the campaign's steepest single-lever response — lowering
+`init_std` to 0.3 cost +0.115 — and diagnosed the mechanism as the wide action
+distribution being what discovers the finger re-seating motions. A slope that steep is
+worth probing on the other side.
+
+**What happened.**
+
+| seed | `val_reorient_score` | vs iter-5 best, same seed |
+|---|---|---|
+| A = 3742 | 0.301136 | +0.062 |
+| B = 101 | 0.323180 | +0.049 |
+| C = 202 | 0.300684 | -0.011 |
+
+**mean = 0.308333 +/- 0.007424 (s.e.)** — a **discard**, though much milder than iteration
+10's. `orient_rmse` 0.194 -> 0.213, `hold_err` 0.154 -> 0.180, `drop_rate` 0.056 -> 0.068,
+`action_slew` 0.084 -> 0.090.
+
+**`init_std = 0.5` is therefore an optimum**, not a default that happened to be adequate:
+both directions off it are worse, sharply below (+0.115) and mildly above (+0.033). The
+asymmetry is itself informative — too little exploration is catastrophic on this task while
+too much is merely wasteful, which fits the mechanism from iteration 10.
+
+**What the video shows.** `videos/iter_12_discard.mp4` contains the campaign's most
+literal failure: in the last two sampled frames of the second episode the cube is first
+below the fingers and then gone entirely, leaving an empty hand. The extra exploration
+noise carries through into the deterministic policy as a coarser, less careful grasp, and
+on the harder goals it loses the object outright.
+
+**Decision.** `discard`. Reset to the iteration-5 commit; the best remains
+0.275092 +/- 0.021019.
+
+**Next change and why.** With the reward shape, the update budget and the exploration scale
+all now bracketed and sitting at their optima, the remaining untouched dimension is
+**credit assignment**. `gamma = 0.99` at 50 Hz control gives an effective horizon of ~100
+steps = 2 s, but the task's structure is much shorter: a goal lasts `GOAL_STEPS = 40`
+steps = 0.8 s, of which the last 20 are the hold window, and the metric charges error at
+every step independently. A discount that reaches two goals into the future makes the value
+function average over a goal switch it cannot predict (targets are resampled independently),
+which is pure variance in the advantage estimates. Iteration 13 therefore sets `gamma`
+**0.99 -> 0.97** in `train.py`, an effective horizon of ~33 steps = 0.66 s, comfortably
+inside one goal window. Expected effect: lower-variance advantages and a value function
+that models the within-goal transient properly, showing up as better `settle_time` and
+`orient_rmse`. The risk is that too short a horizon makes the policy myopic about the
+re-seating manoeuvres that pay off only a few tenths of a second later, which would look
+like the iteration-7 clamping mode — low slew and drops, worse error.
