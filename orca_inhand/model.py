@@ -191,15 +191,9 @@ def build_controller() -> dict:
         "yaw_err": ObservationTermCfg(func=yaw_error),
         "actions": ObservationTermCfg(func=velocity_mdp.last_action),
     }
-    # A 3-step observation history: contact state and slip are not observable at a
-    # single instant, but their signature is in the recent trajectory.
     observations = {
-        "actor": ObservationGroupCfg(
-            actor_terms, enable_corruption=True, history_length=3
-        ),
-        "critic": ObservationGroupCfg(
-            {**actor_terms}, enable_corruption=False, history_length=3
-        ),
+        "actor": ObservationGroupCfg(actor_terms, enable_corruption=True),
+        "critic": ObservationGroupCfg({**actor_terms}, enable_corruption=False),
     }
 
     # BASELINE reward: reach the target yaw, keep the cube held, stay smooth.
