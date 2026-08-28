@@ -662,3 +662,60 @@ updates, not more passes, but larger permitted steps. Expected effect: faster co
 inside the fixed 400 iterations, so lower `orient_rmse` and `hold_err`. The risk is the
 familiar instability signature — rising `action_slew` and a wider seed spread — if the
 larger steps overshoot.
+
+---
+
+## Iteration 11 — PPO `desired_kl` 0.01 -> 0.02 (status: `discard`)
+
+**What was changed.** In `train.py`, the adaptive schedule's KL target from 0.01 to 0.02,
+on top of the iteration-5 best. Commit `8e90a5b`.
+
+**Why.** The KL target is what bounds how far the policy may move per collection, and it is
+the third route to the currency iteration 5 bought successfully: not more updates, not more
+passes, but larger permitted steps. In a budget-limited run, allowing roughly twice the
+movement per collection should reach a better policy inside the same 400 iterations.
+
+**What happened.**
+
+| seed | `val_reorient_score` | vs iter-5 best, same seed |
+|---|---|---|
+| A = 3742 | 0.343709 | +0.105 |
+| B = 101 | 0.334299 | +0.060 |
+| C = 202 | 0.356873 | +0.045 |
+
+**mean = 0.344960 +/- 0.006547 (s.e.)** — a clear **discard**, worse than the baseline, and
+with a small spread, so it is reproducible rather than unlucky.
+
+The failure signature is exactly the one predicted for overshooting: `action_slew` rose
+from 0.084 to **0.111** (+33%), the largest slew of any iteration except the L1 experiment,
+together with `orient_rmse` 0.194 -> 0.233, `hold_err` 0.154 -> 0.207 and `success_rate`
+0.859 -> 0.766. Larger steps do not buy faster convergence here; they buy a noisier policy
+that lands somewhere worse.
+
+Taken with iterations 5, 6 and 7 this completes a coherent picture of the learning setup:
+of the three ways to spend more optimisation per collected sample, only *finer minibatch
+splitting* helps, and only up to 8 minibatches. More passes (iteration 6), more splitting
+still (iteration 7), and larger steps (this one) are all neutral-to-harmful. The default
+PPO configuration was closer to well-tuned than the budget-limited diagnosis suggested;
+its one real deficiency was the update count, and that has been fixed.
+
+**What the video shows.** `videos/iter_11_discard.mp4`. The fingers are noticeably more
+splayed and the cube rides higher on the palm, tipping onto an edge in a couple of frames.
+The motion looks twitchy rather than deliberate compared with the incumbent — the visual
+counterpart of the +33% slew.
+
+**Decision.** `discard`. Reset to the iteration-5 commit; the best remains
+0.275092 +/- 0.021019.
+
+**Next change and why.** The largest single-lever effect measured in this campaign is the
+exploration scale: dropping `init_std` from 0.5 to 0.3 cost +0.115, more than any other
+change moved the metric in either direction. A slope that steep on one side is worth
+probing on the other, and the mechanism found in iteration 10 predicts the direction — the
+wide action distribution is what discovers the finger re-seating motions, and quieter
+exploration failed by never learning to hold rather than by being timid. Iteration 12
+therefore tests `init_std` **0.5 -> 0.7**, the symmetric probe (the `ClampedLogStdGaussian`
+already permits `log_std` up to 1.0, so 0.7 is well inside the existing range and nothing
+else needs to change). Expected effect if the mechanism is right: broader early exploration
+finds better re-seating strategies, lowering `orient_rmse` and `drop_rate`. The risk is the
+obvious one — noisier rollouts and a chattier final policy — which would show as higher
+`action_slew` and, if it dominates, a higher composite despite any accuracy gain.
