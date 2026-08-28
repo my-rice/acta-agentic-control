@@ -15,3 +15,4 @@ iter	commit	reorient_score	score_sem	score_seedA	score_seedB	score_seedC	orient_
 13	c06aab4	0.384834	0.019822	0.353755	0.421689	0.379058	0.227941	0.204017	0.130860	0.778076	0.106546	0.086781	NA	NA	discard	videos/iter_13_discard.mp4	discount gamma 0.99 -> 0.97 (shorter credit-assignment horizon)
 14	f1dc186	0.240373	0.021843	0.202826	0.278487	0.239806	0.196081	0.156412	0.020508	0.849854	0.132303	0.079279	NA	NA	keep	videos/iter_14_keep.mp4	keep_held reward weight 0.5 -> 1.0
 15	32f201e	0.285507	0.012342	0.305072	0.288758	0.262690	0.213322	0.179634	0.043620	0.817220	0.123366	0.095214	NA	NA	discard	videos/iter_15_discard.mp4	reorient reward weight 1.0 -> 1.5 (with keep_held at 1.0)
+16	4c57cab	0.230714	0.040412	0.153053	0.250155	0.288933	0.189442	0.149210	0.022461	0.847575	0.134421	0.062703	NA	NA	tie	videos/iter_16_tie.mp4	actor trained on noise-free observations (enable_corruption=False)

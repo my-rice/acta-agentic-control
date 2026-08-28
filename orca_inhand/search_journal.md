@@ -946,3 +946,65 @@ error rather than a smoothed estimate of it, so lower `hold_err` and `orient_rms
 possibly lower `action_slew` too (less noise chasing). The risk is the standard one for
 removing a regulariser — a policy that is sharper but more brittle, which on a
 contact-rich task could show up as a higher `drop_rate`.
+
+---
+
+## Iteration 16 — actor trained on noise-free observations (status: `tie`)
+
+**What was changed.** In `model.py`, `enable_corruption=False` on the actor observation
+group, so the policy trains on exact observations instead of the corrupted ones
+(`joint_pos` +/-0.01, `joint_vel` +/-0.05, `cube_pos` +/-0.002, `cube_quat` +/-0.01,
+`cube_ang_vel` +/-0.05). On top of the iteration-14 best. Commit `4c57cab`.
+
+**Why.** `prepare.score_checkpoint` sets `enable_corruption = False`, so evaluation is
+noise-free. Training with corrupted observations was therefore buying robustness the metric
+never asks for, at the price of precision it does: the policy learns to be conservative
+about a cube pose it cannot trust and is then scored on a cube pose that is exact. Since
+three attempts to reward accuracy harder had all failed, this attacked the same sub-metric
+from the perception side instead.
+
+**What happened.**
+
+| seed | `val_reorient_score` | vs iter-14 best, same seed |
+|---|---|---|
+| A = 3742 | **0.153053** | -0.050 |
+| B = 101 | 0.250155 | -0.028 |
+| C = 202 | 0.288933 | +0.049 |
+
+**mean = 0.230714 +/- 0.040412 (s.e.)** against the incumbent 0.240373 +/- 0.021843. The
+difference is 0.0097, well inside the incumbent's s.e. of 0.0218, so by the rule this is a
+**`tie`**: the protocol cannot resolve it, the incumbent stands, and no further work is
+built on this state.
+
+It is worth recording clearly what a frustrating tie this is, because the *means* all moved
+the right way and several are the best of the campaign: `orient_rmse` 0.1961 -> **0.1894**,
+`hold_err` 0.1564 -> **0.1492**, `action_slew` 0.0793 -> **0.0627** (a 21% cut, and by far
+the lowest recorded), with `drop_rate` flat at 0.0225 and `success_rate` flat at 0.848.
+Seed A returned **0.153053**, the best single run of the whole campaign by a wide margin
+(the previous best was 0.2028).
+
+What defeats it is variance: the seed spread is the largest of any iteration (s.e. 0.040,
+seeds ranging 0.153 to 0.289). Removing the observation noise removes a regulariser, and
+the run-to-run outcome becomes correspondingly more dispersed — one seed found a much
+better policy, one found a slightly worse one. With three seeds this protocol cannot tell
+a real 0.01 improvement from that dispersion, and the honest reading is that the change is
+*promising but unproven*. Confirming it would need more seeds than the budget allows.
+
+**What the video shows.** `videos/iter_16_tie.mp4` (seed A, the 0.153 run). It is visibly
+the tidiest policy of the campaign: the fingers stay wrapped tight around the cube, the
+whole hand-plus-cube assembly stays compact and low over the palm, and the cube turns in
+small smooth increments with none of the re-grabbing or twitching seen elsewhere. That is
+the 0.0627 slew made visible.
+
+**Decision.** `tie`. The incumbent remains iteration 14 at 0.240373 +/- 0.021843, and
+iteration 17 starts from the iteration-14 commit, not from this one.
+
+**Next change and why.** With four iterations left, the best use of them is to finish
+bracketing the one axis that produced the last confirmed win rather than to open new ones.
+`keep_held`'s weight is the only lever in this campaign that improved the score through a
+single clean mechanism (iteration 14: `drop_rate` -64%, everything else flat), and it has
+been moved exactly once, from 0.5 to 1.0. Iteration 17 takes it to **1.5**. There is at most
+0.02 left in `drop_rate` so the upside is bounded, but the downside is informative too: if
+1.5 also improves, the axis is worth a final push; if it regresses, then 1.0 is bracketed
+as an optimum the way `init_std` and the kernel mix were, and the campaign ends with its
+reward configuration fully characterised rather than merely tuned.
