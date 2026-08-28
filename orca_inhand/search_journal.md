@@ -251,3 +251,69 @@ Expected effect: better grasp regulation, so `drop_rate` falls, and steadier hol
 `hold_err` and `orient_rmse` fall; the risk is simply that the wider input slows learning
 within the fixed 400-iteration budget, which would show up as everything getting slightly
 worse together.
+
+---
+
+## Iteration 4 — 3-step observation history for actor and critic (status: `discard`)
+
+**What was changed.** In `model.py`, `history_length=3` on both observation groups, so the
+policy and value function see the last three observation vectors (63 -> 189 inputs)
+instead of one. Commit `0e704ed`, on top of the iteration-2 best.
+
+**Why.** Iterations 1 and 3 both tried to make the policy *turn harder* and both failed
+the same way (more drops, more slew, no accuracy), while the one success reshaped what the
+policy aims at. The hypothesis was that the limit is what the policy can perceive: with a
+single instant of joint state and cube pose and no contact sensing at all, whether a finger
+is loaded, whether the cube is slipping, and whether the last action helped are simply not
+in the observation. A short history is the standard remedy for that partial observability.
+
+**What happened.**
+
+| seed | `val_reorient_score` | vs iter-2 best, same seed |
+|---|---|---|
+| A = 3742 | 0.366673 | +0.084 |
+| B = 101 | 0.345592 | +0.076 |
+| C = 202 | 0.330587 | +0.008 |
+
+**mean = 0.347617 +/- 0.010466 (s.e.)** against the incumbent 0.291868 +/- 0.015758 — far
+above the discard threshold, so a clear **discard**, and the worst result of the campaign
+so far. It is worse than the *baseline*, not just worse than the incumbent.
+
+Unlike iterations 1 and 3, this did not trade one sub-metric for another: everything got
+worse together — `orient_rmse` 0.207 -> 0.230, `hold_err` 0.171 -> 0.202, `drop_rate`
+0.058 -> 0.088, `success_rate` 0.837 -> 0.769, `settle_time` 0.111 -> 0.128,
+`action_slew` 0.088 -> 0.099 — with a *small* seed spread (s.e. 0.0105). A uniform,
+reproducible degradation across every measure is the signature of an undertrained policy,
+not of a bad objective: tripling the input width inside a frozen 400-iteration budget
+costs more in sample efficiency than the extra information is worth.
+
+**What the video shows.** `videos/iter_04_discard.mp4`. The grasp is visibly *loose*: the
+fingers lie extended and flat, barely wrapped around the cube in most frames, and in
+several the cube is riding up tilted on one edge instead of sitting flat in the palm. It
+looks like a policy that has not finished learning to hold, which is exactly what the
+uniform regression says.
+
+**A note on the renderer.** With `history_length` set, `record_video.py` crashes inside
+mjlab's history `CircularBuffer` (`torch.where(..., out=...)` refuses tensors that require
+grad, and `view_policy.render_video` rolls out without `torch.no_grad()`). Both files are
+frozen, so this video was produced by a scratchpad wrapper that calls the same
+`view_policy.render_video` with the same checkpoint, output path, framing, `EVAL_SEED` and
+2 episodes, inside `torch.no_grad()`. Nothing in the repository was modified, and the video
+is comparable with every other one. This only affects history-based controllers.
+
+**Decision.** `discard`. Reset to the iteration-2 commit; the best remains
+0.291868 +/- 0.015758.
+
+**Next change and why.** Four iterations in, the pattern is consistent: this task is
+**budget-limited**, not information-limited or incentive-limited. Every change that made
+the learning problem harder (a constant-gradient penalty, a velocity term, a 3x wider
+observation) cost more than it returned, and the only change that helped made the existing
+objective easier to follow. The learning setup itself has not been touched at all, and it
+is where a budget-limited run has the most to gain. Iteration 5 therefore doubles the
+number of PPO minibatches, `num_mini_batches` **4 -> 8** in `train.py`: with 2048 envs x 32
+steps = 65536 samples per collection and 5 epochs, that is 40 gradient updates per
+collection instead of 20, i.e. twice the optimisation per unit of simulation, which is
+exactly the currency that is scarce here. The adaptive-KL schedule already guards the step
+size, so the extra updates should be absorbed rather than destabilising. Expected effect:
+the same policy family reaching a better point inside the same 400 iterations — every
+sub-metric improving slightly, as in iteration 2, rather than one trading against another.

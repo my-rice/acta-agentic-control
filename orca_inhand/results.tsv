@@ -3,3 +3,4 @@ iter	commit	reorient_score	score_sem	score_seedA	score_seedB	score_seedC	orient_
 1	b6350d9	0.328694	0.019257	0.342622	0.352828	0.290633	0.215173	0.189339	0.076497	0.783854	0.112414	0.123412	NA	NA	discard	videos/iter_01_discard.mp4	enable reorient_reach L1 penalty at weight -2.0
 2	e85af7d	0.291868	0.015758	0.283030	0.270088	0.322486	0.207377	0.171063	0.057943	0.837158	0.110828	0.088493	NA	NA	keep	videos/iter_02_keep.mp4	two-scale reorient Gaussian: 0.5*exp(-e2/0.45^2)+0.5*exp(-e2/0.10^2)
 3	12ff616	0.307655	0.019387	0.322587	0.269200	0.331178	0.207575	0.172511	0.071615	0.832926	0.106828	0.094884	NA	NA	discard	videos/iter_03_discard.mp4	add reorient_progress term -sign(e)*omega_z clamped +/-2, weight 0.1
+4	0e704ed	0.347617	0.010466	0.366673	0.345592	0.330587	0.229894	0.201893	0.087891	0.768718	0.127783	0.099442	NA	NA	discard	videos/iter_04_discard.mp4	3-step observation history on actor and critic groups
