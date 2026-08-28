@@ -21,7 +21,7 @@ config_pars = {
     "entropy_coef": 0.005,
     "desired_kl": 0.01,
     "clip_param": 0.2,
-    "num_learning_epochs": 5,
+    "num_learning_epochs": 8,
     "num_mini_batches": 8,   # 40 gradient updates per collection instead of 20.
     "max_grad_norm": 1.0,
     "value_loss_coef": 1.0,
