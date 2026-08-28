@@ -1065,3 +1065,72 @@ therefore continues to `keep_held` **1.5 -> 2.0**. Somewhere the term must start
 dominate and produce the clamping mode of iteration 7 (a cube held rigidly and never
 turned), which would show as `orient_rmse` rising while `drop_rate` and `action_slew` fall
 further; finding that point is exactly what the remaining budget is for.
+
+---
+
+## Iteration 18 — `keep_held` weight 1.5 -> 2.0 (status: `tie`)
+
+**What was changed.** In `model.py`, the `keep_held` term's weight from 1.5 to 2.0 (`std`
+still 0.04), on top of the iteration-17 best. Commit `d6e3ffa`.
+
+**Why.** The `keep_held` axis had produced two consecutive keeps with a response that was
+not yet diminishing (-0.035 then -0.043). This was expected either to continue, or to find
+the point where the term dominates and produces the iteration-7 clamping mode.
+
+**Note on the run.** The previous interactive session was torn down while this iteration's
+waiter was pending. The three training runs themselves had already completed normally
+(sentinel written 17:25, all three logs carry full metric blocks); only the agent's
+wait-task was killed, so nothing was lost or re-run and this row is a normal result.
+
+**What happened.**
+
+| seed | `val_reorient_score` | vs iter-17 best, same seed |
+|---|---|---|
+| A = 3742 | 0.248147 | +0.074 |
+| B = 101 | 0.166215 | -0.076 |
+| C = 202 | 0.179428 | +0.004 |
+
+**mean = 0.197930 +/- 0.025397 (s.e.)** against the incumbent 0.197138 +/- 0.022353 — a
+difference of 0.0008, far inside the noise. A **`tie`**: the incumbent stands and nothing
+is built on this state.
+
+The seed-level detail is what makes this informative rather than empty. The two extremes
+are different behaviours, not the same behaviour with different luck. Seed B reached
+0.166 — the best single run at this configuration — with `val_success` 0.982 and
+`drop_rate` 0.0029. Seed A collapsed to 0.248 with `val_success` **0.753** and
+`settle_time` 0.197 s, while still holding the cube almost perfectly (`drop_rate` 0.0098):
+that is precisely the predicted clamping mode. Averaged, the sub-metrics show the mechanism
+arriving: `drop_rate` 0.0088 -> **0.0049** and `action_slew` 0.0668 -> **0.0514** (both the
+best of the campaign), but `orient_rmse` 0.1683 -> 0.1776 and `hold_err` 0.1190 -> 0.1348
+going the wrong way, and `settle_time` 0.114 -> 0.130.
+
+So `keep_held = 1.5` is bracketed as an optimum: 1.0 is clearly worse (iteration 17's
+keep), 2.0 is level-to-worse and starts making some seeds refuse to turn the cube. At 2.0
+the term has begun buying stability the metric no longer needs (drops are worth at most
+0.005 now) with accuracy it still charges for.
+
+**What the video shows.** `videos/iter_18_tie.mp4` renders seed A, the collapsed run, and
+it is a clear picture of clamping: the cube is gripped tightly and sits almost immobile
+across all 15 sampled frames, with the fingers locked around it and the thumb pinned on
+top. Compared with the incumbent's video the hand barely re-seats at all. It holds
+beautifully and reorients lazily.
+
+**Decision.** `tie`. Reset to the iteration-17 commit; the best remains
+0.197138 +/- 0.022353.
+
+**Next change and why.** Two iterations remain. The reward is now fully bracketed on both
+of its live axes (kernel mix at 0.5/0.5, `keep_held` at 1.5), so the best remaining
+candidate is the one promising result the campaign has not been able to confirm: iteration
+16's noise-free actor observations. That change improved *every* sub-metric mean
+(`orient_rmse` 0.1961 -> 0.1894, `hold_err` 0.1564 -> 0.1492, `action_slew` 0.0793 ->
+0.0627) and produced the best single run seen at the time, but its seed spread was the
+campaign's widest (s.e. 0.040) and it fell into a tie. Crucially, it was tested on the
+*iteration-14* incumbent, before `keep_held` went to 1.5. The dispersion it showed came
+from runs that differed in how well they held the cube — exactly the failure mode iteration
+17 then removed — so re-testing it now is not repeating a tie but applying a single change
+to a materially more stable incumbent, with a specific reason to expect the variance to be
+lower. Iteration 19 therefore sets `enable_corruption=False` on the actor group on top of
+the iteration-17 best. Expected effect: `hold_err` and `orient_rmse` below 0.119 and 0.168,
+with a tighter seed spread than iteration 16's; if the spread is still ~0.04 the answer is
+that this protocol's three seeds simply cannot resolve this change, and that will be
+recorded as such.
