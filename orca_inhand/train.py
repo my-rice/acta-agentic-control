@@ -16,7 +16,7 @@ config_pars = {
     # PPO algorithm.
     "learning_rate": 1e-3,
     "schedule": "adaptive",          # "adaptive" | "fixed"
-    "gamma": 0.99,
+    "gamma": 0.97,
     "lam": 0.95,
     "entropy_coef": 0.005,
     "desired_kl": 0.01,
@@ -30,7 +30,7 @@ config_pars = {
     "activation": "elu",
     "obs_normalization": True,
     # Action distribution of model.ClampedLogStdGaussian
-    "init_std": 0.7,
+    "init_std": 0.5,
     "log_std_min": -4.0,
     "log_std_max": 1.0,
     # Grouping name for logs/checkpoints.
