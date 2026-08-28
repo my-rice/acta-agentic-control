@@ -489,3 +489,57 @@ maximum of 1.0, but 30% more of the fixed reward mass placed where the last 10 d
 decided. Expected effect: `hold_err` and hence `orient_rmse` fall; the risk is that
 reducing the coarse lobe weakens the far-field pull that made iteration 2 work, which would
 show up as a *worse* `settle_time` and a lower `success_rate` on the hard goals.
+
+---
+
+## Iteration 8 — reorientation kernel mix 0.35 coarse / 0.65 fine (status: `discard`)
+
+**What was changed.** In `model.py`, the two-scale kernel's mix from `0.5/0.5` to
+`0.35 * exp(-e^2/0.45^2) + 0.65 * exp(-e^2/0.10^2)` — same two scales, same maximum of
+1.0, 30% more of the reward mass on the fine lobe. Commit `ca99cfc`.
+
+**Why.** At the incumbent's operating point (`hold_err` 0.154 rad) the fine lobe
+contributes `exp(-0.154^2/0.10^2) = 0.09` and the coarse lobe sits at 0.89 of its maximum,
+i.e. flat. The policy therefore spends the hold windows in a region where almost nothing
+rewards getting closer, and iteration 7 had just shown the metric to be nearly indifferent
+between clamping and turning. Moving mass onto the fine lobe was meant to make the last
+10 degrees pay.
+
+**What happened.**
+
+| seed | `val_reorient_score` | vs iter-5 best, same seed |
+|---|---|---|
+| A = 3742 | 0.314566 | +0.076 |
+| B = 101 | 0.317706 | +0.043 |
+| C = 202 | 0.309916 | -0.002 |
+
+**mean = 0.314063 +/- 0.002263 (s.e.)** against the incumbent 0.275092 +/- 0.021019 — far
+past the discard threshold, so a clear **discard**. The s.e. of 0.0023 is the smallest of
+the campaign: all three seeds landed within 0.008 of each other, so this is a thoroughly
+reproducible regression, not seed noise.
+
+`orient_rmse` rose 0.194 -> 0.220, `hold_err` 0.154 -> 0.188, `drop_rate` 0.056 -> 0.066,
+`success_rate` 0.859 -> 0.801, `action_slew` 0.084 -> 0.094. Precision got *worse*, which
+is the opposite of what the change was aimed at, and that is the useful information: the
+binding constraint is not the reward for the last 10 degrees, it is the pull that gets the
+cube across the first 30. Taking 30% of the mass off the coarse lobe cost far more on the
+hard goals than the fine lobe could return on the easy ones — the same lesson as iteration
+2, seen from the other side.
+
+**What the video shows.** `videos/iter_08_discard.mp4`. In several frames the cube is
+tipped up onto an edge with the fingers underneath it, rather than sitting flat: the policy
+is trying to lever the cube into fine alignment and destabilising it in the process. The
+raised `drop_rate` and `action_slew` follow directly from that.
+
+**Decision.** `discard`. Reset to the iteration-5 commit; the best remains
+0.275092 +/- 0.021019.
+
+**Next change and why.** Two points on the mix axis now exist and they define a slope:
+`0.5/0.5` scores 0.275 and `0.35/0.65` scores 0.314, so moving mass *toward* the fine lobe
+is strongly bad. The natural continuation is the other direction, and iteration 9 takes it:
+`0.65 * exp(-e^2/0.45^2) + 0.35 * exp(-e^2/0.10^2)`. This is the same one-parameter axis,
+tested on the side the evidence points to, and it is cheap to interpret — if the slope is
+monotone, this should improve `orient_rmse` and `success_rate` on the hard goals in the way
+iteration 2 first did; if instead it also regresses, then `0.5/0.5` is a genuine optimum on
+this axis and the reward's shape is settled, which frees the remaining budget for the
+exploration distribution (`init_std`), the one major lever still untouched.
