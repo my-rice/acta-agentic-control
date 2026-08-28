@@ -773,3 +773,60 @@ that models the within-goal transient properly, showing up as better `settle_tim
 `orient_rmse`. The risk is that too short a horizon makes the policy myopic about the
 re-seating manoeuvres that pay off only a few tenths of a second later, which would look
 like the iteration-7 clamping mode — low slew and drops, worse error.
+
+---
+
+## Iteration 13 — discount `gamma` 0.99 -> 0.97 (status: `discard`)
+
+**What was changed.** In `train.py`, `gamma` from 0.99 to 0.97 — an effective horizon of
+~33 steps (0.66 s) instead of ~100 steps (2 s), on top of the iteration-5 best.
+Commit `c06aab4`.
+
+**Why.** A goal lasts 40 steps (0.8 s) and targets are resampled independently, so a value
+function that looks two goals ahead is averaging over a switch it cannot predict — variance
+with no signal in it. Matching the horizon to the goal window should have given cleaner
+advantages.
+
+**What happened.**
+
+| seed | `val_reorient_score` | vs iter-5 best, same seed |
+|---|---|---|
+| A = 3742 | 0.353755 | +0.115 |
+| B = 101 | 0.421689 | +0.147 |
+| C = 202 | 0.379058 | +0.067 |
+
+**mean = 0.384834 +/- 0.019822 (s.e.)** — a heavy **discard**, the second-worst result of
+the campaign after iteration 10.
+
+The damage is concentrated in exactly one place: `drop_rate` 0.056 -> **0.131**, the worst
+of any iteration, while `action_slew` actually *improved* (0.084 -> 0.087, essentially
+flat) and `settle_time` improved (0.102 -> 0.107, flat). `orient_rmse` 0.194 -> 0.228 and
+`hold_err` 0.154 -> 0.204 follow largely from episodes where the cube was lost.
+
+The reasoning behind the change was wrong in an interesting way. Holding the cube is not a
+within-goal concern at all — it is the *long-horizon* part of this task. Letting the cube
+creep toward the edge of the palm costs nothing for many steps and then costs everything,
+so a policy that only values the next 0.66 s cannot see the price of a sloppy grasp. The
+2 s horizon was not averaging over noise; it was the only thing paying for grasp
+maintenance. The per-step reorientation error, by contrast, is nearly myopic already.
+
+**What the video shows.** `videos/iter_13_discard.mp4`. The middle row catches the cube
+shoved well off-centre toward the right edge of the palm with the fingers splayed beneath
+it — the moment before a loss. The policy tracks yaw about as actively as the incumbent but
+has stopped defending the grasp.
+
+**Decision.** `discard`. Reset to the iteration-5 commit; the best remains
+0.275092 +/- 0.021019.
+
+**Next change and why.** Iteration 13 accidentally demonstrated how expensive drops are and
+how sensitive they are to what the policy is paid for: a single knob moved `drop_rate` by a
+factor of 2.3. Yet the term that exists specifically to prevent drops — `keep_held`, a
+Gaussian on the cube's slip from its rest pose — has never been touched in 13 iterations,
+and at weight 0.5 it is half the weight of the reorientation term. `drop_rate` is currently
+0.056, worth 0.056 of the 0.275 score (20%), and unlike `orient_rmse` it is a failure mode
+rather than a tracking error, so it should be cheaper to remove. Iteration 14 therefore
+raises `keep_held`'s weight **0.5 -> 1.0** in `model.py`, putting grasp security on equal
+footing with reorientation. Expected effect: `drop_rate` falls toward 0.03 and takes ~0.025
+off the score directly. The risk is the trade-off this campaign has seen repeatedly — a
+policy that protects the grasp by refusing to turn the cube (the iteration-7 clamping mode)
+— which would show as `orient_rmse` rising by more than `drop_rate` falls.
