@@ -317,3 +317,60 @@ exactly the currency that is scarce here. The adaptive-KL schedule already guard
 size, so the extra updates should be absorbed rather than destabilising. Expected effect:
 the same policy family reaching a better point inside the same 400 iterations — every
 sub-metric improving slightly, as in iteration 2, rather than one trading against another.
+
+---
+
+## Iteration 5 — PPO `num_mini_batches` 4 -> 8 (status: `keep` — NEW BEST)
+
+**What was changed.** In `train.py`, `num_mini_batches` from 4 to 8. Nothing else; the
+controller is exactly the iteration-2 best. Commit `a4d41c7`.
+
+**Why.** The first four iterations produced a consistent diagnosis: this run is
+**budget-limited**. Every change that made the learning problem harder (iteration 1's
+constant-gradient penalty, iteration 3's velocity term, iteration 4's 3x wider
+observation) cost more than it returned, and iteration 4's uniform, low-variance
+degradation was the signature of a policy that simply had not finished learning. With
+2048 envs x 32 steps = 65536 samples per collection and 5 epochs, 4 minibatches means only
+20 gradient updates per collection. Doubling the minibatch count doubles that to 40 — twice
+the optimisation per unit of simulation, which is the scarce resource here — while the
+adaptive-KL schedule still guards the step size.
+
+**What happened.**
+
+| seed | `val_reorient_score` | vs iter-2 best, same seed |
+|---|---|---|
+| A = 3742 | 0.238996 | -0.044 |
+| B = 101 | 0.274481 | +0.004 |
+| C = 202 | 0.311800 | -0.011 |
+
+**mean = 0.275092 +/- 0.021019 (s.e.)** against the incumbent 0.291868 +/- 0.015758. The
+keep threshold is `0.291868 - 0.015758 = 0.276110`, and the candidate came in at 0.275092
+— a **keep**, but by only 0.001, so this is a marginal one and worth stating plainly.
+
+What makes it credible beyond the composite is that every sub-metric moved the right way
+again, and by more than the composite suggests: `orient_rmse` 0.207377 -> 0.193693,
+`hold_err` 0.171063 -> 0.154236 (a 10% cut in the steady-state error), `success_rate`
+0.837 -> 0.859, `settle_time` 0.111 -> 0.102, `action_slew` 0.088 -> 0.084, `drop_rate`
+essentially unchanged at 0.056. Seed A is now 0.2390, the best single run of the campaign.
+Seed C remains the stubborn one (0.3118) and is what keeps the s.e. large.
+
+**What the video shows.** `videos/iter_05_keep.mp4`, also the new `best_model/policy.mp4`.
+This is the first video where the hand looks like it is *manipulating* rather than
+*holding*: the fingers stay wrapped around the cube's near face with the thumb planted on
+top, and several frames catch the cube part-way through a rotation, turned onto a corner
+toward the camera while still fully seated in the palm. The target and current arrows are
+distinguishable in more frames than before — the policy is making larger, more deliberate
+corrections rather than nudging — yet the cube never rides up or tilts out, which is why
+`drop_rate` held flat while the error fell.
+
+**Next change and why.** The bottleneck ordering is unchanged — `orient_rmse` 0.194 is 70%
+of the 0.275 score, `drop_rate` 0.056 is 20%, `0.3*action_slew` 0.025 is 9% — but the
+lesson of this iteration is that the cheapest way to reduce it is more optimisation per
+sample, not a cleverer objective. That lever is not exhausted: 40 updates per collection
+is still modest for 65536 samples. Iteration 6 therefore raises
+`num_learning_epochs` **5 -> 8** in `train.py`, taking the updates per collection from 40
+to 64, the same currency by a different route (re-using each sample more times rather than
+splitting it more finely). Expected effect: the same broad improvement across sub-metrics.
+The risk is the opposite of iteration 4's — too many passes over the same batch can
+overfit the collection and destabilise the policy — and it would show as a *rise* in
+`action_slew` and in the seed spread, so both are the things to watch.

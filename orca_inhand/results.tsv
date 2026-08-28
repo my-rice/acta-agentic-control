@@ -4,3 +4,4 @@ iter	commit	reorient_score	score_sem	score_seedA	score_seedB	score_seedC	orient_
 2	e85af7d	0.291868	0.015758	0.283030	0.270088	0.322486	0.207377	0.171063	0.057943	0.837158	0.110828	0.088493	NA	NA	keep	videos/iter_02_keep.mp4	two-scale reorient Gaussian: 0.5*exp(-e2/0.45^2)+0.5*exp(-e2/0.10^2)
 3	12ff616	0.307655	0.019387	0.322587	0.269200	0.331178	0.207575	0.172511	0.071615	0.832926	0.106828	0.094884	NA	NA	discard	videos/iter_03_discard.mp4	add reorient_progress term -sign(e)*omega_z clamped +/-2, weight 0.1
 4	0e704ed	0.347617	0.010466	0.366673	0.345592	0.330587	0.229894	0.201893	0.087891	0.768718	0.127783	0.099442	NA	NA	discard	videos/iter_04_discard.mp4	3-step observation history on actor and critic groups
+5	a4d41c7	0.275092	0.021019	0.238996	0.274481	0.311800	0.193693	0.154236	0.056315	0.859457	0.101882	0.083613	NA	NA	keep	videos/iter_05_keep.mp4	PPO num_mini_batches 4 -> 8 (40 gradient updates per collection)

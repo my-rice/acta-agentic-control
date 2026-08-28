@@ -1,36 +1,37 @@
-# Best model — iteration 2 (two-scale reorientation kernel)
+# Best model — iteration 5 (two-scale kernel + doubled PPO minibatches)
 
 | field | value |
 |---|---|
-| iteration | 2 (`keep`) |
-| commit | `e85af7d` |
-| checkpoint | seed-A (`3742`) run `logs/orcahand_inhand/2026-08-28_09-56-24/model_399.pt` |
+| iteration | 5 (`keep`) |
+| commit | `a4d41c7` |
+| checkpoint | seed-A (`3742`) run `logs/orcahand_inhand/2026-08-28_11-11-10/model_399.pt` |
 
 ## Configuration (changes relative to baseline)
 
-`model.py`, `reorient_reward` only. The single Gaussian `exp(-e^2/0.25^2)` is replaced by a
-two-scale kernel with the same weight (1.0) and the same maximum (1.0 at zero error):
+`model.py` — the two-scale reorientation kernel from iteration 2:
 
 ```python
-0.5 * exp(-e^2 / 0.45^2) + 0.5 * exp(-e^2 / 0.10^2)
+reorient = 0.5 * exp(-e^2 / 0.45^2) + 0.5 * exp(-e^2 / 0.10^2)   # weight 1.0
 ```
 
-Everything else is the baseline: `keep_held` Gaussian (`std=0.04`) w=0.5,
-`action_rate_l2` w=-0.05, `reorient_reach` w=0.0 (inactive), the baseline observation set,
-and the baseline PPO setup (lr 1e-3 adaptive, gamma 0.99, lam 0.95, entropy 0.005,
-desired_kl 0.01, 5 epochs, 4 minibatches, net (512, 256, 128) elu, `init_std` 0.5).
+`train.py` — `num_mini_batches` **4 -> 8** (40 gradient updates per collection).
+
+Everything else is the baseline: `keep_held` Gaussian (`std=0.04`) w=0.5, `action_rate_l2`
+w=-0.05, `reorient_reach` w=0.0, the baseline observation set (no history), lr 1e-3
+adaptive, gamma 0.99, lam 0.95, entropy 0.005, desired_kl 0.01, 5 epochs, net
+(512, 256, 128) elu, `init_std` 0.5.
 
 ## Validation metrics (frozen eval set, `EVAL_SEED=777`, 1024 envs)
 
-| metric | 3-seed mean | baseline (iter 0) |
-|---|---|---|
-| **`reorient_score`** | **0.291868 +/- 0.015758 (s.e.)** | 0.317347 +/- 0.006238 |
-| per-seed score | A 0.283030 · B 0.270088 · C 0.322486 | A 0.308984 · B 0.313511 · C 0.329547 |
-| `orient_rmse` | 0.207377 rad | 0.214490 |
-| `hold_err` | 0.171063 rad | 0.181710 |
-| `drop_rate` | 0.057943 | 0.073568 |
-| `success_rate` | 0.837158 | 0.809082 |
-| `settle_time` | 0.110828 s | 0.113159 |
-| `action_slew` | 0.088493 (~2.21 rad/s) | 0.097632 |
+| metric | 3-seed mean | iter 2 | baseline |
+|---|---|---|---|
+| **`reorient_score`** | **0.275092 +/- 0.021019** | 0.291868 | 0.317347 |
+| per-seed score | A 0.238996 · B 0.274481 · C 0.311800 | | |
+| `orient_rmse` | 0.193693 rad | 0.207377 | 0.214490 |
+| `hold_err` | 0.154236 rad | 0.171063 | 0.181710 |
+| `drop_rate` | 0.056315 | 0.057943 | 0.073568 |
+| `success_rate` | 0.859457 | 0.837158 | 0.809082 |
+| `settle_time` | 0.101882 s | 0.110828 | 0.113159 |
+| `action_slew` | 0.083613 (~2.09 rad/s) | 0.088493 | 0.097632 |
 
 Video: `best_model/policy.mp4` (seed-A checkpoint, replayed at `EVAL_SEED`).
