@@ -110,11 +110,20 @@ def cube_ang_vel(env: "ManagerBasedRlEnv") -> torch.Tensor:
     return env.scene[_OBJECT].data.root_link_ang_vel_w
 
 
-def reorient_reward(env: "ManagerBasedRlEnv", std: float = 0.25) -> torch.Tensor:
-    """Gaussian kernel on the folded yaw error — drives the cube to the target."""
+def reorient_reward(
+    env: "ManagerBasedRlEnv", std: float = 0.45, std_fine: float = 0.10
+) -> torch.Tensor:
+    """Two-scale Gaussian kernel on the folded yaw error.
+
+    The coarse lobe (`std`) keeps a usable gradient out at 0.4-0.8 rad, where a single
+    narrow kernel is flat and the hard goals are therefore not worth attempting. The
+    fine lobe (`std_fine`) puts a sharp peak inside the success threshold so precision
+    still pays. Bounded in [0, 1] like the original kernel.
+    """
     cube: Entity = env.scene[_OBJECT]
     err = prepare.folded_yaw_error(cube.data.root_link_quat_w, _cmd(env).target_yaw)
-    return torch.exp(-err.square() / std**2)
+    e2 = err.square()
+    return 0.5 * torch.exp(-e2 / std**2) + 0.5 * torch.exp(-e2 / std_fine**2)
 
 
 def reorient_l1(env: "ManagerBasedRlEnv") -> torch.Tensor:
@@ -190,15 +199,14 @@ def build_controller() -> dict:
     # BASELINE reward: reach the target yaw, keep the cube held, stay smooth.
     rewards = {
         "reorient": RewardTermCfg(
-            func=reorient_reward, weight=1.0, params={"std": 0.25}
+            func=reorient_reward, weight=1.0, params={"std": 0.45, "std_fine": 0.10}
         ),
         "keep_held": RewardTermCfg(
             func=keep_held_reward, weight=0.5, params={"std": 0.04}
         ),
         "action_rate": RewardTermCfg(func=env_mdp.action_rate_l2, weight=-0.05),
-        # L1 reorientation penalty: constant gradient all the way to zero error,
-        # where the Gaussian kernel above has none left.
-        "reorient_reach": RewardTermCfg(func=reorient_l1, weight=-2.0),
+        # Optional lever: L1 reorientation penalty (enable with a NEGATIVE weight).
+        "reorient_reach": RewardTermCfg(func=reorient_l1, weight=0.0),
     }
 
     return {
