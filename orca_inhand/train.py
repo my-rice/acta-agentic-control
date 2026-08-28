@@ -16,7 +16,7 @@ config_pars = {
     # PPO algorithm.
     "learning_rate": 1e-3,
     "schedule": "adaptive",          # "adaptive" | "fixed"
-    "gamma": 0.97,
+    "gamma": 0.99,
     "lam": 0.95,
     "entropy_coef": 0.005,
     "desired_kl": 0.01,
