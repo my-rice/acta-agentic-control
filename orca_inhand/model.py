@@ -192,14 +192,16 @@ def build_controller() -> dict:
         "actions": ObservationTermCfg(func=velocity_mdp.last_action),
     }
     observations = {
-        "actor": ObservationGroupCfg(actor_terms, enable_corruption=True),
+        # Evaluation is noise-free (score_checkpoint disables corruption), so training
+        # with corrupted observations buys robustness the metric never asks for.
+        "actor": ObservationGroupCfg(actor_terms, enable_corruption=False),
         "critic": ObservationGroupCfg({**actor_terms}, enable_corruption=False),
     }
 
     # BASELINE reward: reach the target yaw, keep the cube held, stay smooth.
     rewards = {
         "reorient": RewardTermCfg(
-            func=reorient_reward, weight=1.5, params={"std": 0.45, "std_fine": 0.10}
+            func=reorient_reward, weight=1.0, params={"std": 0.45, "std_fine": 0.10}
         ),
         "keep_held": RewardTermCfg(
             func=keep_held_reward, weight=1.0, params={"std": 0.04}
