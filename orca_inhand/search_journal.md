@@ -1008,3 +1008,60 @@ been moved exactly once, from 0.5 to 1.0. Iteration 17 takes it to **1.5**. Ther
 1.5 also improves, the axis is worth a final push; if it regresses, then 1.0 is bracketed
 as an optimum the way `init_std` and the kernel mix were, and the campaign ends with its
 reward configuration fully characterised rather than merely tuned.
+
+---
+
+## Iteration 17 — `keep_held` weight 1.0 -> 1.5 (status: `keep` — NEW BEST)
+
+**What was changed.** In `model.py`, the `keep_held` term's weight from 1.0 to 1.5 (`std`
+still 0.04), on top of the iteration-14 best. Commit `16edb2c`.
+
+**Why.** `keep_held`'s weight is the only lever in this campaign that improved the score
+through a single clean mechanism, and it had been moved exactly once. The expectation was
+a small, bounded gain — at most the 0.02 left in `drop_rate` — and a bracketing of the axis.
+
+**What happened — much more than expected.**
+
+| seed | `val_reorient_score` | vs iter-14 best, same seed |
+|---|---|---|
+| A = 3742 | 0.174341 | -0.028 |
+| B = 101 | 0.241841 | -0.037 |
+| C = 202 | 0.175232 | -0.065 |
+
+**mean = 0.197138 +/- 0.022353 (s.e.)** against the incumbent 0.240373 +/- 0.021843.
+`0.197138 < 0.240373 - 0.021843 = 0.218530`, a **keep** and the new best — the largest
+single improvement of the campaign (-0.043), and the first time the score has gone below
+0.2. All three seeds improved.
+
+Every sub-metric improved at once, and not marginally:
+`orient_rmse` 0.1961 -> **0.1683**, `hold_err` 0.1564 -> **0.1190** (-24%),
+`drop_rate` 0.0205 -> **0.0088** (-57%), `success_rate` 0.850 -> **0.908**,
+`settle_time` 0.132 -> 0.114 (recovering what iteration 14 gave up), and
+`action_slew` 0.0793 -> **0.0668**. There is no trade-off visible anywhere.
+
+This is the campaign's most important finding and it inverts the assumption the search
+started with. Three separate attempts to improve accuracy by rewarding accuracy harder
+(iterations 1, 3, 15) all made accuracy *worse*; two attempts to reward grasp security
+harder (14, 17) both made accuracy *better*, and by large margins. On a palm-up in-hand
+task the yaw error is not primarily a tracking problem — it is a consequence of how well
+the cube is seated. A cube that stays cradled and flat can be turned precisely by small
+finger motions; a cube that is sliding or tipping cannot be turned precisely at all, no
+matter how much the reward insists.
+
+**What the video shows.** `videos/iter_17_keep.mp4`, also the new `best_model/policy.mp4`.
+The cube is held in a compact, symmetric cradle with fingers closed around it on both
+sides, sitting flat and centred in every one of the 15 sampled frames, and it turns in
+small controlled increments. Compared with iteration 14's video the whole assembly is
+tighter and the cube sits lower and more securely; compared with the baseline it is a
+different behaviour entirely. Across the frames the arrows are near-coincident almost
+throughout — consistent with a 0.119 rad hold error and a 91% success rate.
+
+**Next change and why.** The axis is clearly not exhausted: 0.5 -> 1.0 gave -0.035 and
+1.0 -> 1.5 gave -0.043, so the response is not even diminishing yet. `drop_rate` is now
+0.0088 and can contribute at most another 0.009, so any further gain must come through the
+same indirect channel that just delivered — a more stable cradle producing lower
+`orient_rmse` (0.168, still 85% of the score) and `hold_err` (0.119). Iteration 18
+therefore continues to `keep_held` **1.5 -> 2.0**. Somewhere the term must start to
+dominate and produce the clamping mode of iteration 7 (a cube held rigidly and never
+turned), which would show as `orient_rmse` rising while `drop_rate` and `action_slew` fall
+further; finding that point is exactly what the remaining budget is for.
