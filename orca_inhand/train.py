@@ -19,7 +19,7 @@ config_pars = {
     "gamma": 0.99,
     "lam": 0.95,
     "entropy_coef": 0.005,
-    "desired_kl": 0.02,
+    "desired_kl": 0.01,
     "clip_param": 0.2,
     "num_learning_epochs": 5,
     "num_mini_batches": 8,   # 40 gradient updates per collection instead of 20.
@@ -30,7 +30,7 @@ config_pars = {
     "activation": "elu",
     "obs_normalization": True,
     # Action distribution of model.ClampedLogStdGaussian
-    "init_std": 0.5,
+    "init_std": 0.7,
     "log_std_min": -4.0,
     "log_std_max": 1.0,
     # Grouping name for logs/checkpoints.
