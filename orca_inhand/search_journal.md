@@ -1134,3 +1134,69 @@ the iteration-17 best. Expected effect: `hold_err` and `orient_rmse` below 0.119
 with a tighter seed spread than iteration 16's; if the spread is still ~0.04 the answer is
 that this protocol's three seeds simply cannot resolve this change, and that will be
 recorded as such.
+
+---
+
+## Iteration 19 — noise-free actor observations, on the iteration-17 best (status: `discard`)
+
+**What was changed.** In `model.py`, `enable_corruption=False` on the actor observation
+group, this time on top of the iteration-17 best (`keep_held` 1.5) rather than iteration
+14's. Commit `ddebb5e`.
+
+**Why.** Iteration 16 had made this change on a weaker incumbent and produced the campaign's
+most tantalising tie: every sub-metric mean improved, but the seed spread was the widest
+recorded (s.e. 0.040). The dispersion there came from runs that differed in grasp
+stability, which is exactly what raising `keep_held` to 1.5 subsequently fixed, so there
+was a specific reason to expect the same change to be *less* variable on the stronger base.
+
+**What happened.**
+
+| seed | `val_reorient_score` | vs iter-17 best, same seed |
+|---|---|---|
+| A = 3742 | **0.152062** | -0.022 |
+| B = 101 | 0.246809 | +0.005 |
+| C = 202 | 0.275545 | +0.100 |
+
+**mean = 0.224805 +/- 0.037306 (s.e.)** against the incumbent 0.197138 +/- 0.022353, past
+the 0.219491 threshold: a **discard**.
+
+The expectation was wrong in a precise and useful way. The variance did **not** shrink —
+s.e. 0.037 versus iteration 16's 0.040, essentially unchanged — so the dispersion was never
+about grasp stability. Seed A produced 0.152062, the best single run of the entire campaign
+(`hold_err` 0.0793, `success` 0.975, `drop_rate` 0.0020, `action_slew` 0.0480 — every one of
+those a campaign record). Seed C produced 0.275545 with `success` 0.738 and `settle_time`
+0.205: another clamping collapse. Removing the observation noise makes the *outcome
+distribution bimodal* rather than merely wider — some runs find a much better policy, others
+fall into holding-without-turning — and which one a seed lands in is not predictable from
+anything this campaign can measure.
+
+Two attempts (16 and 19) on two different incumbents both produced a best-in-campaign run
+and both failed to clear the decision rule. The honest conclusion, recorded here as the
+campaign's main open question: **removing the training-time observation noise probably does
+improve this controller, and this three-seed protocol cannot demonstrate it.** Confirming
+it would need more seeds, which the fixed budget does not allow. It is not being adopted,
+because a rule that is only followed when it agrees with the hypothesis is not a rule.
+
+**What the video shows.** `videos/iter_19_discard.mp4` (seed A, the 0.152 run). It is the
+cleanest behaviour recorded: a tight symmetric cradle, the cube flat and centred in every
+sampled frame, turning in small smooth increments with the arrows near-coincident
+throughout. Watching it next to `best_model/policy.mp4` the difference is visible but small
+— this is what a 0.152 run looks like, and it is a shame it could not be confirmed.
+
+**Decision.** `discard`. Reset to the iteration-17 commit; the best remains
+0.197138 +/- 0.022353.
+
+**Next change and why (final iteration).** One iteration remains. Every axis touched so far
+is bracketed, with one exception: `keep_held`'s **width**. Its weight has been mapped
+(0.5 -> 1.0 -> 1.5 keep, 2.0 tie) but its `std` has sat at 0.04 since the baseline, and
+0.04 m is very wide for this geometry — the cube's half-edge is 0.022 m, so a slip of 2 cm,
+which is most of the way out of the cradle, still scores `exp(-0.25) = 0.78` of the
+maximum. Over the range the policy actually operates in, the term is nearly flat: it says
+*whether* the cube is held, not *how well*. Iteration 20 tightens it to `std` **0.04 ->
+0.025**, which puts the kernel's steep region over slips of 1-2 cm where the real
+distinction lies. This is the same lesson that produced the campaign's first win — iteration
+2 replaced a kernel that was flat where the policy lived with one that was steep there —
+applied to the term that turned out to matter most. Note it is not simply "more anti-drop
+pressure": tightening the width *lowers* the term's typical value while raising its
+gradient, so it sharpens discrimination without the inflation that pushed iteration 18 into
+clamping. Expected effect: lower `hold_err` and `orient_rmse` at an unchanged `drop_rate`.
