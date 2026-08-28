@@ -543,3 +543,62 @@ monotone, this should improve `orient_rmse` and `success_rate` on the hard goals
 iteration 2 first did; if instead it also regresses, then `0.5/0.5` is a genuine optimum on
 this axis and the reward's shape is settled, which frees the remaining budget for the
 exploration distribution (`init_std`), the one major lever still untouched.
+
+---
+
+## Iteration 9 — reorientation kernel mix 0.65 coarse / 0.35 fine (status: `discard`)
+
+**What was changed.** In `model.py`, the two-scale kernel's mix from `0.5/0.5` to
+`0.65 * exp(-e^2/0.45^2) + 0.35 * exp(-e^2/0.10^2)` — the opposite direction from
+iteration 8, same scales, same maximum. Commit `a9246ba`.
+
+**Why.** Iteration 8 established a slope on the mix axis (`0.5/0.5` = 0.275,
+`0.35/0.65` = 0.314), and the evidence pointed at the coarse lobe as the term that matters.
+This tested whether the slope continues — whether even more far-field pull helps — or
+whether `0.5/0.5` is an optimum.
+
+**What happened.**
+
+| seed | `val_reorient_score` | vs iter-5 best, same seed |
+|---|---|---|
+| A = 3742 | 0.259137 | +0.020 |
+| B = 101 | 0.308826 | +0.034 |
+| C = 202 | 0.333565 | +0.022 |
+
+**mean = 0.300509 +/- 0.021884 (s.e.)** against the incumbent 0.275092 +/- 0.021019,
+past the 0.296111 discard threshold: a **discard**, though a much milder one than iteration
+8 (+0.025 rather than +0.039), and all three seeds regressed by a similar amount.
+
+`orient_rmse` 0.194 -> 0.209, `hold_err` 0.154 -> 0.176, `success_rate` 0.859 -> 0.822,
+`drop_rate` 0.056 -> 0.066, `action_slew` essentially unchanged at 0.085.
+
+**This settles the reward's shape.** Both directions off `0.5/0.5` are worse, and by
+similar margins, so the equal mix is a genuine optimum on this axis rather than an
+arbitrary starting point that happened to work — the two lobes are doing complementary
+jobs and neither can be traded for the other. Together with iterations 1 and 3 (extra
+reward terms both harmful) the reward is now as well-characterised as this budget allows,
+and further nudges on it would be spending iterations to measure noise.
+
+**What the video shows.** `videos/iter_09_discard.mp4`. The behaviour sits between the
+incumbent and iteration 7's clamping policy: the cube stays flat and well seated, the
+fingers stay curled around it, but it rotates less decisively than the incumbent and the
+arrows stay separated for longer after a switch. Weakening the fine lobe made the endgame
+lazy without buying anything on the approach.
+
+**Decision.** `discard`. Reset to the iteration-5 commit; the best remains
+0.275092 +/- 0.021019.
+
+**Next change and why.** With the reward shape settled and the PPO update budget settled,
+the one major lever never touched is the **exploration distribution**. `init_std` is 0.5,
+and since actions are joint-offset targets scaled by `HAND_ACTION_SCALE = 0.5 rad`, that is
+roughly +/-0.25 rad of noise injected into every one of the 17 joints at every control
+step — very large for a task whose whole difficulty is maintaining a delicate cradle while
+turning a 4.4 cm cube. That noise does not just make the final policy chattery, it corrupts
+the *data*: a large fraction of training rollouts will drop the cube for reasons that have
+nothing to do with the policy's mean action, so the advantage estimates are dominated by
+exploration accidents. Iteration 10 therefore sets `init_std` **0.5 -> 0.3** in `train.py`.
+Expected effect: cleaner training data and a tighter final policy — lower `action_slew`
+directly, and lower `orient_rmse` and `drop_rate` indirectly. The risk is under-exploration
+(the policy settles into the "clamp and don't turn" optimum that iteration 7 fell into),
+which would show as a low `drop_rate` and low `action_slew` alongside a *higher*
+`orient_rmse` — a signature this campaign has now seen clearly enough to recognise.
