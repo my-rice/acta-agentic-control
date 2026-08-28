@@ -137,6 +137,20 @@ def reorient_l1(env: "ManagerBasedRlEnv") -> torch.Tensor:
     return err.abs()
 
 
+def reorient_progress(env: "ManagerBasedRlEnv", clip: float = 2.0) -> torch.Tensor:
+    """Rate of progress toward the target yaw (rad/s), positive when closing in.
+
+    This is the time derivative of `-|e|`: signing the cube's yaw rate by the sign of
+    the error makes turning toward the target positive and turning away negative. Summed
+    over a goal window it telescopes to `|e_start| - |e_end|`, so it pays only for net
+    progress and cannot be farmed by spinning or oscillating.
+    """
+    cube: Entity = env.scene[_OBJECT]
+    err = prepare.folded_yaw_error(cube.data.root_link_quat_w, _cmd(env).target_yaw)
+    omega_z = cube.data.root_link_ang_vel_w[:, 2]
+    return torch.clamp(-torch.sign(err) * omega_z, -clip, clip)
+
+
 def keep_held_reward(env: "ManagerBasedRlEnv", std: float = 0.04) -> torch.Tensor:
     """Gaussian kernel on how far the cube has slipped from its resting pose.
 
@@ -203,6 +217,9 @@ def build_controller() -> dict:
         ),
         "keep_held": RewardTermCfg(
             func=keep_held_reward, weight=0.5, params={"std": 0.04}
+        ),
+        "reorient_progress": RewardTermCfg(
+            func=reorient_progress, weight=0.1, params={"clip": 2.0}
         ),
         "action_rate": RewardTermCfg(func=env_mdp.action_rate_l2, weight=-0.05),
         # Optional lever: L1 reorientation penalty (enable with a NEGATIVE weight).
