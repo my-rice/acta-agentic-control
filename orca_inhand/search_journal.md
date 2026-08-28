@@ -187,3 +187,67 @@ large-error goals, so `orient_rmse` and `settle_time` fall. Watch `drop_rate` an
 `action_slew` — a term that rewards turning speed is exactly the kind that can tip back
 into the iteration-1 flailing, and if it does, the answer is a smaller weight rather than
 the term itself being wrong.
+
+---
+
+## Iteration 3 — `reorient_progress` potential-shaping term at 0.1 (status: `discard`)
+
+**What was changed.** In `model.py`, a new reward term `reorient_progress` =
+`clamp(-sign(e) * omega_z, -2, +2)` (the cube's yaw rate, signed so that turning toward
+the target is positive) added at weight **0.1**, on top of the iteration-2 best. Commit
+`12ff616`.
+
+**Why.** After iteration 2 the reward was still a pure function of the instantaneous
+state: it says where the cube should be but never whether the policy is making progress.
+Because this term is the time derivative of `-|e|`, its sum over a goal window telescopes
+to `|e_start| - |e_end|`, so it pays only for net progress and cannot be farmed by
+spinning or oscillating — the property that made it worth trying where the L1 penalty of
+iteration 1 had failed.
+
+**What happened.**
+
+| seed | `val_reorient_score` | vs iter-2 best, same seed |
+|---|---|---|
+| A = 3742 | 0.322587 | +0.040 |
+| B = 101 | 0.269200 | -0.001 |
+| C = 202 | 0.331178 | +0.009 |
+
+**mean = 0.307655 +/- 0.019387 (s.e.)** against the incumbent 0.291868 +/- 0.015758.
+The `discard` threshold is `0.291868 + 0.015758 = 0.307626`, and the candidate came in at
+`0.307655` — over it by 0.00003. By the rule as written this is a **discard**, but it is
+worth recording honestly that it sits within a rounding error of the `tie` band; the
+practical conclusion is the same either way (the incumbent stands, and nothing is built on
+this state), but the term should not be read as clearly harmful, only as *not helping*.
+
+The sub-metrics say where it went: `orient_rmse` was flat (0.207575 vs 0.207377) and
+`hold_err` flat (0.172511 vs 0.171063) — the progress term bought no accuracy at all —
+while `drop_rate` rose from 0.057943 to 0.071615 and `action_slew` from 0.088493 to
+0.094884. Seed A carried almost all of the damage (`drop_rate` 0.080 there).
+
+**What the video shows.** `videos/iter_03_discard.mp4` against `best_model/policy.mp4`
+(iteration 2). The regression is the same family as iteration 1, milder: the fingers
+splay wider and sit lower, several frames catch the cube tilted up on an edge rather than
+flat on the palm, and the tidy thumb-plus-curled-fingers cradle of iteration 2 is less
+consistent. Rewarding turning *speed*, even in a non-farmable form, buys speed the policy
+already had and costs grasp security it needed.
+
+**Decision.** `discard`. Reset to the iteration-2 commit; the best remains
+0.291868 +/- 0.015758.
+
+**Next change and why.** Two independent attempts (iterations 1 and 3) to push harder on
+the *motion* have now both failed the same way — more drops and more slew for no accuracy
+— while the one change that reshaped *what the policy is told to aim at* (iteration 2)
+improved every sub-metric at once. That is evidence the limit is not the incentive to turn
+but the policy's ability to judge its own grasp: the observation set is a single instant
+of joint state and cube pose, with no contact information at all, so whether a finger is
+actually loaded, whether the cube is slipping, and whether the last action helped are all
+invisible. This is a partially observed problem being handled with a memoryless policy.
+Iteration 4 therefore gives both actor and critic an **observation history of 3 steps**
+(`history_length=3` on the observation groups, flattened), which is the standard remedy:
+slip and contact state are not observable at one instant but their signature is in the
+recent trajectory. `mjlab`'s observation manager supports this directly, so it costs
+nothing but observation width (~62 -> ~186 inputs into the existing (512, 256, 128) net).
+Expected effect: better grasp regulation, so `drop_rate` falls, and steadier holds, so
+`hold_err` and `orient_rmse` fall; the risk is simply that the wider input slows learning
+within the fixed 400-iteration budget, which would show up as everything getting slightly
+worse together.
