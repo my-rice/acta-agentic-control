@@ -22,7 +22,7 @@ config_pars = {
     "desired_kl": 0.01,
     "clip_param": 0.2,
     "num_learning_epochs": 5,
-    "num_mini_batches": 16,  # 80 gradient updates per collection.
+    "num_mini_batches": 8,   # 40 gradient updates per collection instead of 20.
     "max_grad_norm": 1.0,
     "value_loss_coef": 1.0,
     # Actor / critic network.

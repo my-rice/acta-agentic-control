@@ -123,7 +123,7 @@ def reorient_reward(
     cube: Entity = env.scene[_OBJECT]
     err = prepare.folded_yaw_error(cube.data.root_link_quat_w, _cmd(env).target_yaw)
     e2 = err.square()
-    return 0.5 * torch.exp(-e2 / std**2) + 0.5 * torch.exp(-e2 / std_fine**2)
+    return 0.35 * torch.exp(-e2 / std**2) + 0.65 * torch.exp(-e2 / std_fine**2)
 
 
 def reorient_l1(env: "ManagerBasedRlEnv") -> torch.Tensor:
