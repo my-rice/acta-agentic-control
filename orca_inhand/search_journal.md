@@ -889,3 +889,60 @@ before iteration 14 while keeping the absolute anti-drop pressure that just work
 the aggression seen in iterations 1 and 3, which would show as `drop_rate` climbing back
 toward 0.05 and `action_slew` rising — and this time the campaign knows exactly what that
 costs.
+
+---
+
+## Iteration 15 — `reorient` weight 1.0 -> 1.5 (status: `discard`)
+
+**What was changed.** In `model.py`, the `reorient` term's weight from 1.0 to 1.5, with
+`keep_held` left at its new 1.0 and `action_rate` unchanged at -0.05 (so this is a genuine
+rebalancing, not a global rescaling). Commit `32f201e`.
+
+**Why.** Iteration 14 changed the cost structure: with `drop_rate` down to 0.021,
+`orient_rmse` had become 82% of the score. Restoring roughly the pre-iteration-14 ratio
+between the two shaping terms, while keeping the absolute anti-drop pressure that had just
+worked, was meant to put that pressure back on accuracy.
+
+**What happened.**
+
+| seed | `val_reorient_score` | vs iter-14 best, same seed |
+|---|---|---|
+| A = 3742 | 0.305072 | +0.102 |
+| B = 101 | 0.288758 | +0.010 |
+| C = 202 | 0.262690 | +0.023 |
+
+**mean = 0.285507 +/- 0.012342 (s.e.)** against the incumbent 0.240373 +/- 0.021843 — past
+the 0.262216 discard threshold, a **discard**.
+
+The result is worse than a simple trade-off: it lost on *both* axes. `orient_rmse` rose
+0.196 -> 0.213 and `hold_err` 0.156 -> 0.180 — the accuracy the change was meant to buy got
+*worse* — while `drop_rate` doubled back to 0.044 and `action_slew` rose 0.079 -> 0.095.
+This is the iteration-1/iteration-3 pattern a third time, and by now the reading is
+unambiguous: on this task, turning up the pressure to reorient does not produce more
+accurate reorientation, it produces a policy that disturbs its own grasp and thereby tracks
+worse. Accuracy here is *enabled* by grasp stability, not traded against it.
+
+**What the video shows.** `videos/iter_15_discard.mp4` ends with the cube ejected clear of
+the hand and lying on the floor to the right, while the hand continues to move. Before that
+the fingers are looser and the cube rides further from the palm centre than in the
+incumbent's video.
+
+**Decision.** `discard`. Reset to the iteration-14 commit; the best remains
+0.240373 +/- 0.021843.
+
+**Next change and why.** Five iterations remain and `orient_rmse` (0.196, 82% of the score)
+has not moved since iteration 5, so the remaining budget should go at it from a direction
+that is *not* "reward it harder" — that has now failed three times. One lever has never
+been examined and bears directly on precision: the **observation noise**. The actor's
+observations are corrupted during training (`joint_pos` +/-0.01, `joint_vel` +/-0.05,
+`cube_pos` +/-0.002, `cube_quat` +/-0.01, `cube_ang_vel` +/-0.05), but
+`prepare.score_checkpoint` explicitly sets `enable_corruption = False`, so **evaluation is
+noise-free**. The training noise is therefore a robustness regulariser being paid for out
+of precision that the metric never asks for: the policy is learning to be conservative
+about a cube pose it cannot trust, and is then scored on a cube pose that is exact.
+Iteration 16 sets `enable_corruption=False` on the actor group in `model.py`, matching
+training to the evaluation condition. Expected effect: a policy that acts on the true yaw
+error rather than a smoothed estimate of it, so lower `hold_err` and `orient_rmse`, and
+possibly lower `action_slew` too (less noise chasing). The risk is the standard one for
+removing a regulariser — a policy that is sharper but more brittle, which on a
+contact-rich task could show up as a higher `drop_rate`.
