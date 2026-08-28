@@ -431,3 +431,61 @@ iteration 6 — worse tracking with a shrinking effective step — and that answ
 question just as usefully, at which point the search moves back to the reward, where the
 fine lobe of the kernel (`std_fine=0.10`) now sits right at the `hold_err` of 0.154 and is
 the obvious next target.
+
+---
+
+## Iteration 7 — PPO `num_mini_batches` 8 -> 16 (status: `tie`)
+
+**What was changed.** In `train.py`, `num_mini_batches` from 8 to 16 (80 updates per
+collection on minibatches of 4096), on top of the iteration-5 best. Commit `233678e`.
+
+**Why.** Iterations 5 and 6 isolated the direction that works — finer splitting of a
+collection, not more passes over it — and that lever had only been moved one notch. This
+tested whether the iteration-5 gain was the first step of a trend or a sweet spot.
+
+**What happened.**
+
+| seed | `val_reorient_score` | vs iter-5 best, same seed |
+|---|---|---|
+| A = 3742 | 0.287227 | +0.048 |
+| B = 101 | 0.249879 | -0.025 |
+| C = 202 | 0.310790 | -0.001 |
+
+**mean = 0.282632 +/- 0.017733 (s.e.)** against the incumbent 0.275092 +/- 0.021019. The
+difference (0.0075) is well inside the incumbent's s.e. of 0.021, so this is a **`tie`**:
+the protocol cannot resolve it, the incumbent stands, and nothing is built on this state.
+The answer to the question is therefore "sweet spot, not trend" — 8 minibatches is as far
+as this lever goes.
+
+The sub-metrics are the interesting part, because the tie hides a genuine change of
+behaviour rather than a null result. This policy is markedly *more conservative* than the
+incumbent: `drop_rate` fell to **0.046** and `action_slew` to **0.072**, both the best
+values of the campaign, while `orient_rmse` rose 0.194 -> 0.214 and `hold_err` 0.154 ->
+0.182 and `success_rate` fell 0.859 -> 0.808. It bought stability and smoothness with
+accuracy, at almost exactly the metric's exchange rate — which is why the composite came
+out level.
+
+**What the video shows.** `videos/iter_07_tie.mp4` against `best_model/policy.mp4`. The
+difference is easy to see: here the fingers lie spread and flat, pressing the cube down
+into the palm, and the cube barely moves through most of the sampled frames. The
+incumbent's deliberate mid-rotation poses are absent. This is a policy that has learned to
+clamp rather than to turn — very safe, not very accurate.
+
+**Decision.** `tie`. Reset to the iteration-5 commit; the best remains
+0.275092 +/- 0.021019.
+
+**Next change and why.** The PPO lever is done, so the search returns to the reward, and
+iteration 7 has just shown where the trade-off lives: the metric is nearly indifferent
+between clamping and turning, so a shaping change that makes *accuracy* pay more should
+break the tie in the useful direction. Looking at where the incumbent's error actually
+sits: `hold_err` is 0.154 rad, and the fine lobe of the kernel has `std_fine = 0.10`, so at
+the current operating point it contributes `exp(-0.154^2/0.10^2) = 0.093` — almost nothing.
+The reward the policy experiences while holding is dominated by the coarse lobe, which is
+flat there (0.89 of its maximum). In other words the kernel that won iteration 2 is now
+saturated at the wrong end: the policy is sitting in the flat region of the coarse lobe and
+never feels the fine one. Iteration 8 therefore shifts the mix toward precision —
+`0.35 * exp(-e^2/0.45^2) + 0.65 * exp(-e^2/0.10^2)`, the same two scales and the same
+maximum of 1.0, but 30% more of the fixed reward mass placed where the last 10 degrees are
+decided. Expected effect: `hold_err` and hence `orient_rmse` fall; the risk is that
+reducing the coarse lobe weakens the far-field pull that made iteration 2 work, which would
+show up as a *worse* `settle_time` and a lower `success_rate` on the hard goals.

@@ -6,3 +6,4 @@ iter	commit	reorient_score	score_sem	score_seedA	score_seedB	score_seedC	orient_
 4	0e704ed	0.347617	0.010466	0.366673	0.345592	0.330587	0.229894	0.201893	0.087891	0.768718	0.127783	0.099442	NA	NA	discard	videos/iter_04_discard.mp4	3-step observation history on actor and critic groups
 5	a4d41c7	0.275092	0.021019	0.238996	0.274481	0.311800	0.193693	0.154236	0.056315	0.859457	0.101882	0.083613	NA	NA	keep	videos/iter_05_keep.mp4	PPO num_mini_batches 4 -> 8 (40 gradient updates per collection)
 6	e89fa34	0.314049	0.019914	0.326792	0.274999	0.340355	0.214435	0.185751	0.072917	0.806641	0.111650	0.088991	NA	NA	discard	videos/iter_06_discard.mp4	PPO num_learning_epochs 5 -> 8 (64 updates per collection)
+7	233678e	0.282632	0.017733	0.287227	0.249879	0.310790	0.214494	0.181772	0.046549	0.808106	0.142570	0.071960	NA	NA	tie	videos/iter_07_tie.mp4	PPO num_mini_batches 8 -> 16 (80 updates per collection)
