@@ -196,8 +196,9 @@ def build_controller() -> dict:
             func=keep_held_reward, weight=0.5, params={"std": 0.04}
         ),
         "action_rate": RewardTermCfg(func=env_mdp.action_rate_l2, weight=-0.05),
-        # Optional lever: L1 reorientation penalty (enable with a NEGATIVE weight).
-        "reorient_reach": RewardTermCfg(func=reorient_l1, weight=0.0),
+        # L1 reorientation penalty: constant gradient all the way to zero error,
+        # where the Gaussian kernel above has none left.
+        "reorient_reach": RewardTermCfg(func=reorient_l1, weight=-2.0),
     }
 
     return {
