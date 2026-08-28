@@ -187,6 +187,13 @@ Identical across all arms, applied once at the end:
 > baseline only if it clears `mean_baseline − sem_baseline` — the same threshold
 > `PROGRAM.md` uses.
 
+On **`cartpole`** there are no evaluation seeds: the task is deterministic
+(`seeds: None`), so an arm's result is the single held-out evaluation of its
+selected configuration. The 3 repeats there re-measure the **wall-clock
+feasibility gate**, which can flip near the 20 ms boundary, rather than averaging
+a noisy score; the score itself reproduces exactly. `sem_baseline` is 0 on
+cartpole, so the improvement threshold degenerates to the baseline value.
+
 This makes the **outcome** comparable without imposing the agent protocol's
 **mechanism** on the samplers. The per-row `status` column still records
 keep/tie/discard against the arm's own incumbent, so a best-so-far curve can be

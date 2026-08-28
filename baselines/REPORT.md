@@ -1,13 +1,14 @@
 # Baseline Campaign Report
 
-> **⚠️ The `cartpole` arm of this report is superseded.** It was scored under the
-> old lexicographic rule (feasible gate, then max `success_rate`, then min
-> `mean_cost`, then min `time_to_upright`). That rule was replaced by the single
-> metric `cartpole_score` (mean seconds per IC outside the success tolerance), so every
-> cartpole number below is on a different scale and is **not** comparable with any
-> new result. The sweep data and the agent campaign are preserved on branch
-> `baselines/exp01` and tag `archive/cartpole_tuning-exp01` respectively; both were
-> removed from `master`. The `orca` and `orca_inhand` arms are unaffected.
+> **⚠️ The `cartpole` arm was re-run on 2026-08-27/28.** It had been scored under a
+> lexicographic rule (feasible gate, then max `success_rate`, then min `mean_cost`,
+> then min `time_to_upright`), replaced by the single metric `cartpole_score` (mean
+> seconds per IC outside the success tolerance) per `cartpole/PROGRAM.md`. Every
+> cartpole number in this report is from the new campaign and is **not** comparable
+> with the retired ones. The retired sweep is preserved at tag
+> `archive/baselines-exp01-lexicographic` and the retired agent campaign at
+> `archive/cartpole_tuning-exp01`. The `orca` and `orca_inhand` arms are unchanged
+> and their numbers are the original sweep.
 
 **Branch:** `baselines/exp01` · **Commit:** `f04d359` · **Date:** 2026-08-20
 
@@ -43,7 +44,7 @@ Agent branches used as the comparison target:
 
 | Task | Agent branch | Candidates (iter 0…N) |
 |---|---|---|
-| `cartpole` | `cartpole_tuning/exp01` | 15 |
+| `cartpole` | `cartpole_tuning/exp02` | 17 |
 | `orca` | `orca_tracking_tuning/exp03` | 18 |
 | `orca_inhand` | `orca_inhand_tuning/exp04` | 21 |
 
@@ -77,7 +78,7 @@ Fixing dimensionality at 6 across all three tasks keeps the cross-task compariso
 clean: at 60 candidates that's 10 evaluations per dimension, the conventional
 operating point for model-based optimization.
 
-**`cartpole`** — metric `success_rate` (maximize), deterministic:
+**`cartpole`** — metric `cartpole_score` (minimize), deterministic:
 
 | param | base | low | high | scale |
 |---|---|---|---|---|
@@ -136,7 +137,7 @@ budget at which it is a competent optimizer, and the comparison is made on the
 
 | Task | Candidates/method | Runs/candidate | Runs/method | Agent's runs |
 |---|---|---|---|---|
-| `cartpole` | 60 | 1 | 60 | 15 |
+| `cartpole` | 60 | 1 | 60 | 17 |
 | `orca` | 60 | 3 | 180 | 54 |
 | `orca_inhand` | 60 | 3 | 180 | 63 |
 
@@ -157,6 +158,13 @@ Identical across all arms, applied once at the end:
 > An arm's reported result is the 3-seed mean of its single final selected
 > configuration, on seeds {3742, 101, 202}. It counts as an improvement over the
 > baseline only if it clears `mean_baseline − sem_baseline`.
+
+On **`cartpole`** there are no evaluation seeds: the task is deterministic
+(`seeds: None`), so an arm's result is the single held-out evaluation of its
+selected configuration. The 3 repeats there re-measure the **wall-clock
+feasibility gate**, which can flip near the 20 ms boundary, rather than averaging
+a noisy score; the score itself reproduces exactly. `sem_baseline` is 0 on
+cartpole, so the improvement threshold degenerates to the baseline value.
 
 Screening scores (the argmin over 60 noisy candidates) are **never reported as
 results** — with 60 candidates the argmin is optimistically biased by the

@@ -46,10 +46,11 @@ from report import arm_methods, load_baseline, score_of, _f
 
 # The agent branch each task is compared against.
 AGENT_BRANCHES = {
-    # cartpole: set once the single-metric campaign has a branch.  The archived
-    # campaign is deliberately absent -- it was scored under the old lexicographic
-    # rule, so plotting it against a cartpole_score sweep would put two different
-    # scales on one axis.
+    # The archived cartpole campaign (tag `archive/cartpole_tuning-exp01`) stays
+    # deliberately absent: it was scored under the old lexicographic rule, so
+    # plotting it against a cartpole_score sweep would put two different scales on
+    # one axis.  exp02 is the single-metric campaign and is on the same scale.
+    "cartpole": "cartpole_tuning/exp02",
     "orca": "orca_tracking_tuning/exp02",
     "orca_inhand": "orca_inhand_tuning/exp04",
 }

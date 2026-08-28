@@ -1,0 +1,10 @@
+
+agent champion (iter 13): test_cartpole_score = 1.8090  [recorded on its own tuning branch]
+
+random champion (iter 38): {'horizon': 38, 'n_samples': 204, 'noise_sigma': 3.257221996724056, 'temperature': 0.08594514159363517, 'w_cart': 7.373255088575119, 'w_velocity': 0.3961196305776091}
+  repeat 0: test_cartpole_score=3.1555  success_rate=0.9250  cost=8.5666  plan_ms=8.276  feasible=True
+  repeat 1: test_cartpole_score=3.1555  success_rate=0.9250  cost=8.5666  plan_ms=8.228  feasible=True
+  repeat 2: test_cartpole_score=3.1555  success_rate=0.9250  cost=8.5666  plan_ms=8.286  feasible=True
+
+random1 champion (iter 43): {'horizon': 46, 'n_samples': 254, 'noise_sigma': 0.41233652769114965, 'temperature': 0.23511448112392494, 'w_cart': 4.478951112608507, 'w_velocity': 0.19573010926920656}
+  repeat 0: test_cartpole_score=3.0110  success_rate=1.0000  cost=8.8198  plan_ms=12.155  feasible=True
