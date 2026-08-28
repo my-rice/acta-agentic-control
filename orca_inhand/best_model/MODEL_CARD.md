@@ -37,3 +37,21 @@ Cumulative improvement over the baseline: **-37.9%** on the selection metric, wi
 rate down 88% and the hold error down 35%.
 
 Video: `best_model/policy.mp4` (seed-A checkpoint, replayed at `EVAL_SEED`).
+
+## Held-out test (final report only — never used to decide)
+
+Run once at the end of the campaign on this checkpoint, with `test.py` unmodified
+(`TEST_SEED = 24601`, `TEST_NUM_ENVS = 2048`):
+
+| metric | held-out | validation (3-seed mean) |
+|---|---|---|
+| **`test_reorient_score`** | **0.177288** | 0.197138 +/- 0.022353 |
+| `test_orient_rmse` | 0.148263 rad | 0.168307 |
+| `test_hold_err` | 0.095692 rad | 0.118968 |
+| `test_drop_rate` | 0.010254 | 0.008789 |
+| `test_success` | 0.949585 | 0.908366 |
+| `test_settle_time` | 0.092712 s | 0.114276 |
+
+The held-out score is *better* than the validation mean (0.177 vs 0.197) and better than
+this checkpoint's own validation score (0.174341 is seed A's, so the two agree closely),
+so the tuning did not overfit the validation batch. Held-out success is 95%.

@@ -1323,3 +1323,38 @@ not a rule. With a larger seed budget this is the first thing to re-test.
   session was torn down, so no data was lost or re-run.
 - Iteration 20's contact sheet could not be displayed, so its journal entry gives no visual
   description rather than a guessed one.
+
+---
+
+# Final held-out evaluation
+
+With the budget exhausted and the best model fixed at **iteration 17** (commit `16edb2c`),
+`test.py` was run once, unmodified, on `best_model/model.pt` (`TEST_SEED = 24601`,
+`TEST_NUM_ENVS = 2048` — a different goal/cube sample and twice the batch of the validation
+eval). The working tree was first restored to the iteration-17 configuration so that
+`build_controller()` and `build_agent_cfg()` match the checkpoint, and
+`checkpoints/last_run.json` was pointed at `best_model/model.pt`.
+
+| metric | held-out | validation (3-seed mean) |
+|---|---|---|
+| **`test_reorient_score`** | **0.177288** | 0.197138 +/- 0.022353 |
+| `test_orient_rmse` | 0.148263 rad | 0.168307 |
+| `test_hold_err` | 0.095692 rad | 0.118968 |
+| `test_drop_rate` | 0.010254 | 0.008789 |
+| `test_success` | 0.949585 | 0.908366 |
+| `test_settle_time` | 0.092712 s | 0.114276 |
+
+The held-out composite (0.177288) is *better* than the validation mean, and close to this
+checkpoint's own validation score (seed A, 0.174341) — the two agree to within 0.003, which
+is what one expects when the same policy is scored on two different batches and nothing has
+been fitted to either. The 3-seed mean is higher simply because it averages in seeds B and C.
+There is no sign of the search having overfitted the validation set: on unseen goals the
+final controller reorients the cube to within 8.5 degrees RMS while holding it in 99% of
+episodes, and reaches the success threshold on 95% of goals.
+
+Recorded in `results.tsv` on the iteration-17 row (`test_reorient_score`,
+`test_orient_rmse`); all other rows keep `NA`, since `test.py` was run exactly once, at the
+end, on the final best model only.
+
+**The campaign is complete: 21 iterations (0-20), 63 training runs, one held-out
+evaluation.**

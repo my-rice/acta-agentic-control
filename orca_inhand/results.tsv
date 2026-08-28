@@ -16,7 +16,7 @@ iter	commit	reorient_score	score_sem	score_seedA	score_seedB	score_seedC	orient_
 14	f1dc186	0.240373	0.021843	0.202826	0.278487	0.239806	0.196081	0.156412	0.020508	0.849854	0.132303	0.079279	NA	NA	keep	videos/iter_14_keep.mp4	keep_held reward weight 0.5 -> 1.0
 15	32f201e	0.285507	0.012342	0.305072	0.288758	0.262690	0.213322	0.179634	0.043620	0.817220	0.123366	0.095214	NA	NA	discard	videos/iter_15_discard.mp4	reorient reward weight 1.0 -> 1.5 (with keep_held at 1.0)
 16	4c57cab	0.230714	0.040412	0.153053	0.250155	0.288933	0.189442	0.149210	0.022461	0.847575	0.134421	0.062703	NA	NA	tie	videos/iter_16_tie.mp4	actor trained on noise-free observations (enable_corruption=False)
-17	16edb2c	0.197138	0.022353	0.174341	0.241841	0.175232	0.168307	0.118968	0.008789	0.908366	0.114276	0.066807	NA	NA	keep	videos/iter_17_keep.mp4	keep_held reward weight 1.0 -> 1.5
+17	16edb2c	0.197138	0.022353	0.174341	0.241841	0.175232	0.168307	0.118968	0.008789	0.908366	0.114276	0.066807	0.177288	0.148263	keep	videos/iter_17_keep.mp4	keep_held reward weight 1.0 -> 1.5
 18	d6e3ffa	0.197930	0.025397	0.248147	0.166215	0.179428	0.177631	0.134779	0.004883	0.886638	0.129730	0.051389	NA	NA	tie	videos/iter_18_tie.mp4	keep_held reward weight 1.5 -> 2.0
 19	ddebb5e	0.224805	0.037306	0.152062	0.246809	0.275545	0.197629	0.162539	0.011719	0.827149	0.154720	0.051527	NA	NA	discard	videos/iter_19_discard.mp4	noise-free actor observations on top of keep_held 1.5
 20	857db74	0.266452	0.021497	0.231317	0.262560	0.305479	0.236740	0.211130	0.012370	0.742106	0.210202	0.057808	NA	NA	discard	videos/iter_20_discard.mp4	keep_held kernel std 0.04 -> 0.025 (tighter cradle window)
