@@ -830,3 +830,62 @@ footing with reorientation. Expected effect: `drop_rate` falls toward 0.03 and t
 off the score directly. The risk is the trade-off this campaign has seen repeatedly — a
 policy that protects the grasp by refusing to turn the cube (the iteration-7 clamping mode)
 — which would show as `orient_rmse` rising by more than `drop_rate` falls.
+
+---
+
+## Iteration 14 — `keep_held` weight 0.5 -> 1.0 (status: `keep` — NEW BEST)
+
+**What was changed.** In `model.py`, the `keep_held` reward term's weight from 0.5 to 1.0
+(its `std` left at 0.04), on top of the iteration-5 best. Commit `f1dc186`.
+
+**Why.** Iteration 13 accidentally showed how sensitive `drop_rate` is to what the policy
+is paid for — one knob moved it by a factor of 2.3 — while the term that exists to prevent
+drops had never been touched in 13 iterations and sat at half the weight of the
+reorientation term. Drops were 0.056 of the 0.275 score (20%), and unlike tracking error
+they are a discrete failure mode, so they should be cheaper to remove.
+
+**What happened.**
+
+| seed | `val_reorient_score` | vs iter-5 best, same seed |
+|---|---|---|
+| A = 3742 | 0.202826 | -0.036 |
+| B = 101 | 0.278487 | +0.004 |
+| C = 202 | 0.239806 | -0.072 |
+
+**mean = 0.240373 +/- 0.021843 (s.e.)** against the incumbent 0.275092 +/- 0.021019.
+`0.240373 < 0.275092 - 0.021019 = 0.254073`, so a **keep** and the new best, by a
+comfortable margin this time rather than the 0.001 of iteration 5. Seed A's 0.202826 is the
+best single run of the campaign.
+
+The mechanism is exactly the one intended, and cleanly separated from everything else:
+`drop_rate` fell from 0.056315 to **0.020508**, a 64% reduction, which by itself accounts
+for 0.036 of the 0.035 improvement in the composite. `orient_rmse` (0.194 -> 0.196) and
+`hold_err` (0.154 -> 0.156) are unchanged within noise, and `action_slew` improved slightly
+(0.084 -> 0.079). The one cost is `settle_time`, 0.102 -> 0.132 s: the policy is more
+careful about when it commits to a rotation. That is a secondary metric and not selected
+on, and the trade was clearly worth it.
+
+Notably this did *not* collapse into the iteration-7 clamping mode, which was the risk:
+`success_rate` held at 0.850 and the error metrics stayed flat. Paying more for grasp
+security bought security without costing accuracy.
+
+**What the video shows.** `videos/iter_14_keep.mp4`, also the new `best_model/policy.mp4`.
+This is the best grasp of the campaign to look at: the fingers are wrapped around the
+cube's near face from both sides with the thumb planted on top, the cube sits high and
+centred in the palm rather than sliding toward an edge, and it stays flat in every sampled
+frame — none of the tipping onto a corner seen in iterations 8, 11 and 13. Across frames
+the cube is visibly at different yaws, so it is still being turned; it is simply being held
+properly while that happens.
+
+**Next change and why.** The cost structure has now shifted for the first time in the
+campaign. `orient_rmse` 0.196 is **82%** of the 0.240 score, `0.3*action_slew` 0.024 is 10%,
+and `drop_rate` 0.021 is only 8% — drops have gone from the second-largest term to the
+smallest, and there is at most 0.02 left there. Accuracy is now almost the whole problem.
+Iteration 15 therefore rebalances toward it: `reorient` weight **1.0 -> 1.5** in `model.py`,
+with `keep_held` left at its new 1.0. This restores roughly the ratio the two terms had
+before iteration 14 while keeping the absolute anti-drop pressure that just worked (the
+`action_rate` penalty stays fixed, so this is not a global rescaling). Expected effect:
+`orient_rmse` and `hold_err` fall while `drop_rate` holds near 0.02. The risk is a return of
+the aggression seen in iterations 1 and 3, which would show as `drop_rate` climbing back
+toward 0.05 and `action_slew` rising — and this time the campaign knows exactly what that
+costs.
