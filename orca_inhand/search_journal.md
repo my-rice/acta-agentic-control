@@ -1200,3 +1200,126 @@ applied to the term that turned out to matter most. Note it is not simply "more 
 pressure": tightening the width *lowers* the term's typical value while raising its
 gradient, so it sharpens discrimination without the inflation that pushed iteration 18 into
 clamping. Expected effect: lower `hold_err` and `orient_rmse` at an unchanged `drop_rate`.
+
+---
+
+## Iteration 20 — `keep_held` kernel `std` 0.04 -> 0.025 (status: `discard`) — FINAL ITERATION
+
+**What was changed.** In `model.py`, the `keep_held` Gaussian's width from 0.04 to 0.025 m,
+weight left at 1.5, on top of the iteration-17 best. Commit `857db74`.
+
+**Why.** `keep_held`'s weight had been mapped but its width never touched. At `std = 0.04`
+the kernel is nearly flat over the range the policy actually occupies — the cube's half-edge
+is 0.022 m, and a 2 cm slip still scores `exp(-0.25) = 0.78` — so the term distinguishes
+*whether* the cube is held far better than *how well*. Tightening it puts the steep region
+over slips of 1-2 cm. Unlike raising the weight (which tipped iteration 18 toward clamping),
+this *lowers* the term's typical value while raising its gradient, so it sharpens
+discrimination without inflating the term.
+
+**What happened.**
+
+| seed | `val_reorient_score` | vs iter-17 best, same seed |
+|---|---|---|
+| A = 3742 | 0.231317 | +0.057 |
+| B = 101 | 0.262560 | +0.021 |
+| C = 202 | 0.305479 | +0.130 |
+
+**mean = 0.266452 +/- 0.021497 (s.e.)** against the incumbent 0.197138 +/- 0.022353 — well
+past the 0.219491 threshold, a clear **discard**, and consistent across all three seeds.
+
+The mechanism is legible in the sub-metrics and it is the clamping mode again, arrived at by
+a new route: `drop_rate` stayed excellent at 0.0124 and `action_slew` fell to 0.0578, but
+`settle_time` **ballooned to 0.210 s** (the worst of the campaign, versus 0.114 for the
+incumbent), `success_rate` fell to 0.742, `orient_rmse` rose to 0.2367 and `hold_err` to
+0.2111. A narrow cradle window makes *any* displacement of the cube expensive — but turning
+a cube in the fingers necessarily displaces it a little, so the sharpened term penalises the
+very manoeuvre the task requires. The width was not an unexploited axis; 0.04 was doing
+useful work by being forgiving.
+
+**Behaviour note.** `videos/iter_20_discard.mp4` was recorded normally and is committed, but
+the contact sheet could not be displayed in this session (the image-read path was
+unavailable), so — unlike every other iteration — no visual description is given here rather
+than a guessed one. The metrics describe the behaviour unambiguously: near-perfect holding,
+a policy that takes twice as long to reach the target after a switch and reaches it only
+74% of the time.
+
+**Decision.** `discard`. The best remains **iteration 17**, 0.197138 +/- 0.022353.
+
+---
+
+# Campaign summary (budget exhausted: iterations 0-20, 63 training runs)
+
+## Result
+
+| | `reorient_score` | `orient_rmse` | `hold_err` | `drop_rate` | `success` | `slew` |
+|---|---|---|---|---|---|---|
+| baseline (iter 0) | 0.317347 +/- 0.006238 | 0.2145 | 0.1817 | 0.0736 | 0.809 | 0.0976 |
+| **best (iter 17)** | **0.197138 +/- 0.022353** | **0.1683** | **0.1190** | **0.0088** | **0.908** | **0.0668** |
+| change | **-37.9%** | -21.5% | -34.5% | -88.1% | +12.3% | -31.6% |
+
+The final controller differs from the baseline in exactly three numbers:
+
+1. `model.py` — the reorientation kernel is two-scale,
+   `0.5*exp(-e^2/0.45^2) + 0.5*exp(-e^2/0.10^2)` instead of `exp(-e^2/0.25^2)` (iteration 2);
+2. `model.py` — `keep_held` weight 0.5 -> 1.5 (iterations 14, 17);
+3. `train.py` — `num_mini_batches` 4 -> 8 (iteration 5).
+
+Three keeps, two ties, sixteen discards.
+
+## What the campaign learned
+
+**The central finding, which inverts the premise the search began with.** Yaw accuracy on
+this task is not won by rewarding yaw accuracy. Three separate attempts to push harder on
+the reorientation objective — an L1 error penalty (iter 1), a progress/velocity term
+(iter 3), and simply raising the `reorient` weight (iter 15) — all made `orient_rmse`
+*worse*, every time via the same route: a policy that disturbs its own grasp cannot track
+precisely. Both attempts to pay more for grasp security (iters 14, 17) improved accuracy
+substantially and for free. On a palm-up in-hand task the cube's orientation is a
+*consequence* of how well it is seated, and the reward should be spent there.
+
+**Shaping beats pressure.** The other win (iter 2) came from changing the *shape* of the
+reorientation reward rather than its magnitude: the single Gaussian at `std=0.25` was flat
+exactly where the hard goals live (a 0.6 rad error scored 0.003), so those goals were not
+worth attempting. Both directions off the resulting 0.5/0.5 mix are worse (iters 8, 9), so
+it is a genuine optimum rather than a lucky guess.
+
+**The learning setup was closer to tuned than it looked.** Of four ways to buy more
+progress per collected sample, only one helped: finer minibatch splitting, 4 -> 8 (iter 5).
+More splitting still (16) was a tie (iter 7), more epochs was a discard (iter 6), and larger
+KL steps was a discard (iter 11). `init_std = 0.5` is bracketed as an optimum from both
+sides (iters 10, 12), and 0.3 was the campaign's single worst result — the wide action
+distribution is what discovers the finger re-seating motions in the first place.
+
+**Two plausible ideas failed for structural reasons worth recording.** A 3-step observation
+history (iter 4) degraded everything uniformly: tripling the input width costs more in
+sample efficiency than the extra information returns inside a frozen 400-iteration budget.
+Shortening the discount to match the goal window (iter 13) more than doubled the drop rate:
+holding the cube is the *long*-horizon part of this task — a sloppy grasp costs nothing for
+many steps and then costs everything — while yaw tracking is nearly myopic already.
+
+## The campaign's main open question
+
+**Removing the training-time observation noise probably helps, and this protocol cannot
+prove it.** Evaluation is noise-free (`score_checkpoint` disables corruption), so the
+training noise is a regulariser paid for out of precision the metric never asks for. Tried
+twice, on two different incumbents (iters 16, 19), it produced the two best single runs of
+the entire campaign — seed A at 0.153053 and 0.152062, with `hold_err` down to 0.0793 and
+`success` up to 0.975 — and failed both times on dispersion (s.e. 0.040 and 0.037), because
+the outcome distribution becomes *bimodal*: some seeds find a much better policy, others
+collapse into holding-without-turning. Three seeds cannot separate those. It was not
+adopted, because a decision rule that is only honoured when it agrees with the hypothesis is
+not a rule. With a larger seed budget this is the first thing to re-test.
+
+## Honest notes on the run
+
+- All videos were rendered with `MUJOCO_GL=osmesa`; `egl` cannot initialise on this host
+  (no `libGL`/`libOpenGL` present). Framing, seed and episode count are untouched.
+- `record_video.py`'s contact sheet needs `ffprobe`, which is not installed; the 5x3 sheets
+  were rebuilt with `ffmpeg` at `checkpoints/video_grid.png`.
+- Iteration 4's video needed a scratchpad wrapper calling the same `view_policy.render_video`
+  inside `torch.no_grad()`, because mjlab's history buffer cannot run with grad enabled. No
+  repository file was modified.
+- Iteration 18's runs completed normally; only the agent's wait-task was killed when a
+  session was torn down, so no data was lost or re-run.
+- Iteration 20's contact sheet could not be displayed, so its journal entry gives no visual
+  description rather than a guessed one.
