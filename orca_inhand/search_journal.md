@@ -64,3 +64,67 @@ to zero, so it should keep pulling the cube onto the target through the hold win
 Expected effect: `hold_err` and hence `orient_rmse` fall; the risk is a more aggressive
 policy that squeezes or spins the cube out of the hand, which would show up as a higher
 `drop_rate` and/or `action_slew`, so both are watched.
+
+---
+
+## Iteration 1 — enable the L1 `reorient_reach` penalty at -2.0 (status: `discard`)
+
+**What was changed.** In `model.py`, the `reorient_reach` reward term (the L1 folded-yaw
+penalty, `|e|`) was switched on from weight `0.0` to **`-2.0`**. Commit `b6350d9`. One
+change, nothing else touched.
+
+**Why.** Iteration 0 showed the cost is dominated by residual orientation error
+(`orient_rmse` 0.2145 of a 0.3173 total) and that the error persists through the hold
+windows (`hold_err` 0.182). The only term shaping that error was the Gaussian kernel,
+whose gradient vanishes as the error goes to zero, so the last ~10 deg had almost no
+pressure on it. L1 has a constant-magnitude gradient everywhere, so the expectation was a
+lower `hold_err` and hence a lower `orient_rmse`.
+
+**What happened.**
+
+| seed | `val_reorient_score` | vs baseline |
+|---|---|---|
+| A = 3742 | 0.342622 | +0.034 |
+| B = 101 | 0.352828 | +0.039 |
+| C = 202 | 0.290633 | -0.039 |
+
+**mean = 0.328694 +/- 0.019257 (s.e.)** against the incumbent 0.317347 +/- 0.006238.
+`0.328694 > 0.317347 + 0.006238`, so this is a **discard**.
+
+The sub-metrics say why, and they are consistent across seeds even though the composite
+is not: `action_slew` rose from 0.097632 to **0.123412** (+26%), `hold_err` from 0.181710
+to 0.189339, and `success_rate` fell from 0.809 to 0.784. `orient_rmse` was flat
+(0.215173 vs 0.214490) — the term bought *no* accuracy at all and paid for it in
+smoothness. The seed spread also tripled (s.e. 0.0193 vs 0.0062), i.e. the constant-
+gradient penalty makes training less stable, not just worse on average.
+
+**What the video shows.** `videos/iter_01_discard.mp4` versus the incumbent
+`best_model/policy.mp4`. The difference is obvious in the contact sheet: where the
+baseline keeps all four fingers curled around the cube and re-seats them in small
+increments, this policy repeatedly flings the index and middle fingers wide open, away
+from the cube, and then slaps them back. In several frames the cube is visibly tilted
+rather than sitting flat on the palm. It is pawing at the cube instead of cradling and
+turning it. That is exactly the +26% `action_slew`, and it explains the worse drops on
+seeds A and B: a constant penalty on `|e|` at every step makes *any* motion that might
+reduce the error worth attempting, including motions that break the grasp.
+
+**Decision.** `discard`. The repository is reset to the baseline commit before the next
+candidate; the incumbent best remains iteration 0 at 0.317347 +/- 0.006238.
+
+**Next change and why.** The lesson is that the far-field error and the near-field error
+want *different* shaping, and a single constant-gradient penalty applied to both makes
+the policy reckless. Looking again at where the error lives: `success_rate` is 0.81 while
+`orient_rmse` is 0.215 rad — most goals *do* land inside the 0.15 rad threshold, so the
+RMS is dominated by a minority of hard goals that need a large rotation and never get
+there. With `std = 0.25`, a 0.6 rad error earns `exp(-5.8) ~ 0.003`: the reward is flat
+out there, so the policy has no incentive to attempt the big rotations at all, and it is
+optimal to sit still and collect `keep_held`. Iteration 2 therefore reshapes the
+reorientation kernel itself into a **two-scale (coarse + fine) Gaussian**:
+`0.5 * exp(-e^2/0.45^2) + 0.5 * exp(-e^2/0.10^2)`, same total weight 1.0 and the same
+maximum of 1.0 at zero error. The coarse lobe gives a real, bounded gradient out at
+0.4-0.8 rad where the current kernel is flat, so the hard goals become worth attempting;
+the fine lobe puts a sharp peak inside the success threshold so precision still pays.
+Unlike L1 the reward stays bounded and its gradient still fades at the extremes, which
+should avoid the flailing seen here. Expected effect: `orient_rmse` and `settle_time`
+fall on the hard goals, `success_rate` rises; watch `drop_rate` and `action_slew` for the
+same recklessness this iteration showed.
