@@ -9,3 +9,4 @@ iter	commit	reorient_score	score_sem	score_seedA	score_seedB	score_seedC	orient_
 7	233678e	0.282632	0.017733	0.287227	0.249879	0.310790	0.214494	0.181772	0.046549	0.808106	0.142570	0.071960	NA	NA	tie	videos/iter_07_tie.mp4	PPO num_mini_batches 8 -> 16 (80 updates per collection)
 8	ca99cfc	0.314063	0.002263	0.314566	0.317706	0.309916	0.220029	0.187891	0.065755	0.800781	0.121934	0.094262	NA	NA	discard	videos/iter_08_discard.mp4	reorient kernel mix 0.35 coarse / 0.65 fine (stds unchanged)
 9	a9246ba	0.300509	0.021884	0.259137	0.308826	0.333565	0.209292	0.176458	0.065755	0.822021	0.116297	0.084875	NA	NA	discard	videos/iter_09_discard.mp4	reorient kernel mix 0.65 coarse / 0.35 fine (stds unchanged)
+10	12d38fd	0.389794	0.015419	0.411522	0.359978	0.397881	0.247348	0.222247	0.117839	0.726807	0.150107	0.082024	NA	NA	discard	videos/iter_10_discard.mp4	exploration init_std 0.5 -> 0.3

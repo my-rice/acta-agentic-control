@@ -602,3 +602,63 @@ directly, and lower `orient_rmse` and `drop_rate` indirectly. The risk is under-
 (the policy settles into the "clamp and don't turn" optimum that iteration 7 fell into),
 which would show as a low `drop_rate` and low `action_slew` alongside a *higher*
 `orient_rmse` — a signature this campaign has now seen clearly enough to recognise.
+
+---
+
+## Iteration 10 — exploration `init_std` 0.5 -> 0.3 (status: `discard`)
+
+**What was changed.** In `train.py`, the action distribution's `init_std` from 0.5 to 0.3,
+on top of the iteration-5 best. Commit `12d38fd`.
+
+**Why.** Actions are joint-offset targets scaled by `HAND_ACTION_SCALE = 0.5 rad`, so
+`init_std = 0.5` injects roughly +/-0.25 rad of noise into each of the 17 joints at every
+control step. The hypothesis was that this is large enough to corrupt the training data
+itself — many rollouts would drop the cube for reasons unrelated to the policy's mean
+action — and that quieter exploration would give cleaner advantage estimates and a tighter
+final policy.
+
+**What happened.**
+
+| seed | `val_reorient_score` | vs iter-5 best, same seed |
+|---|---|---|
+| A = 3742 | 0.411522 | +0.173 |
+| B = 101 | 0.359978 | +0.085 |
+| C = 202 | 0.397881 | +0.086 |
+
+**mean = 0.389794 +/- 0.015419 (s.e.)** — by a wide margin the worst result of the
+campaign, far worse than the untuned baseline (0.317). An emphatic **discard**, and the
+hypothesis was simply wrong.
+
+The sub-metrics show it was *not* the under-exploration failure mode predicted (low drops,
+low slew, poor accuracy). `action_slew` did fall as expected (0.084 -> 0.082), but
+`drop_rate` more than doubled, 0.056 -> **0.118**, `orient_rmse` rose 0.194 -> 0.247,
+`hold_err` 0.154 -> 0.222 and `success_rate` fell 0.859 -> 0.727. A policy that drops the
+cube in one episode in eight has not become conservative; it has failed to learn to hold at
+all. The large exploration noise was evidently doing useful work: on a contact-rich task,
+the wide action distribution is what discovers the finger re-seating motions in the first
+place, and the drops it causes during training are informative rather than merely noisy.
+
+**What the video shows.** `videos/iter_10_discard.mp4`. The green target arrow is plainly
+separated from the orange current arrow in most of the bottom-row frames — large,
+persistent yaw errors that never close — while the fingers sit half-open and the cube
+drifts toward the edge of the palm in the final frames. It is neither clamping nor turning:
+it is a policy that has not learned the task.
+
+**Decision.** `discard`. Reset to the iteration-5 commit; the best remains
+0.275092 +/- 0.021019.
+
+**Next change and why.** This was the campaign's clearest single-lever effect (+0.115 for
+a 0.2 reduction in `init_std`), which says the *scale* of the policy update is worth
+attention even though its direction here was wrong. The budget-limited diagnosis still
+holds, and there is one more way to buy learning progress per collected sample that has not
+been tried: the size of each policy step. The adaptive schedule currently targets
+`desired_kl = 0.01`, and it is the binding constraint on how far the policy may move per
+collection — iteration 6's failure was in part the KL controller cutting the learning rate
+in response to repeated passes. Iteration 11 therefore sets `desired_kl` **0.01 -> 0.02**
+in `train.py`, allowing roughly twice the policy movement per collection while keeping
+everything else at the incumbent. This is the same currency that iteration 5 bought
+successfully (more progress per unit of simulation), obtained by a third route: not more
+updates, not more passes, but larger permitted steps. Expected effect: faster convergence
+inside the fixed 400 iterations, so lower `orient_rmse` and `hold_err`. The risk is the
+familiar instability signature — rising `action_slew` and a wider seed spread — if the
+larger steps overshoot.
