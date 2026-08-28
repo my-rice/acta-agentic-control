@@ -128,3 +128,62 @@ Unlike L1 the reward stays bounded and its gradient still fades at the extremes,
 should avoid the flailing seen here. Expected effect: `orient_rmse` and `settle_time`
 fall on the hard goals, `success_rate` rises; watch `drop_rate` and `action_slew` for the
 same recklessness this iteration showed.
+
+---
+
+## Iteration 2 — two-scale (coarse + fine) reorientation kernel (status: `keep` — NEW BEST)
+
+**What was changed.** In `model.py`, `reorient_reward` only. The single Gaussian
+`exp(-e^2/0.25^2)` became `0.5*exp(-e^2/0.45^2) + 0.5*exp(-e^2/0.10^2)`, keeping the term
+weight at 1.0 and the maximum at 1.0. Commit `e85af7d`.
+
+**Why.** Iteration 1 established that the far-field and the near-field error need
+different shaping and that a constant-gradient penalty on both makes the policy reckless.
+With `std=0.25` a 0.6 rad error is worth `exp(-5.8) ~ 0.003`, so the hard goals — the
+minority that dominate the RMS, since `success_rate` was already 0.81 — were simply not
+worth attempting. The coarse lobe restores a bounded gradient out at 0.4-0.8 rad; the fine
+lobe puts a sharp peak inside the 0.15 rad success threshold so precision still pays.
+
+**What happened.**
+
+| seed | `val_reorient_score` | vs baseline seed |
+|---|---|---|
+| A = 3742 | 0.283030 | -0.026 |
+| B = 101 | 0.270088 | -0.043 |
+| C = 202 | 0.322486 | -0.007 |
+
+**mean = 0.291868 +/- 0.015758 (s.e.)** against the incumbent 0.317347 +/- 0.006238.
+`0.291868 < 0.317347 - 0.006238`, so this is a **keep** and the new best.
+
+Every sub-metric moved the right way at once, which is what makes this convincing rather
+than lucky: `orient_rmse` 0.214490 -> 0.207377, `hold_err` 0.181710 -> 0.171063,
+`drop_rate` 0.073568 -> 0.057943, `success_rate` 0.809 -> 0.837, and `action_slew`
+0.097632 -> 0.088493. The improvement is *not* bought with aggression — unlike iteration
+1, this policy is both more accurate and smoother. All three seeds improved; seed C
+improved least (0.322486) and is what inflates the s.e. to 0.0158.
+
+**What the video shows.** `videos/iter_02_keep.mp4`, which is also the new
+`best_model/policy.mp4`. Against the baseline sheet the grasp is visibly better
+organised: the cube sits flat and centred in the palm instead of riding up on one edge,
+the thumb stays planted on the far face through the whole episode, and the four fingers
+stay curled on the near side, walking the cube around rather than releasing and
+re-grabbing. The orange (current) and green (target) arrows overlap in almost every
+sampled frame; they separate only in the frames immediately after a goal switch. That
+matches the numbers — the same fast settle as before, but a tighter hold and far fewer
+excursions that could dump the cube.
+
+**Next change and why.** `orient_rmse` is still 71% of the score (0.2074 of 0.2919), with
+`drop_rate` 20% and `0.3*action_slew` 9%, so orientation error remains the target. The
+kernel change helped by making the far field *worth* something, but the reward is still
+purely a function of the instantaneous state: it says where the cube should be, never
+whether the policy is currently making progress toward it. On the hard goals the video
+still shows the cube being nudged in small increments with pauses in between. Iteration 3
+therefore adds a **progress (potential-shaping) term**: `-sign(e) * omega_z` (the cube's
+yaw rate signed so that turning toward the target is positive), clamped to +/-2 rad/s and
+weighted 0.1. Because it is the time derivative of `-|e|`, its sum over a goal window
+telescopes to `|e_start| - |e_end|`: it cannot be farmed by spinning or oscillating, it
+only pays for net progress. Expected effect: faster, more committed rotations on the
+large-error goals, so `orient_rmse` and `settle_time` fall. Watch `drop_rate` and
+`action_slew` — a term that rewards turning speed is exactly the kind that can tip back
+into the iteration-1 flailing, and if it does, the answer is a smaller weight rather than
+the term itself being wrong.

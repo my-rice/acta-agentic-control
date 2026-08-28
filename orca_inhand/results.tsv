@@ -1,3 +1,4 @@
 iter	commit	reorient_score	score_sem	score_seedA	score_seedB	score_seedC	orient_rmse	hold_err	drop_rate	success_rate	settle_time	action_slew	test_reorient_score	test_orient_rmse	status	video	description
 0	e00ba38	0.317347	0.006238	0.308984	0.313511	0.329547	0.214490	0.181710	0.073568	0.809082	0.113159	0.097632	NA	NA	baseline	videos/iter_00_baseline.mp4	baseline model.py/train.py, unchanged
 1	b6350d9	0.328694	0.019257	0.342622	0.352828	0.290633	0.215173	0.189339	0.076497	0.783854	0.112414	0.123412	NA	NA	discard	videos/iter_01_discard.mp4	enable reorient_reach L1 penalty at weight -2.0
+2	e85af7d	0.291868	0.015758	0.283030	0.270088	0.322486	0.207377	0.171063	0.057943	0.837158	0.110828	0.088493	NA	NA	keep	videos/iter_02_keep.mp4	two-scale reorient Gaussian: 0.5*exp(-e2/0.45^2)+0.5*exp(-e2/0.10^2)
