@@ -374,3 +374,60 @@ splitting it more finely). Expected effect: the same broad improvement across su
 The risk is the opposite of iteration 4's — too many passes over the same batch can
 overfit the collection and destabilise the policy — and it would show as a *rise* in
 `action_slew` and in the seed spread, so both are the things to watch.
+
+---
+
+## Iteration 6 — PPO `num_learning_epochs` 5 -> 8 (status: `discard`)
+
+**What was changed.** In `train.py`, `num_learning_epochs` from 5 to 8, on top of the
+iteration-5 best (which keeps `num_mini_batches=8`). Updates per collection go from 40 to
+64. Commit `e89fa34`.
+
+**Why.** Iteration 5 showed that more optimisation per unit of simulation is the most
+valuable thing to buy in a budget-limited run. Raising the epoch count is the other route
+to the same currency: re-use each collected sample more times instead of splitting it more
+finely.
+
+**What happened.**
+
+| seed | `val_reorient_score` | vs iter-5 best, same seed |
+|---|---|---|
+| A = 3742 | 0.326792 | +0.088 |
+| B = 101 | 0.274999 | +0.001 |
+| C = 202 | 0.340355 | +0.029 |
+
+**mean = 0.314049 +/- 0.019914 (s.e.)** against the incumbent 0.275092 +/- 0.021019.
+The discard threshold is 0.296111, so this is a clear **discard** — it gives back the whole
+of iterations 2 and 5 and lands near the original baseline.
+
+The two routes to "more updates" are therefore *not* equivalent, which is the real finding
+here. Splitting the same data into more minibatches helped (iteration 5); passing over the
+same data more times hurt. Every sub-metric regressed to roughly baseline levels —
+`orient_rmse` 0.194 -> 0.214, `hold_err` 0.154 -> 0.186, `drop_rate` 0.056 -> 0.073,
+`success_rate` 0.859 -> 0.807 — while `action_slew` stayed low (0.084 -> 0.089). That
+combination, worse tracking without extra chatter, is what over-fitting a collection looks
+like: the policy is being pulled repeatedly toward a stale advantage estimate, and the
+adaptive-KL controller responds by shrinking the learning rate, so it ends up moving less
+per collection, not more.
+
+**What the video shows.** `videos/iter_06_discard.mp4`. The deliberate mid-rotation poses
+that appeared in iteration 5 are gone: the fingers lie flatter and less wrapped, and the
+cube sits passively in the palm through most of the sampled frames. It has reverted to the
+holding-rather-than-manipulating behaviour of the early iterations.
+
+**Decision.** `discard`. Reset to the iteration-5 commit; the best remains
+0.275092 +/- 0.021019.
+
+**Next change and why.** Iterations 5 and 6 isolate a clean distinction: *finer splitting*
+of a collection is worth having, *more passes* over it is not. The finer-splitting lever
+has only been moved one notch (4 -> 8) and the winning direction is known, so iteration 7
+takes it one further notch: `num_mini_batches` **8 -> 16** in `train.py`, i.e. 80 updates
+per collection on minibatches of 4096, still 5 epochs. This directly tests whether
+iteration 5's gain was the first step of a trend or a one-off sweet spot, which is worth
+knowing before spending the remaining budget on reward shaping. Expected effect, if the
+trend holds: another broad improvement, most visibly in `hold_err` and `orient_rmse`. If
+instead the minibatches become too small to give a stable gradient, it will look like
+iteration 6 — worse tracking with a shrinking effective step — and that answers the
+question just as usefully, at which point the search moves back to the reward, where the
+fine lobe of the kernel (`std_fine=0.10`) now sits right at the `hold_err` of 0.154 and is
+the obvious next target.
