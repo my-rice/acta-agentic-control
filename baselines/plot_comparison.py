@@ -523,11 +523,14 @@ def caption(task: str) -> dict[str, str]:
     caveats = {
         "cartpole": (
             "Each sampler arm is three independent searches (design seeds 0/1/2 for "
-            "random, sampler seeds 0/1/2 for BO): the bold trace is the first, the two "
-            "faint ones the others, and the held-out bar is their mean with the three "
-            "values as dots. The agent arm is a single search. Candidates whose mean "
-            "plan time exceeds the 20 ms control period are infeasible and cannot enter "
-            "the incumbent however high they score."),
+            "random, sampler seeds 0/1/2 for BO): the bold trace is the first and the "
+            "two faint ones the others, and panel (b) plots the mean over the three. "
+            "The agent arm is a single search. Candidates whose mean plan time exceeds "
+            "the 20 ms control period are infeasible and cannot enter the incumbent "
+            "however low they score. The evaluation is deterministic, so panel (b)'s "
+            "gap is the change of IC batch (20 validation ICs to 40 held-out) rather "
+            "than run-to-run noise, and the 3 repeats behind each held-out marker "
+            "re-measure the wall-clock feasibility gate, not the score."),
         "orca": (
             "The two arms do not use the same score estimator. `exp02` scores each "
             "candidate at one seed and pays for the 3-seed confirm only when promoting "

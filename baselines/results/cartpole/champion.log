@@ -2,9 +2,33 @@
 agent champion (iter 13): test_cartpole_score = 1.8090  [recorded on its own tuning branch]
 
 random champion (iter 38): {'horizon': 38, 'n_samples': 204, 'noise_sigma': 3.257221996724056, 'temperature': 0.08594514159363517, 'w_cart': 7.373255088575119, 'w_velocity': 0.3961196305776091}
-  repeat 0: test_cartpole_score=3.1555  success_rate=0.9250  cost=8.5666  plan_ms=8.276  feasible=True
-  repeat 1: test_cartpole_score=3.1555  success_rate=0.9250  cost=8.5666  plan_ms=8.228  feasible=True
-  repeat 2: test_cartpole_score=3.1555  success_rate=0.9250  cost=8.5666  plan_ms=8.286  feasible=True
+  repeat 0: test_cartpole_score=3.1555  success_rate=0.9250  cost=8.5666  plan_ms=8.222  feasible=True
+  repeat 1: test_cartpole_score=3.1555  success_rate=0.9250  cost=8.5666  plan_ms=8.229  feasible=True
+  repeat 2: test_cartpole_score=3.1555  success_rate=0.9250  cost=8.5666  plan_ms=8.156  feasible=True
 
 random1 champion (iter 43): {'horizon': 46, 'n_samples': 254, 'noise_sigma': 0.41233652769114965, 'temperature': 0.23511448112392494, 'w_cart': 4.478951112608507, 'w_velocity': 0.19573010926920656}
-  repeat 0: test_cartpole_score=3.0110  success_rate=1.0000  cost=8.8198  plan_ms=12.155  feasible=True
+  repeat 0: test_cartpole_score=3.0110  success_rate=1.0000  cost=8.8198  plan_ms=12.958  feasible=True
+  repeat 1: test_cartpole_score=3.0110  success_rate=1.0000  cost=8.8198  plan_ms=12.935  feasible=True
+  repeat 2: test_cartpole_score=3.0110  success_rate=1.0000  cost=8.8198  plan_ms=13.027  feasible=True
+
+random2 champion (iter 20): {'horizon': 58, 'n_samples': 93, 'noise_sigma': 0.36490302588652007, 'temperature': 0.0836404022365457, 'w_cart': 5.374846617714257, 'w_velocity': 0.02045734516728892}
+  repeat 0: test_cartpole_score=3.0385  success_rate=0.6250  cost=9.8373  plan_ms=6.338  feasible=True
+  repeat 1: test_cartpole_score=3.0385  success_rate=0.6250  cost=9.8373  plan_ms=6.610  feasible=True
+  repeat 2: test_cartpole_score=3.0385  success_rate=0.6250  cost=9.8373  plan_ms=6.416  feasible=True
+
+bo champion (iter 56): {'horizon': 69, 'n_samples': 133, 'noise_sigma': 0.2728814118655193, 'temperature': 0.7694975148120347, 'w_cart': 1.3051449944526063, 'w_velocity': 0.7442386028452886}
+  repeat 0: test_cartpole_score=2.1945  success_rate=0.8000  cost=8.2077  plan_ms=10.299  feasible=True
+  repeat 1: test_cartpole_score=2.1945  success_rate=0.8000  cost=8.2077  plan_ms=10.555  feasible=True
+  repeat 2: test_cartpole_score=2.1945  success_rate=0.8000  cost=8.2077  plan_ms=10.331  feasible=True
+
+bo1 champion (iter 45): {'horizon': 65, 'n_samples': 240, 'noise_sigma': 0.27206509482300895, 'temperature': 0.4122613458877937, 'w_cart': 7.760481176532792, 'w_velocity': 0.10301520938488735}
+  repeat 0: test_cartpole_score=1.9800  success_rate=1.0000  cost=8.0092  plan_ms=16.538  feasible=True
+  repeat 1: test_cartpole_score=1.9800  success_rate=1.0000  cost=8.0092  plan_ms=16.013  feasible=True
+  repeat 2: test_cartpole_score=1.9800  success_rate=1.0000  cost=8.0092  plan_ms=15.899  feasible=True
+
+bo2 champion (iter 26): {'horizon': 64, 'n_samples': 115, 'noise_sigma': 0.2250920496869855, 'temperature': 0.2309420982487969, 'w_cart': 6.957910469404809, 'w_velocity': 0.32029432344440745}
+  repeat 0: test_cartpole_score=2.0840  success_rate=0.9250  cost=8.6534  plan_ms=8.161  feasible=True
+  repeat 1: test_cartpole_score=2.0840  success_rate=0.9250  cost=8.6534  plan_ms=8.151  feasible=True
+  repeat 2: test_cartpole_score=2.0840  success_rate=0.9250  cost=8.6534  plan_ms=8.237  feasible=True
+
+Held-out batch: cartpole TEST_IC_SEED/N_TEST_ICS, PPO TEST_SEED/TEST_NUM_ENVS.

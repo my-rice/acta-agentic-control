@@ -222,9 +222,14 @@ def caption(task: str) -> dict[str, str]:
             "sampler seeds 0/1/2 for BO); all three clouds are drawn together, the bold "
             "step is the first search's incumbent and the two faint ones the others. "
             "Hollow candidates exceeded the 20 ms control period and cannot become the "
-            "incumbent however high they scored: 11/19/11 of random's draws and 12/5/5 "
-            "of BO's. Random's candidate cloud stays pinned at total failure — its "
-            "median `success_rate` is 0.000 against BO's 0.450–0.600."),
+            "incumbent however low they scored: 14/19/11 of random's draws and 17/13/7 "
+            "of BO's. Candidate medians pooled over the three searches are 9.08 s for "
+            "random against 4.03 s for BO: TPE pulls the cloud off the 10 s "
+            "never-swings-up ceiling that random keeps drawing into, while random's "
+            "median barely leaves it. The step line is the screening argmin over the 20 "
+            "validation ICs; the evaluation is deterministic, so its optimism is over "
+            "that finite IC set rather than run-to-run noise — the unbiased number is "
+            "the held-out champion (40 ICs) in `COMPARISON.md`."),
         "orca": (
             "Candidate medians are 0.329 for random against 0.121 for BO: after its "
             "startup draws TPE collapses onto the incumbent, while random keeps drawing "

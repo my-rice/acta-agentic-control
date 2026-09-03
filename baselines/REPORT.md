@@ -214,24 +214,36 @@ random-arm designs reproduce their declared params).
 ### 3.1 Screening-level summary
 
 The argmin/argmax over all candidates in each arm — **not** the reported result,
-shown here only to characterize the search itself.
+shown here only to characterize the search itself. On `cartpole` the score shown is
+the best **feasible** candidate: an infeasible one is a discard regardless of score
+(`cartpole/PROGRAM.md`), so the two best infeasible draws — `bo1` iteration 24 at
+1.950 s but 29.2 ms/step, and `random2` iteration 51 at 2.022 s but 23.4 ms/step —
+are not eligible. A cartpole `keep` means the candidate improved on the arm's running
+incumbent, so the keep count is the number of times that incumbent advanced.
 
 | Task | Arm | Keep | Tie | Discard | Best screening score |
 |---|---|---|---|---|---|
-| `cartpole` | `random` | 3 | — | 57 | 1.0000 (success_rate, max) |
-| `cartpole` | `random1` | 3 | — | 57 | 1.0000 |
-| `cartpole` | `random2` | 4 | — | 56 | 1.0000 |
-| `cartpole` | `bo` | 10 | — | 50 | 1.0000 |
-| `cartpole` | `bo1` | 9 | — | 51 | 1.0000 |
-| `cartpole` | `bo2` | 9 | — | 51 | 1.0000 |
+| `cartpole` | `random` | 4 | — | 56 | 2.7610 (cartpole_score, min) |
+| `cartpole` | `random1` | 5 | — | 55 | 3.0770 |
+| `cartpole` | `random2` | 4 | — | 56 | 3.0240 |
+| `cartpole` | `bo` | 12 | — | 48 | 2.2720 |
+| `cartpole` | `bo1` | 6 | — | 54 | 1.9400 |
+| `cartpole` | `bo2` | 5 | — | 55 | 2.1440 |
 | `orca` | `random` | 5 | — | 55 | 0.1117 (track_score, min) |
 | `orca` | `bo` | 10 | 7 | 43 | 0.1079 |
 | `orca_inhand` | `random` | 4 | 5 | 51 | 0.2331 (reorient_score, min) |
 | `orca_inhand` | `bo` | 2 | 17 | 41 | 0.2148 |
 
-`bo`'s much higher keep-rate on `cartpole` and `orca` (vs `random`) is the TPE
-sampler doing its job — concentrating candidates near the incumbent once it has
-enough startup trials. `orca_inhand`'s `bo` keep-rate is lower but its tie-rate is
+`bo`'s higher keep-rate on `orca` (10 vs 5) is the TPE sampler doing its job —
+concentrating candidates near the incumbent once it has enough startup trials. On
+`cartpole` the same effect is present but much weaker across repeats (23 keeps over
+the three BO searches against 13 over the three random ones), and it is carried
+almost entirely by the `bo` arm's 12; `bo1`/`bo2` at 6/5 are barely above random's
+4/5/4. The keep count is a count of incumbent advances, so it falls once an arm
+finds a good incumbent early, which is what `bo1` and `bo2` did: both were already
+at ≈2.5 by iteration 10 and at 2.06/2.14 by iterations 20 and 26, leaving little
+room to advance again. `bo`, the one arm that kept 12 times, is the one that started
+worst (6.51 at iteration 10) and had the most ground to cover. `orca_inhand`'s `bo` keep-rate is lower but its tie-rate is
 much higher, consistent with prediction 3 below (a flatter landscape within the
 declared space).
 
@@ -241,17 +253,35 @@ Each arm's single best candidate (by screening score) re-evaluated on the
 **held-out** test batch, 3 repeats where applicable. This is the number that
 counts.
 
-**`cartpole`** — metric `test_success_rate` (max), `mean_cost`, `mean_plan_time_ms`:
+**`cartpole`** — metric `test_cartpole_score` (min, seconds outside tolerance per
+IC), on the 40 held-out ICs. `success_rate`, `mean_cost` and `plan_ms` are reported
+but never selected on:
 
-| Arm | test_success_rate | mean_cost | plan_ms (mean of 3) | feasible |
-|---|---|---|---|---|
-| agent (iter 13) | 1.0000 | — | — | — |
-| `random` | 1.0000 | 10.4428 | 5.73 | ✅ |
-| `random1` | 1.0000 | 8.8198 | 11.90 | ✅ |
-| `random2` | 0.9500 | 9.1834 | 3.50 | ✅ |
-| `bo` | 1.0000 | 8.5497 | 7.82 | ✅ |
-| `bo1` | 1.0000 | 8.7974 | 3.53 | ✅ |
-| `bo2` | 1.0000 | 8.5830 | 3.35 | ✅ |
+| Arm | test_cartpole_score | test_success_rate | mean_cost | plan_ms (mean of 3) | feasible |
+|---|---|---|---|---|---|
+| agent (iter 13) | **1.8090** | 1.0000 | 7.5209 | 14.88 † | ✅ |
+| `random` (iter 38) | 3.1555 | 0.9250 | 8.5666 | 8.20 | ✅ 3/3 |
+| `random1` (iter 43) | 3.0110 | 1.0000 | 8.8198 | 12.97 | ✅ 3/3 |
+| `random2` (iter 20) | 3.0385 | 0.6250 | 9.8373 | 6.45 | ✅ 3/3 |
+| `bo` (iter 56) | 2.1945 | 0.8000 | 8.2077 | 10.39 | ✅ 3/3 |
+| `bo1` (iter 45) | **1.9800** | 1.0000 | 8.0092 | 16.15 | ✅ 3/3 |
+| `bo2` (iter 26) | 2.0840 | 0.9250 | 8.6534 | 8.18 | ✅ 3/3 |
+
+† The agent's `results.tsv` records no held-out plan time; 14.88 ms is its
+validation figure, which cleared the same gate.
+
+Arm means: `random` **3.0683**, `bo` **2.0862**, against the agent's **1.8090**. The
+agent beats all six baseline searches individually, and the best of the six (`bo1`,
+1.9800) by 0.171 s per IC. Every repeat reproduced its score exactly (spread
+0.0000 across all 18), confirming the evaluation is deterministic; the 3 repeats
+buy only the feasibility re-measure, and all 18 cleared the 20 ms gate with the
+largest margin consumed by `bo1` at 16.15 ms.
+
+Note that `success_rate` no longer tracks the selection metric: `random1` ships
+1.0000 success at score 3.0110, while `bo`'s 0.8000-success champion scores better
+at 2.1945. `cartpole_score` counts *how long* the pole was out of tolerance, so it
+separates configurations that the old binary success gate rated identically — which
+is why the metric was changed.
 
 **`orca`** — metric `test_track_rmse`, `track_score` (min), single seed-A repeat:
 
@@ -279,7 +309,7 @@ Recorded in `PREREGISTRATION.md` §8, before any sweep was run:
 | # | Prediction | Outcome |
 |---|---|---|
 | 1 | `orca`: baselines match or beat the agent (declared space contains 100% of the agent's realised gain) | **Confirmed.** `bo`'s held-out `test_track_rmse` (0.0844) beats the agent's (0.0888); `random` (0.0875) is close behind. |
-| 2 | `cartpole`: baselines plateau below `success_rate` 1.0 (agent needed a `stage_cost` rewrite + MPPI→LQR hybrid, both structural) | **Not confirmed as stated.** 5 of 6 baseline arms matched the agent's 1.0000; only `random2` fell short (0.9500). The numeric-only search space was sufficient here — worth revisiting the reasoning behind this prediction. |
+| 2 | `cartpole`: baselines plateau below `success_rate` 1.0 (agent needed a `stage_cost` rewrite + MPPI→LQR hybrid, both structural) | **Confirmed in substance, not as worded.** The prediction was registered against `success_rate`, and by that measure it fails: `random1` and `bo1` both reach 1.0000. Under the metric actually in force, `cartpole_score`, every baseline arm lands short of the agent (best 1.9800 vs 1.8090; arm means 2.0862 and 3.0683), so the conclusion the prediction was reaching for holds. The agent's margin does come from structure outside the declared space — an energy-shaping term, a cart barrier, state-gated exploration noise and an adaptive softmax temperature (`exp02` iterations 2, 5, 10, 11) — though not the `stage_cost`-rewrite-plus-LQR-hybrid route the prediction named. |
 | 3 | `orca_inhand`: baselines land well short of 0.172 (~75% of the agent's gain came from a delta-action interface, structural) | **Confirmed.** Best `bo` `reorient_score` is 0.3047, `random` 0.2707 — both well above (worse than) the agent's held-out `test_orient_rmse` of 0.1622, consistent with most of the gain being outside the declared numeric space. |
 
 ---

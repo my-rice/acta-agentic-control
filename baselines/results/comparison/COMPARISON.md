@@ -2,6 +2,32 @@
 
 Figures from `plot_comparison.py`. Each task's two panels are separate PNGs, each sized for one subfloat of a two-up LaTeX figure, and carry no title, no (a)/(b) tag and no prose — the subcaptions and main caption below hold everything descriptive, and the table view holds every plotted number.
 
+## `cartpole`
+
+![cartpole search trace](cartpole_search_trace.png)
+
+**(a)** Incumbent `cartpole_score` (lower is better) against iteration, one candidate each, linear. Dotted line is the untuned baseline, the config every arm starts from. Only candidates an arm could actually adopt enter its incumbent: for the agent that is the rows it kept, since its protocol resets to the best kept commit after a discard.
+
+![cartpole held-out champion](cartpole_heldout_champion.png)
+
+**(b)** Each arm's champion -- the single config it would ship -- measured twice. The open marker is `cartpole_score` on the **validation** batch, the data every arm selected on, and is the same number the search trace ends at. The filled marker is the same config re-scored on the **held-out** batch, which the selection never saw. The line between them is the screening's optimistic bias: picking the best of 60 noisy candidates flatters the winner, so the held-out marker is the honest result and the gap length is how much of each arm's apparent win was selection luck.
+
+**Agentic tuning versus parametric search on `cartpole`.** The agent arm is `cartpole_tuning/exp02` (17 candidates, 17 training runs, final incumbent 13); the two sampler arms each draw 60 candidates from the same declared 6-D distributions of `PREREGISTRATION.md`, so the sampler is the only difference between them. A candidate costs one deterministic evaluation; the iteration rather than the run is plotted so the arms are comparable. Each sampler arm is three independent searches (design seeds 0/1/2 for random, sampler seeds 0/1/2 for BO): the bold trace is the first and the two faint ones the others, and panel (b) plots the mean over the three. The agent arm is a single search. Candidates whose mean plan time exceeds the 20 ms control period are infeasible and cannot enter the incumbent however low they score. The evaluation is deterministic, so panel (b)'s gap is the change of IC batch (20 validation ICs to 40 held-out) rather than run-to-run noise, and the 3 repeats behind each held-out marker re-measure the wall-clock feasibility gate, not the score.
+
+### Table view — metric `cartpole_score` (minimize)
+
+Untuned baseline: `7.652000` (agent branch iteration 0).
+
+| arm | source | iterations | training runs | final incumbent | held-out `test_cartpole_score` |
+|---|---|---|---|---|---|
+| agent | `cartpole_tuning/exp02` | 17 | 17 | `1.842000` | `1.809000` |
+| random | `baselines/exp01` | 60 | 60 | `2.761000` | `3.155500` (n=3) |
+| random1 | `baselines/exp01` | 60 | 60 | `3.077000` | `3.011000` (n=3) |
+| random2 | `baselines/exp01` | 60 | 60 | `3.024000` | `3.038500` (n=3) |
+| bo | `baselines/exp01` | 60 | 60 | `2.272000` | `2.194500` (n=3) |
+| bo1 | `baselines/exp01` | 60 | 60 | `1.940000` | `1.980000` (n=3) |
+| bo2 | `baselines/exp01` | 60 | 60 | `2.144000` | `2.084000` (n=3) |
+
 ## `orca`
 
 ![orca search trace](orca_search_trace.png)
