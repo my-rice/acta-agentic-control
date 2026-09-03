@@ -1,1 +1,5 @@
 .claude/settings.json
+baselines/results
+baselines/__pycache__
+baselines/.sweep.lock
+orca_inhand/ITER_DONE
