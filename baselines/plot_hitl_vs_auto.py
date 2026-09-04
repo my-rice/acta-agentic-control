@@ -29,6 +29,7 @@ from __future__ import annotations
 
 import csv
 import io
+import math
 import subprocess
 from pathlib import Path
 
@@ -36,6 +37,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.patheffects as pe
 import matplotlib.pyplot as plt
+from matplotlib.patches import Patch
 
 from baselines import HERE, REPO, TASKS
 from plot_comparison import (AGENT_HELDOUT, GRID, INK_2, MUTED, SURFACE,
@@ -120,6 +122,11 @@ def arm_data() -> dict[str, dict]:
             rows=rows,
             xs=[it for it, _ in pairs],
             ys=[score_of(TASK, r) for _, r in pairs],
+            # The incumbent's own 3-seed standard error at each iteration.  This
+            # is the quantity the protocol decides on: a candidate is a `keep`
+            # only if it beats `mean_best - sem_best`, so +/-1 s.e. of the
+            # incumbent IS the decision threshold, not a generic error bar.
+            sems=[_f(r["score_sem"]) for _, r in pairs],
             champ=champ,
             base=score_of(TASK, rows[0]),
             # Panel (b) needs ONE checkpoint measured on two batches.  The trace
@@ -134,6 +141,7 @@ def arm_data() -> dict[str, dict]:
             # incumbent actually moves; a marker on every iteration would dot the
             # flat tails and read as a dashed line.
             keep_pts=[(int(r["iter"]), score_of(TASK, r)) for r in keeps],
+            keep_sems=[_f(r["score_sem"]) for r in keeps],
             n_it=len(rows),
         )
     return out
@@ -145,6 +153,14 @@ def arm_data() -> dict[str, dict]:
 def panel_trace(ax, data: dict) -> None:
     ends = []
     for d in data.values():
+        # +/-1 s.e. of the incumbent, as a band on the same step geometry as the
+        # line, so the noise is read against the trace instead of in a second
+        # figure.  `step="post"` matches ax.step's `where="post"`; without it the
+        # band would ramp diagonally across each hold while the line stays flat.
+        lo = [y - e for y, e in zip(d["ys"], d["sems"])]
+        hi = [y + e for y, e in zip(d["ys"], d["sems"])]
+        ax.fill_between(d["xs"], lo, hi, step="post", color=d["color"],
+                        alpha=0.16, lw=0, zorder=2)
         ax.step(d["xs"], d["ys"], where="post", color=d["color"], lw=1.6,
                 solid_capstyle="butt", label=d["label"], zorder=3)
         # The steps ARE the keeps, and where they fall on the axis is the
@@ -172,14 +188,17 @@ def panel_trace(ax, data: dict) -> None:
                     ha="left", xytext=(7, 0), textcoords="offset points", zorder=6,
                     path_effects=[pe.withStroke(linewidth=2.2, foreground=SURFACE)])
 
-    ax.margins(y=0.16)
+    ax.margins(y=0.13)
     ax.set_xlim(-0.9, 24.6)          # headroom past 20 for the end labels
     ax.set_xticks([0, 5, 10, 15, 20])
     ax.set_xlabel("iteration", fontsize=7.5, color=INK_2)
     ax.set_ylabel(f"incumbent {TASKS[TASK]['metric']}", fontsize=7.5, color=INK_2)
-    leg = ax.legend(fontsize=6.5, loc="lower left", handlelength=1.6,
-                    borderpad=0.35, frameon=True, facecolor=SURFACE,
-                    edgecolor="none", framealpha=0.93)
+    handles, labels = ax.get_legend_handles_labels()
+    handles.append(Patch(facecolor=MUTED, alpha=0.28, lw=0))
+    labels.append("$\\pm$1 s.e. over 3 seeds")
+    leg = ax.legend(handles, labels, fontsize=6.5, loc="lower left",
+                    handlelength=1.6, borderpad=0.35, frameon=True,
+                    facecolor=SURFACE, edgecolor="none", framealpha=0.93)
     for t in leg.get_texts():
         t.set_color(INK_2)
 
@@ -256,6 +275,11 @@ def figures(data: dict, out_dir: Path) -> dict[str, Path]:
 # --------------------------------------------------------------------------- #
 # table view -- the figure's accessible twin: every plotted number, as markdown
 
+def sigma(h: dict, a: dict) -> float:
+    """The final gap in units of the two arms' combined standard error."""
+    return abs(a["ys"][-1] - h["ys"][-1]) / math.hypot(h["sems"][-1], a["sems"][-1])
+
+
 def markdown(data: dict, pngs: dict[str, Path]) -> str:
     h, a = data["hitl"], data["auto"]
     runs = len(TASKS[TASK]["seeds"])
@@ -268,10 +292,13 @@ def markdown(data: dict, pngs: dict[str, Path]) -> str:
         "iteration, one candidate each, linear. Only candidates an arm could "
         "actually adopt enter its incumbent — the rows it kept — since both "
         "protocols reset to the best kept commit after a `discard` or a `tie`. "
-        "Markers are the keeps. The dotted line is the untuned baseline both arms "
-        "fork from; the two measured it at 0.311938 and 0.317347, a difference "
-        "inside the protocol's own ±0.006 noise floor, so it is drawn once at "
-        "their mean.", "",
+        "Markers are the keeps. The band is ±1 standard error of the incumbent "
+        "over the three training seeds — the protocol's own decision threshold "
+        "rather than a generic error bar, since a candidate is a `keep` only if "
+        "it beats `mean_best − sem_best`. The dotted line is the untuned baseline "
+        "both arms fork from; the two measured it at 0.311938 and 0.317347, a "
+        "difference inside that same noise floor, so it is drawn once at their "
+        "mean.", "",
         "**(b)** The single checkpoint each campaign ships, measured twice. The "
         "open marker is its `reorient_score` on the **validation** batch the "
         "search selected on; the filled marker is the same checkpoint re-scored on "
@@ -304,6 +331,21 @@ def markdown(data: dict, pngs: dict[str, Path]) -> str:
         f"{100 * (h['held'] - a['held']) / h['held']:.1f}% lead. Read panel (b) "
         "before panel (a): one held-out evaluation per arm is a single measurement, "
         "so the reversal is worth reporting but not worth much weight.", "",
+        "**What the bands add: the final gap is not resolved at three seeds.** The "
+        f"two arms' closing bands overlap on [{max(h['ys'][-1] - h['sems'][-1], a['ys'][-1] - a['sems'][-1]):.6f}, "
+        f"{min(h['ys'][-1] + h['sems'][-1], a['ys'][-1] + a['sems'][-1]):.6f}]. "
+        f"The {a['ys'][-1] - h['ys'][-1]:.6f} difference is {sigma(h, a):.2f}× the "
+        "combined standard error, so a two-sample reading does not separate them; "
+        "by the protocol's own one-sided rule it does, since "
+        f"{h['ys'][-1]:.6f} < {a['ys'][-1] - a['sems'][-1]:.6f}. Both readings are "
+        "reported because they disagree, and neither is a significance test. "
+        "The clearer difference in panel (a) is not the endpoint but the "
+        f"dispersion: the human-in-the-loop arm's s.e. stays between "
+        f"{min(h['keep_sems']):.4f} and {max(h['keep_sems']):.4f} across its keeps, "
+        f"while the autonomous arm's climbs from {a['keep_sems'][0]:.4f} to "
+        f"{a['keep_sems'][-1]:.4f} — its own journal "
+        "records the outcome distribution turning bimodal on the noise-free-"
+        "observation candidates, which three seeds cannot resolve.", "",
         f"### Table view — metric `{TASKS[TASK]['metric']}` (minimize)", "",
         "| | human-in-the-loop | autonomous |",
         "|---|---|---|",
@@ -317,6 +359,11 @@ def markdown(data: dict, pngs: dict[str, Path]) -> str:
         f"| {a['champ']['iter']} (`{a['champ']['commit']}`) |",
         f"| final incumbent, 3-seed mean *(panel a)* | `{h['ys'][-1]:.6f}` "
         f"| `{a['ys'][-1]:.6f}` |",
+        f"| its standard error *(panel a, band)* | `±{h['sems'][-1]:.6f}` "
+        f"| `±{a['sems'][-1]:.6f}` |",
+        "| s.e. at each keep | "
+        + ", ".join(f"`{e:.6f}`" for e in h["keep_sems"]) + " | "
+        + ", ".join(f"`{e:.6f}`" for e in a["keep_sems"]) + " |",
         f"| improvement on baseline | {gain(h):.1f}% | {gain(a):.1f}% |",
         f"| shipped checkpoint, validation *(panel b, open)* | `{h['val']:.6f}` "
         f"| `{a['val']:.6f}` |",
