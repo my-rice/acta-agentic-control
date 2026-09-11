@@ -1,1 +1,3 @@
 .claude/settings.json
+baselines/results/
+baselines/__pycache__
