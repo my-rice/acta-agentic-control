@@ -1,0 +1,2 @@
+iter	status	race_time_s	mean_v	max_v	rms_jerk	rms_steer_rate	rms_speed_err	min_ttc_s	min_clear_m	gate_blocked	overtakes	collisions	changes	feedback
+0	baseline	39.5	8.884	15.66	3.552	0.1835	2.374	2.333	1.613	118	2	0	-	-

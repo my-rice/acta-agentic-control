@@ -1,0 +1,2 @@
+# Keep the imported records byte-for-byte (no line-ending conversion).
+* -text
