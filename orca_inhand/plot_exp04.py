@@ -173,7 +173,7 @@ def fig_trajectory(rows, width_key):
 
         xs = [r["it"] for r in rows]
         ax.plot(xs, [r["score"] for r in rows], "-", color=AXIS, lw=0.9, zorder=2)
-        ax.step(xs, confirmed_best(rows), where="mid", color=INK_2, lw=1.0,
+        ax.step(xs, confirmed_best(rows), where="post", color=INK_2, lw=1.0,
                 ls="--", dashes=(4, 2.5), zorder=3)
 
         base = rows[0]["score"]
@@ -206,7 +206,7 @@ def fig_decisions(rows, width_key):
         style_axes(ax, rows, base_pt)
 
         xs = [r["it"] for r in rows]
-        ax.step(xs, confirmed_best(rows), where="mid",
+        ax.step(xs, confirmed_best(rows), where="post",
                 color=MUTED, lw=0.9, ls="--", dashes=(4, 2.5), zorder=2)
         for r in rows:
             ax.errorbar([r["it"]], [r["score"]], yerr=[r["sem"]], fmt="none",
