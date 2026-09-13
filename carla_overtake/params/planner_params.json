@@ -10,5 +10,5 @@
   "a_lat_max": 3.0,
   "a_long_max": 2.5,
   "overtake_enabled": 1.0,
-  "overtake_zone_factor": 1.0
+  "overtake_zone_factor": 0.8700000000000001
 }

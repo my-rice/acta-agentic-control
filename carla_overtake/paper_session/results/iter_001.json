@@ -1,0 +1,119 @@
+{
+  "iteration": 1,
+  "feedback": "I want to drive faster and get past these cars sooner.",
+  "accepted": true,
+  "reason": "",
+  "kind": "tuning",
+  "metrics": {
+    "n_slow_vehicles": 2,
+    "overtakes_completed": 2,
+    "race_finished": 1.0,
+    "finish_reached": 1.0,
+    "race_time_s": 33.3000000000002,
+    "episode_time_s": 33.400000000000006,
+    "route_progress_fraction": 0.9667650481192452,
+    "termination_reason": "finished",
+    "min_dist_slow_m": 3.518591593417268,
+    "min_body_clearance_m": 1.5999386075105453,
+    "min_same_lane_ttc_s": 3.581757885866455,
+    "collision_proxy": 0.0,
+    "collision_count": 0,
+    "collision_sensor_available": 1.0,
+    "rms_cross_track_err": 0.2138715976760862,
+    "max_road_boundary_violation_m": 0.0,
+    "rms_speed_err": 1.3272581851011822,
+    "ax_tracking_rms_m_s2": 1.5861756026311864,
+    "ax_tracking_bias_m_s2": -0.9564525001855771,
+    "mean_ego_speed_mps": 10.54221021130406,
+    "max_ego_speed_mps": 15.648572244844205,
+    "control_smoothness": 0.20860312525545677,
+    "rms_steer_rate_radps": 0.1702901067360191,
+    "rms_jerk_mps3": 2.945174706671336,
+    "avg_solve_time_ms": 298.21905718593854,
+    "peak_solve_time_ms": 680.8300999982748,
+    "solver_deadline_miss_rate": 0.023952095808383235,
+    "feasibility_rate": 1.0,
+    "solver_failure_count": 0,
+    "max_solver_constraint_violation": 9.166889469724993e-11,
+    "safety_override_rate": 0.0,
+    "return_blocked_steps": 1,
+    "return_blocked_rate": 0.0029940119760479044,
+    "hard_safety_pass": 1.0,
+    "diagnostic_score": 0.5320447579799008,
+    "composite_score": 0.5320447579799008,
+    "reset_report": "{'initial_speed_requested': 4.0, 'initial_speed_achieved': 0.5736881003203176, 'spinup_steps': 60, 'start_drift_m': 0.048767409582314084, 'initial_gap_requested': 10.0, 'initial_gap_achieved': 12.832873267778947, 'fleet_count_requested': 2, 'fleet_count_achieved': 2, 'speed_within_tolerance': False}",
+    "worst_solver_constraint": "(31, 'dynamics', 'Optimization terminated successfully')",
+    "max_road_slack_m": 7.975842208907125e-13,
+    "max_clearance_slack": 8.01136934569513e-13,
+    "slack_active_rate": 0.0,
+    "max_unslacked_violation": 0.0,
+    "overtake_trigger_blocked_steps": 0,
+    "overtake_trigger_blocked_reason": "",
+    "trace_file": "C:\\Users\\manas\\switchdrive\\2026 research\\AutoMPC\\CarOvertake\\GUI\\projects\\fast_test\\plots\\iteration_001_trace.npz",
+    "candidate_retained": 1.0,
+    "rejection_reason": "",
+    "preference_check": "jerk 3.53->2.95 (-16%); steer rate 0.185->0.17 (-8%); speed err 2.37->1.33 (-44%); mean speed 8.88->10.5 (+19%); time 39.5->33.3 (-16%)"
+  },
+  "applied": {
+    "planner": {
+      "overtake_zone_factor": 0.8700000000000001
+    },
+    "mpc": {}
+  },
+  "planner_params": {
+    "cruise_speed": 16.0,
+    "trigger_dist": 18.0,
+    "acc_safe_d": 10.0,
+    "acc_gain": 0.4,
+    "lc_length": 32.0,
+    "return_lc_length": 32.0,
+    "pass_clear_dist": 10.0,
+    "return_front_gap": 15.0,
+    "a_lat_max": 3.0,
+    "a_long_max": 2.5,
+    "overtake_enabled": 1.0,
+    "overtake_zone_factor": 0.8700000000000001
+  },
+  "mpc_params": {
+    "N": 7,
+    "Q_cte": 60.0,
+    "Q_psi": 30.0,
+    "Q_v": 2000.0,
+    "R_steer": 8.0,
+    "R_acc": 1.0,
+    "dR_steer": 6000.0,
+    "dR_acc": 30.0,
+    "obstacle_W": 2500.0
+  },
+  "proposal": {
+    "reasoning": "Overtake was gated 118 steps by the corner zone rule; loosening the zone factor and raising cruise speed targets earlier passes and faster travel.",
+    "hypothesis": "Passes start sooner on the shorter straight and mean speed rises, cutting race time with slightly higher jerk/steer rate.",
+    "planner_params": {
+      "overtake_zone_factor": 0.8700000000000001
+    },
+    "mpc_params": {},
+    "preference_interpretation": {
+      "goals": [
+        "Higher travel speed",
+        "Complete the overtakes sooner"
+      ],
+      "accepted_tradeoffs": [
+        "Somewhat less comfort (higher jerk/steer rate) and slightly looser overtake gating"
+      ],
+      "hard_constraints_acknowledged": [
+        "No collision or body overlap",
+        "No road departure",
+        "Spacing margins not reduced below safety floors",
+        "Feasible, finite commands"
+      ]
+    },
+    "confidence": 0.62,
+    "warnings": [
+      "Corner gate reason cites a tight R=6 m curve; a lower zone factor may still not permit the pass there, and if it does the offset path speed cap remains low.",
+      "Solve times already near 277 ms average; higher speed increases sensitivity to that latency."
+    ]
+  },
+  "plot": "/projects/fast_test/plots/iteration_001.png",
+  "profile": "fast_test",
+  "status": "completed"
+}
