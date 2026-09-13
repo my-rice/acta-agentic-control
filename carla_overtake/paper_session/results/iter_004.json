@@ -1,0 +1,117 @@
+{
+  "iteration": 4,
+  "feedback": "drive slow, you may take longer.",
+  "accepted": true,
+  "reason": "",
+  "kind": "tuning",
+  "metrics": {
+    "n_slow_vehicles": 2,
+    "overtakes_completed": 2,
+    "race_finished": 1.0,
+    "finish_reached": 1.0,
+    "race_time_s": 43.70000000000035,
+    "episode_time_s": 43.800000000000004,
+    "route_progress_fraction": 0.9612712825472001,
+    "termination_reason": "finished",
+    "min_dist_slow_m": 3.5048892740427626,
+    "min_body_clearance_m": 1.597909867281408,
+    "min_same_lane_ttc_s": 4.558520219788265,
+    "collision_proxy": 0.0,
+    "collision_count": 0,
+    "collision_sensor_available": 1.0,
+    "rms_cross_track_err": 0.14533875023000126,
+    "max_road_boundary_violation_m": 0.0,
+    "rms_speed_err": 1.1440776975019398,
+    "ax_tracking_rms_m_s2": 1.7887102177969096,
+    "ax_tracking_bias_m_s2": -1.1639492178353104,
+    "mean_ego_speed_mps": 8.007517564185404,
+    "max_ego_speed_mps": 11.23421325802724,
+    "control_smoothness": 0.17919831851616053,
+    "rms_steer_rate_radps": 0.1590817542671072,
+    "rms_jerk_mps3": 2.529248992737402,
+    "avg_solve_time_ms": 299.95522831064824,
+    "peak_solve_time_ms": 650.355399993714,
+    "solver_deadline_miss_rate": 0.00684931506849315,
+    "feasibility_rate": 1.0,
+    "solver_failure_count": 0,
+    "max_solver_constraint_violation": 1.1078515882445572e-10,
+    "safety_override_rate": 0.0,
+    "return_blocked_steps": 81,
+    "return_blocked_rate": 0.18493150684931506,
+    "hard_safety_pass": 1.0,
+    "diagnostic_score": 0.3802766597180828,
+    "composite_score": 0.3802766597180828,
+    "reset_report": "{'initial_speed_requested': 4.0, 'initial_speed_achieved': 0.5736881003203176, 'spinup_steps': 60, 'start_drift_m': 0.048767409582314084, 'initial_gap_requested': 10.0, 'initial_gap_achieved': 12.832873267778947, 'fleet_count_requested': 2, 'fleet_count_achieved': 2, 'speed_within_tolerance': False}",
+    "worst_solver_constraint": "(31, 'dynamics', 'Optimization terminated successfully')",
+    "max_road_slack_m": 7.723387083629637e-13,
+    "max_clearance_slack": 7.782996641355889e-13,
+    "slack_active_rate": 0.0,
+    "max_unslacked_violation": 0.0,
+    "overtake_trigger_blocked_steps": 116,
+    "overtake_trigger_blocked_reason": "corner R=9 m at +10 m caps the offset path at 4.0 m/s < lead 4.6+2 (zone 108 m, factor 1.3)",
+    "trace_file": "C:\\Users\\manas\\switchdrive\\2026 research\\AutoMPC\\CarOvertake\\GUI\\projects\\slow_test\\plots\\iteration_004_trace.npz",
+    "candidate_retained": 1.0,
+    "rejection_reason": "",
+    "preference_check": "jerk 2.77->2.53 (-9%); steer rate 0.166->0.159 (-4%); speed err 1.26->1.14 (-9%); mean speed 9.18->8.01 (-13%); time 38.2->43.7 (+14%)"
+  },
+  "applied": {
+    "planner": {
+      "cruise_speed": 11.0
+    },
+    "mpc": {}
+  },
+  "planner_params": {
+    "cruise_speed": 11.0,
+    "trigger_dist": 19.5,
+    "acc_safe_d": 13.0,
+    "acc_gain": 0.4,
+    "lc_length": 32.0,
+    "return_lc_length": 24.0,
+    "pass_clear_dist": 14.0,
+    "return_front_gap": 15.0,
+    "a_lat_max": 3.0,
+    "a_long_max": 2.5,
+    "overtake_enabled": 1.0,
+    "overtake_zone_factor": 1.3
+  },
+  "mpc_params": {
+    "N": 7,
+    "Q_cte": 60.0,
+    "Q_psi": 30.0,
+    "Q_v": 2000.0,
+    "R_steer": 8.0,
+    "R_acc": 1.0,
+    "dR_steer": 6000.0,
+    "dR_acc": 30.0,
+    "obstacle_W": 2500.0
+  },
+  "proposal": {
+    "reasoning": "Human asked to drive slow and accepts longer time, so I lowered cruise_speed from 16 to 11 m/s.",
+    "hypothesis": "Mean and max ego speed drop, race time rises, with jerk and steer rate likely also decreasing; no contact.",
+    "planner_params": {
+      "cruise_speed": 11
+    },
+    "mpc_params": {},
+    "preference_interpretation": {
+      "goals": [
+        "Drive at a lower speed overall"
+      ],
+      "accepted_tradeoffs": [
+        "Longer race time / later finish explicitly accepted"
+      ],
+      "hard_constraints_acknowledged": [
+        "Zero collisions and no body overlap",
+        "No road departure",
+        "Feasible, finite MPC commands; fixed actuator and obstacle constraints unchanged",
+        "Spacing margins not reduced"
+      ]
+    },
+    "confidence": 0.86,
+    "warnings": [
+      "Lower cruise speed shortens the required overtake zone, so the pass may trigger slightly earlier on the first straight; spacing margins are unchanged and the corner gate remains at 1.3."
+    ]
+  },
+  "plot": "/projects/slow_test/plots/iteration_004.png",
+  "profile": "slow_test",
+  "status": "completed"
+}

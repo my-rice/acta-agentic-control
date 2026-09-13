@@ -1,5 +1,5 @@
 {
-  "cruise_speed": 16.0,
+  "cruise_speed": 11.0,
   "trigger_dist": 19.5,
   "acc_safe_d": 13.0,
   "acc_gain": 0.4,
