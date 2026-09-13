@@ -1,0 +1,119 @@
+{
+  "iteration": 4,
+  "feedback": "You may still increase speed, to reduce finish time.",
+  "accepted": true,
+  "reason": "",
+  "kind": "tuning",
+  "metrics": {
+    "n_slow_vehicles": 2,
+    "overtakes_completed": 2,
+    "race_finished": 1.0,
+    "finish_reached": 1.0,
+    "race_time_s": 30.800000000000168,
+    "episode_time_s": 30.900000000000002,
+    "route_progress_fraction": 0.9667650481192452,
+    "termination_reason": "finished",
+    "min_dist_slow_m": 3.5006320164006053,
+    "min_body_clearance_m": 1.5990465873388313,
+    "min_same_lane_ttc_s": 3.7836310548217766,
+    "collision_proxy": 0.0,
+    "collision_count": 0,
+    "collision_sensor_available": 1.0,
+    "rms_cross_track_err": 0.24159636542143678,
+    "max_road_boundary_violation_m": 0.0,
+    "rms_speed_err": 1.5104933596815753,
+    "ax_tracking_rms_m_s2": 1.5241045471650758,
+    "ax_tracking_bias_m_s2": -0.7932334899207644,
+    "mean_ego_speed_mps": 11.407795750995234,
+    "max_ego_speed_mps": 18.75188462904848,
+    "control_smoothness": 0.20493102447595554,
+    "rms_steer_rate_radps": 0.18114141096697806,
+    "rms_jerk_mps3": 2.8924959373844987,
+    "avg_solve_time_ms": 275.55416601869763,
+    "peak_solve_time_ms": 1558.2923000038136,
+    "solver_deadline_miss_rate": 0.022653721682847898,
+    "feasibility_rate": 1.0,
+    "solver_failure_count": 0,
+    "max_solver_constraint_violation": 6.44986286602034e-11,
+    "safety_override_rate": 0.006472491909385114,
+    "return_blocked_steps": 0,
+    "return_blocked_rate": 0.0,
+    "hard_safety_pass": 1.0,
+    "diagnostic_score": 0.5856582430808513,
+    "composite_score": 0.5856582430808513,
+    "reset_report": "{'initial_speed_requested': 4.0, 'initial_speed_achieved': 0.5736881003203176, 'spinup_steps': 60, 'start_drift_m': 0.048767409582314084, 'initial_gap_requested': 10.0, 'initial_gap_achieved': 12.832873267778947, 'fleet_count_requested': 2, 'fleet_count_achieved': 2, 'speed_within_tolerance': False}",
+    "worst_solver_constraint": "(30, 'dynamics', 'Optimization terminated successfully')",
+    "max_road_slack_m": 9.752199048307375e-13,
+    "max_clearance_slack": 9.663381206337363e-13,
+    "slack_active_rate": 0.0,
+    "max_unslacked_violation": 0.0,
+    "overtake_trigger_blocked_steps": 0,
+    "overtake_trigger_blocked_reason": "",
+    "trace_file": "C:\\Users\\manas\\switchdrive\\2026 research\\AutoMPC\\CarOvertake\\GUI\\projects\\fast_test\\plots\\iteration_004_trace.npz",
+    "candidate_retained": 1.0,
+    "rejection_reason": "",
+    "preference_check": "jerk 3.08->2.89 (-6%); speed err 1.74->1.51 (-13%); mean speed 11->11.4 (+4%); time 32.1->30.8 (-4%); cte 0.233->0.242 (+4%)"
+  },
+  "applied": {
+    "planner": {
+      "a_lat_max": 3.6,
+      "overtake_zone_factor": 0.8
+    },
+    "mpc": {}
+  },
+  "planner_params": {
+    "cruise_speed": 19.0,
+    "trigger_dist": 36.0,
+    "acc_safe_d": 10.0,
+    "acc_gain": 0.4,
+    "lc_length": 32.0,
+    "return_lc_length": 32.0,
+    "pass_clear_dist": 10.0,
+    "return_front_gap": 15.0,
+    "a_lat_max": 3.6,
+    "a_long_max": 2.5,
+    "overtake_enabled": 1.0,
+    "overtake_zone_factor": 0.8
+  },
+  "mpc_params": {
+    "N": 7,
+    "Q_cte": 60.0,
+    "Q_psi": 30.0,
+    "Q_v": 2800.0,
+    "R_steer": 8.0,
+    "R_acc": 1.0,
+    "dR_steer": 6000.0,
+    "dR_acc": 30.0,
+    "obstacle_W": 2500.0
+  },
+  "proposal": {
+    "reasoning": "Corner speed cap, not cruise, now limits pace, so I raised a_lat_max and cruise_speed to lift speed through curves and straights.",
+    "hypothesis": "Mean speed rises and race time drops a further 1-2 s, with somewhat higher lateral load, CTE and jerk.",
+    "planner_params": {
+      "a_lat_max": 3.6,
+      "overtake_zone_factor": 0.8
+    },
+    "mpc_params": {},
+    "preference_interpretation": {
+      "goals": [
+        "Increase speed further and reduce finish time"
+      ],
+      "accepted_tradeoffs": [
+        "Firmer ride: higher lateral acceleration, possibly larger cross-track and speed error in curves"
+      ],
+      "hard_constraints_acknowledged": [
+        "Zero collisions and proxy overlap",
+        "No road departure",
+        "Fixed actuator, road and obstacle constraints; spacing margins not reduced"
+      ]
+    },
+    "confidence": 0.68,
+    "warnings": [
+      "Higher corner speeds may increase cross-track error and steer rate near bends; watch road-boundary margin.",
+      "Solver peak time already 719 ms with 2.5% deadline misses; faster driving may increase tracking demand."
+    ]
+  },
+  "plot": "/projects/fast_test/plots/iteration_004.png",
+  "profile": "fast_test",
+  "status": "completed"
+}

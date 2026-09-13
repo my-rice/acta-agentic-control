@@ -1,0 +1,41 @@
+{
+  "name": "fast_test",
+  "slug": "fast_test",
+  "created": "2026-09-13T21:01:49",
+  "model": "claude-opus-5",
+  "config_overrides": {
+    "carla_map": "Town01",
+    "carla_host": "localhost",
+    "carla_port": 2000,
+    "race_start_spawn_idx": 20,
+    "race_end_spawn_idx": 30,
+    "n_slow_vehicles": 2,
+    "first_gap_m": 10,
+    "slow_spacing_m": 80,
+    "slow_speed_min": 4,
+    "slow_speed_max": 8,
+    "initial_speed": 4,
+    "episode_steps": 300,
+    "max_episode_s": 0,
+    "dt": 0.1,
+    "fleet_seed": 0,
+    "show_window": true,
+    "follow_camera": true
+  },
+  "code_hashes": {
+    "mpc_controller.py": "b2665d5925fb0fef",
+    "path_planner.py": "688522c972c912ea",
+    "simulator.py": "35beafae8e8883a0",
+    "carla_interface.py": "ded48e389255a9e9",
+    "config.py": "3630e3c98f0d784e",
+    "train.py": "14feddb9b06247d4",
+    "agent.py": "e56ba08e18458974",
+    "mpc_params.py": "a9b7c00fbde7e8a2",
+    "vehicle_limits.py": "2adf956f629e531f",
+    "actor_ownership.py": "fc61e743387c7d5b"
+  },
+  "baseline_created": "2026-09-13T16:51:23",
+  "iteration": 4,
+  "updated": "2026-09-13T21:26:36",
+  "last_result_iteration": 4
+}

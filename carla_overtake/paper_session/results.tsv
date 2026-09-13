@@ -3,3 +3,4 @@ iter	status	race_time_s	mean_v	max_v	rms_jerk	rms_steer_rate	rms_speed_err	min_t
 1	keep	33.3	10.54	15.65	2.945	0.1703	1.327	3.582	1.6	0	2	0	planner: overtake_zone_factor 1->0.87	I want to drive faster and get past these cars sooner.
 2	keep	33.1	10.59	15.66	2.734	0.1785	1.28	4.031	1.596	0	2	0	planner: trigger_dist 18->36, overtake_zone_factor 0.87->0.8	Still too slow behind the car ahead. Commit to the overtake earlier.
 3	keep	32.1	10.97	18.75	3.081	0.1829	1.737	3.889	1.599	0	2	0	planner: cruise_speed 16->19; MPC: Q_v 2000->2800	Faster on the straights please; I don't mind a firmer ride.
+4	keep	30.8	11.41	18.75	2.892	0.1811	1.51	3.784	1.599	0	2	0	planner: a_lat_max 3->3.6	You may still increase speed, to reduce finish time.
