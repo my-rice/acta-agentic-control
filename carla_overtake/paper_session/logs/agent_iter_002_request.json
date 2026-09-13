@@ -1,0 +1,168 @@
+{
+  "model": "claude-opus-5",
+  "max_tokens": 16000,
+  "sampling": "API default (temperature not settable)",
+  "output_schema": {
+    "type": "object",
+    "properties": {
+      "reasoning": {
+        "type": "string",
+        "description": "ONE short sentence (max ~25 words): what you changed and why."
+      },
+      "hypothesis": {
+        "type": "string",
+        "description": "ONE short sentence (max ~25 words): expected effect on the metrics."
+      },
+      "planner_params": {
+        "type": "object",
+        "description": "Reference-governor parameters to change. Omit a key to leave it unchanged; {} leaves the planner untouched.",
+        "properties": {
+          "cruise_speed": {
+            "type": "number",
+            "description": "allowed range 1.0 to 25.0 inclusive"
+          },
+          "trigger_dist": {
+            "type": "number",
+            "description": "allowed range 11.0 to 120.0 inclusive"
+          },
+          "acc_safe_d": {
+            "type": "number",
+            "description": "allowed range 5.0 to 15.0 inclusive"
+          },
+          "acc_gain": {
+            "type": "number",
+            "description": "allowed range 0.05 to 1.5 inclusive"
+          },
+          "lc_length": {
+            "type": "number",
+            "description": "allowed range 8.0 to 32.0 inclusive"
+          },
+          "return_lc_length": {
+            "type": "number",
+            "description": "allowed range 8.0 to 32.0 inclusive"
+          },
+          "pass_clear_dist": {
+            "type": "number",
+            "description": "allowed range 5.0 to 15.0 inclusive"
+          },
+          "return_front_gap": {
+            "type": "number",
+            "description": "allowed range 12.0 to 30.0 inclusive"
+          },
+          "a_lat_max": {
+            "type": "number",
+            "description": "allowed range 2.43 to 5.0 inclusive"
+          },
+          "a_long_max": {
+            "type": "number",
+            "description": "allowed range 0.2 to 2.5 inclusive"
+          },
+          "overtake_enabled": {
+            "type": "number",
+            "description": "allowed range 0.0 to 1.0 inclusive"
+          },
+          "overtake_zone_factor": {
+            "type": "number",
+            "description": "allowed range 0.7 to 1.5 inclusive"
+          }
+        },
+        "additionalProperties": false
+      },
+      "mpc_params": {
+        "type": "object",
+        "description": "MPC cost/horizon parameters to change. Omit a key to leave it unchanged; {} leaves the MPC untouched.",
+        "properties": {
+          "N": {
+            "type": "integer",
+            "description": "allowed range 6 to 20 inclusive"
+          },
+          "Q_cte": {
+            "type": "number",
+            "description": "allowed range 5.0 to 500.0 inclusive"
+          },
+          "Q_psi": {
+            "type": "number",
+            "description": "allowed range 5.0 to 300.0 inclusive"
+          },
+          "Q_v": {
+            "type": "number",
+            "description": "allowed range 100.0 to 5000.0 inclusive"
+          },
+          "R_steer": {
+            "type": "number",
+            "description": "allowed range 0.1 to 100.0 inclusive"
+          },
+          "R_acc": {
+            "type": "number",
+            "description": "allowed range 0.01 to 20.0 inclusive"
+          },
+          "dR_steer": {
+            "type": "number",
+            "description": "allowed range 100.0 to 20000.0 inclusive"
+          },
+          "dR_acc": {
+            "type": "number",
+            "description": "allowed range 0.1 to 200.0 inclusive"
+          },
+          "obstacle_W": {
+            "type": "number",
+            "description": "allowed range 500.0 to 20000.0 inclusive"
+          }
+        },
+        "additionalProperties": false
+      },
+      "preference_interpretation": {
+        "type": "object",
+        "properties": {
+          "goals": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "accepted_tradeoffs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "hard_constraints_acknowledged": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "goals",
+          "accepted_tradeoffs",
+          "hard_constraints_acknowledged"
+        ],
+        "additionalProperties": false
+      },
+      "confidence": {
+        "type": "number",
+        "description": "Confidence from 0 to 1."
+      },
+      "warnings": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "Any concerns; may be empty."
+      }
+    },
+    "required": [
+      "reasoning",
+      "hypothesis",
+      "planner_params",
+      "mpc_params",
+      "preference_interpretation",
+      "confidence",
+      "warnings"
+    ],
+    "additionalProperties": false
+  },
+  "system": "# Human-in-the-Loop MPC and Path-Planner Calibration\n\n## Objective\n\nThe ego vehicle starts behind a fleet of slower cars, overtakes them, follows\nthe road, and reaches the finish. After watching each CARLA episode, a human\ndescribes the preferred change in ordinary English.\n\nThe human preference is the calibration objective. The diagnostic score is\ntelemetry only. A faster driver may prefer a higher diagnostic score in return\nfor shorter race time, while a comfort-oriented driver may accept slower\nprogress for lower steering rate and jerk.\n\n## Agent authority\n\nThe agent may change numerical values in only:\n\n- `planner_params.json`, through the `planner_params` response object;\n- `mpc_params.json`, through the `mpc_params` response object.\n\nThe agent must never generate or rewrite Python source. In particular,\n`path_planner.py`, `mpc_controller.py`, `carla_interface.py`,\n`simulator.py`, and `train.py` are fixed experiment code.\n\nEvery proposed value is checked for type, finiteness, bounds, integer\nrequirements, and planner invariants before an episode is run. Unknown keys are\nignored. An empty or ineffective proposal is recorded as a failed iteration.\nThere is no fixed limit on how many parameter keys may change in one\niteration: holistic feedback (\"drive smoothly\") may legitimately concern\nseveral parameters at once. Change only keys that serve the feedback --\nevery change is recorded in the iteration log and judged against the\noutcome, so unrelated changes cost credibility, not just attributability.\n\nEvery parameter is tunable within its hard bounds, including the spacing\nmargins `acc_safe_d`, `pass_clear_dist`, `return_front_gap` and `obstacle_W`.\nTheir floors, the runtime safety filter and the no-contact retention gate are\nthe safety limit; a faster driver may lower them toward the floor, a cautious\none may raise them. Lowering a margin is a legitimate preference, not a\nviolation -- but the outcome (min body clearance, TTC, contact) is judged.\n\n## Architecture: planner decides, MPC tracks\n\nThere is no additional behaviour-planning layer. The existing path-planner\nstate machine performs the manoeuvre decision:\n\n```text\nFOLLOW -> LC_LEFT -> PASS -> LC_RIGHT -> SETTLE -> FOLLOW\n```\n\nThe planner (`path_planner.py`) owns desired behaviour: the reference path,\nspeed-vs-corner profile, overtake timing, and the road corridor. The MPC\n(`mpc_controller.py`) only tracks the reference the planner hands it, subject\nto feasible actuation. Concretely: the planner produces a reference window\n`x_ref` (N+1, 6) = `[x_target, y_ref, psi_ref, v_ref, road_lo, road_hi]` for\nevery control step, already containing the lane-change manoeuvre and the hard\nroad-edge bounds; the MPC's only job is to track it well.\n\nThe controller does not receive the complete simulated fleet. Its fixed state\nis:\n\n```text\nx0 = [ego_6, active_target_4, nearest_additional_local_vehicle_4]\n```\n\n- indices `0:6`: ego state;\n- indices `6:10`: current active overtake target, or NaNs when outside range;\n- indices `10:14`: nearest additional locally relevant vehicle, or NaNs.\n\nThe additional vehicle is selected dynamically, so it may be a different car\nin one episode than another. The local front range grows enough to cover the\nactual MPC horizon, maximum trigger distance, and predicted return-gap check.\nThe fixed MPC then applies obstacle constraints only when a local vehicle can\nmatter within `N*dt` plus its geometric safety margin.\n\nFull CARLA fleet state is never passed to the planner or MPC. It is recorded\nseparately by the evaluator only for collision auditing and metrics.\n\nThe adjacent-lane reference is a geometric lane-width offset, not a CARLA\nlane-marking/lane-availability query. The default route uses the\nopposite-direction paved lane for passing: this is a controlled overtaking\nexperiment, not a general lane-legality planner. Before applying this to maps\nwith junctions, opposing traffic, or missing adjacent lanes, that geometric\nassumption would need real lane-availability checks.\n\n## Generic safe-return rule\n\nBefore `PASS` may transition to `LC_RIGHT`, the path planner examines every\nvehicle in its local state that is ahead in the original lane. The current gap\nmust satisfy:\n\n```text\ncurrent_gap >= return_front_gap\n               + max(ego_speed - vehicle_speed, 0) * predicted_return_time\n\npredicted_return_time = return_lc_length / max(ego_speed, 1) + 0.5 s\n```\n\nIf the nearest next car does not satisfy this condition, the planner remains in\n`PASS`. This rule contains no hard-coded actor number and therefore applies\nregardless of fleet size. `return_blocked_steps` reports how many control\nsamples were held in `PASS` by this rule.\n\n## Path planner parameters\n\n`path_planner.py` is fixed code; the state machine above and the geometry/\nsafety logic below it are what make any parameter combination safe to run.\nThe agent changes only the bounded values below, via `planner_params.json`.\n\n| Parameter | Hard bounds | Main effect |\n|---|---:|---|\n| `cruise_speed` | 1\u201325 m/s | Straight-road target speed. The corner speed profile caps it below this on curves \u2014 see `a_lat_max`/`a_long_max`. |\n| `trigger_dist` | 11\u2013120 m | Live gap to the target that starts the lane change; larger starts earlier. This is a *preferred minimum* \u2014 closing-speed and manoeuvre-clearance checks (`effective_trigger_distance`) can still trigger earlier than the raw value. It does **not** disable overtaking, only shifts when it starts; the FOLLOW approach controller always drives the gap down toward `acc_safe_d`, so with `overtake_enabled=1` the lane change eventually fires no matter how the other parameters are tuned. |\n| `acc_safe_d` | 5\u201315 m | Following gap the FOLLOW approach controller holds before overtaking. |\n| `acc_gain` | 0.05\u20131.5 | Gap-closing P-gain of the approach controller. |\n| `lc_length` | 8\u201332 m | Outward lane-change ramp arc-length. A FLOOR: the ramp lengthens itself toward 32 m when needed to respect `a_lat_max` at the current speed. Larger = smoother/slower transition. |\n| `return_lc_length` | 8\u201332 m | Return lane-change ramp arc-length. Same self-lengthening rule as `lc_length`. Larger = smoother/slower return, but increases the distance needed to the next car. |\n| `pass_clear_dist` | 5\u201315 m | Clearance behind the passed car required before a return is even considered. |\n| `return_front_gap` | 12\u201330 m | Base predicted gap to the next car before returning (see the safe-return rule above). |\n| `a_lat_max` | 2.43\u20135 m/s\u00b2 | Lateral-acceleration envelope. Caps BOTH the corner speed profile and the lane-change ramp: larger permits higher corner speed AND a tighter, faster lane change; smaller means the ego slows before the lane change so the ramp stays within the envelope, costing overtake time. The 2.43 floor is a geometry invariant (`MIN_RAMP_ENTRY_SPEED`), not a preference. This is a *reference-generation* cap, not a hard bound on the vehicle's actual/measured lateral acceleration \u2014 real tracking still depends on vehicle dynamics. |\n| `a_long_max` | 0.2\u20132.5 m/s\u00b2 | Speed-profile acceleration/deceleration used when building the corner speed profile. A higher value does not only mean faster acceleration \u2014 it also allows later braking into a curve. |\n| `overtake_enabled` | 0 or 1 | `0` = FOLLOW-only mode: the ego never leaves FOLLOW regardless of gap/`trigger_dist`. This is the *only* parameter that can suppress the lane change \u2014 no combination of the others can. |\n| `overtake_zone_factor` | 0.7\u20131.5 | Scale on the straight road the **corner gate** requires before an overtake may START. The gate refuses a pass that would run into a bend where the offset (opposing-lane) path's speed cap drops below the lead car's speed \u2014 the two recorded collisions were exactly that. `1.0` = the physical estimate (pass travel at cruise speed + return ramp). Below 1 accepts tighter passes on shorter straights \u2014 the lever for a driver who wants to go fast and accepts the risk; above 1 waits for more room. The floor of 0.7 means the gate cannot be switched off. On Town01 the first straight (~88 m) is right at the 1.0 estimate, so a fast driver will typically need \u22480.8\u20130.9 to pass there instead of waiting for the longer segment. |\n\nThe fixed invariant `trigger_dist >= 1.5*acc_safe_d` is enforced automatically\nby clipping. Validation permits increasing `acc_safe_d`, `pass_clear_dist`,\nand `return_front_gap`, but rejects reductions \u2014 speed/comfort preference\ndoes not authorize smaller collision-spacing margins.\n\n## MPC parameters\n\n`mpc_controller.py` is fixed: a kinematic bicycle model solved with SLSQP over\ninteger horizon `N`. The agent changes only the numerical cost/horizon values\nbelow, via `mpc_params.json`.\n\n| Parameter | Hard bounds | Main effect |\n|---|---:|---|\n| `N` | 6\u201320 integer | Prediction horizon; more preview at higher solver cost. At `dt=0.1s`, horizon time is `N*0.1 s`. |\n| `Q_cte` | 5\u2013500 | Cross-track tracking priority \u2014 increase for tighter geometric tracking. |\n| `Q_psi` | 5\u2013300 | Heading tracking priority \u2014 increase together with `Q_cte` for sluggish lane tracking. |\n| `Q_v` | 100\u20135000 | Speed tracking priority \u2014 increase relative to `R_acc`/`dR_acc` for poor speed tracking. |\n| `R_steer` | 0.1\u2013100 | Steering magnitude penalty \u2014 increase to discourage large steering commands. |\n| `R_acc` | 0.01\u201320 | Acceleration/braking magnitude penalty \u2014 increase (with `dR_acc`) for harsh acceleration. |\n| `dR_steer` | 100\u201320000 | Steering-rate comfort penalty \u2014 increase for jerky steering (optionally also lengthen the planner ramps, `lc_length`/`return_lc_length`). |\n| `dR_acc` | 0.1\u2013200 | Jerk comfort penalty \u2014 increase for harsh acceleration/braking. |\n| `obstacle_W` | 500\u201320000 | Soft cost applied near a locally relevant vehicle \u2014 increase for late local avoidance. Its floor (500) is the safety limit; it may be lowered toward it for a driver who accepts closer passing. |\n\nHard steering, acceleration, rate, road-boundary, and obstacle-ellipse\nconstraints are fixed and are not tunable by the agent. The solver's\nreal-time budget (`solver_deadline_ms`) is a wall-clock measurement, not an\nenforced cutoff \u2014 CARLA runs in synchronous mode and waits for the solve, so\nno command is dropped merely because solve time exceeds the budget; a high\n`solver_deadline_miss_rate` means \"reduce `N`\", not \"the episode is invalid.\"\n\n## Interpreting qualitative feedback\n\nMake the smallest attributable parameter change consistent with the human's\nstated preference. Examples:\n\n- \"faster\" \u2192 increase `cruise_speed` or `Q_v`, shorten a lane-change length,\n  or start the manoeuvre earlier (larger `trigger_dist`);\n- \"smoother\" / \"jerky steering\" \u2192 increase `dR_steer`/`dR_acc`, or lengthen\n  the lane-change ramp (`lc_length`/`return_lc_length`);\n- \"sluggish lane tracking\" \u2192 increase `Q_cte`/`Q_psi` relative to `dR_steer`;\n- \"poor speed tracking\" \u2192 increase `Q_v` relative to `R_acc`/`dR_acc`;\n- \"harsh acceleration/braking\" \u2192 increase `R_acc` or `dR_acc`;\n- \"solver is too slow\" \u2192 reduce `N`, within bounds; fixed constraints are\n  unaffected;\n- \"late reaction to the car ahead\" / \"cuts it close while passing\" \u2192\n  increase `obstacle_W`; never weaken it by decreasing;\n- \"do not return so close to the next car\" \u2192 increase `return_front_gap`\n  (or `return_lc_length`), not weaken MPC tracking;\n- \"don't overtake / just follow\" \u2192 set `overtake_enabled: 0` \u2014 this is the\n  only parameter that reliably suppresses the lane change.\n\nDo not infer that lower diagnostic score is automatically better. Do not\ninvent an accepted trade-off that the human did not state. Change the\nsmallest useful set of values so the next episode tests one attributable\nhypothesis.\n\n## Hard experiment policy\n\nHuman preference may trade task time, tracking accuracy, and comfort, but may\nnot trade away:\n\n1. zero CARLA collision events and proxy overlap;\n2. no road departure;\n3. finite commands and honest MPC feasibility reporting;\n4. fixed actuator, rate, road, and obstacle constraints.\n\nCandidates that fail the hard checks are archived and their parameter files\nare rolled back; the retained baseline's parameters and metrics \u2014 not the\nfailed candidate's \u2014 carry forward to the next proposal. Failed/empty API\nresponses, malformed JSON, invalid parameter updates, and CARLA episode\nfailures are always written to the iteration log.\n\nA baseline that is stalled, has feasibility below 95%, or has a material\nconstraint violation is classified as non-operational. Calibration stops before\nthe agent is consulted because preference tuning cannot repair an invalid\nexperiment implementation.\n\n## Required response\n\nReturn one JSON object with no markdown or surrounding prose:\n\n```json\n{\n  \"planner_params\": {},\n  \"mpc_params\": {},\n  \"reasoning\": \"one short sentence\",\n  \"hypothesis\": \"one short sentence\",\n  \"preference_interpretation\": {\n    \"goals\": [],\n    \"accepted_tradeoffs\": [],\n    \"hard_constraints_acknowledged\": []\n  },\n  \"confidence\": 0.0,\n  \"warnings\": []\n}\n```\n\nAt least one parameter object must contain an effective update, with no more\nthan three effective keys across both parameter objects.\n\n\n## Non-negotiable policy\nHard policy (never trade against driver preference): no collision, no road departure, and no knowingly infeasible controller command. Speed, overtake time, tracking, and comfort are soft objectives. The diagnostic/composite score is telemetry, not the optimization goal.\n\n---\n\n## Response Format\n\nRespond with ONLY a single JSON object \u2014 no markdown code fences, no prose before or after it. It must have these keys:\n  \"reasoning\": ONE short sentence \u2014 what you changed and why (max ~25 words)\n  \"hypothesis\": ONE short sentence \u2014 expected effect on the metrics (max ~25 words)\n  \"planner_params\": object \u2014 reference-governor parameters to change, e.g. {\"lc_length\": 14.0}. Allowed keys ONLY: cruise_speed, trigger_dist, acc_safe_d, acc_gain, lc_length, return_lc_length, pass_clear_dist, return_front_gap, a_lat_max, a_long_max, overtake_zone_factor (scale on the straight road the corner gate needs before a pass may START; below 1 = accept tighter passes for a driver who wants to go fast, above 1 = wait for more room), overtake_enabled. IMPORTANT: trigger_dist does NOT disable overtaking \u2014 it only shifts WHEN it starts (larger = EARLIER, at a bigger gap). To honor \"don't overtake / just follow\", set overtake_enabled: 0.0 \u2014 that is the ONLY parameter that suppresses the lane change; no combination of the other parameters can. Values are clipped to the hard bounds shown in the context; the safety invariant trigger_dist >= 1.5*acc_safe_d is enforced automatically. acc_safe_d, pass_clear_dist and return_front_gap set the following and return spacing; their hard floors are the safety limit, so a faster driver may lower them within bounds and a cautious one raise them. Use {} to leave the planner unchanged.\n  \"mpc_params\": object \u2014 numerical MPC parameters to change. Allowed keys ONLY: N, Q_cte, Q_psi, Q_v, R_steer, R_acc, dR_steer, dR_acc, obstacle_W. Use {} to leave MPC unchanged. Across planner_params and mpc_params combined you may change as many keys as the feedback genuinely warrants; change only keys that serve it, since every change is recorded and judged against the outcome.\n  \"preference_interpretation\": object with keys \"goals\" (list), \"accepted_tradeoffs\" (list), and \"hard_constraints_acknowledged\" (list). Do not invent preferences not stated by the human.\n  \"confidence\": a number from 0 to 1\n  \"warnings\": a list of any concerns (may be empty)\n",
+  "user": "=== MEMORY (iteration history) ===\n# Agent Memory \u2014 Parameter-Only Human-Preference MPC\n\n## Permanent rules\n\n- Propose bounded values only in `planner_params` and `mpc_params`.\n- Never return Python source or request structural code changes.\n- Diagnostic score is telemetry, not the human-preference objective.\n- Collision or body overlap is a hard failure and reverts the change.\n- Solver infeasibility is TELEMETRY, not a failure: a candidate that\n  completes the scenario without contact is kept even if a few solves were\n  tight. Report it in `warnings` if it looks like a trend.\n- Full fleet ground truth is evaluator-only.\n- Controller input is ego plus active target plus one dynamic local vehicle.\n- `return_front_gap` applies to whichever car is next, not a fixed actor ID.\n- Change only the parameter keys the feedback warrants; every change is\n  recorded and judged against the outcome.\n- Every parameter is tunable within its hard bounds, including the spacing\n  margins; the bounds and the no-contact gate are the safety limit.\n- Do not tune from a stalled baseline, or one that did not complete the scenario.\n\n## Iteration Log\n\nRows contain post-change metrics. Full feedback and every response/failure are\nalso saved under the profile-specific `logs/`, `results/`, and `iterations/`\nfolders.\n\n| # | Diagnostic (\u0394) | Overtakes | Outcome | Time | Mean v | Speed err | Jerk | Steer rate | CTE | Feedback | Parameter change | Preference check |\n|---|----------------|-----------|---------|------|--------|-----------|------|------------|-----|----------|------------------|------------------|\n| 1 | 0.53 (-0.04) | 2/2 | KEPT | 33.3s | 10.54 | 1.327 | 2.95 | 0.170 | 0.21 | I want to drive faster and get past these cars sooner. | Overtake was gated 118 steps by the corner zone rule; loosening the zone factor and raising cruise speed targets earlier passes and faster travel. [planner: overtake_zone_factor=0.87] | jerk 3.53->2.95 (-16%); steer rate 0.185->0.17 (-8%); speed err 2.37->1.33 (-44%); mean speed 8.88->10.5 (+19%); time 39.5->33.3 (-16%) |\n\n## Interpretation reminders\n\n- Faster and less smooth can be preferred when the human explicitly accepts\n  that trade-off.\n- Comfort-oriented feedback may intentionally increase completion time.\n- For unsafe return toward the next vehicle, tune `return_front_gap` or\n  `return_lc_length`; do not suppress the feedback text.\n- Empty or invalid agent output is an experiment failure, not a preference\n  result.\n\n\n=== CURRENT PLANNER PARAMETERS (tunable via \"planner_params\") ===\n  cruise_speed      = 16       bounds [1, 25]\n  trigger_dist      = 18       bounds [11, 120]\n  acc_safe_d        = 10       bounds [5, 15]\n  acc_gain          = 0.4      bounds [0.05, 1.5]\n  lc_length         = 32       bounds [8, 32]\n  return_lc_length  = 32       bounds [8, 32]\n  pass_clear_dist   = 10       bounds [5, 15]\n  return_front_gap  = 15       bounds [12, 30]\n  a_lat_max         = 3        bounds [2.43, 5]\n  a_long_max        = 2.5      bounds [0.2, 2.5]\n  overtake_enabled  = 1        bounds [0, 1]\n  overtake_zone_factor= 0.87     bounds [0.7, 1.5]\n  invariant: trigger_dist >= 1.5*acc_safe_d (enforced automatically)\n\n=== CURRENT MPC PARAMETERS (tunable via \"mpc_params\") ===\n  N                 = 7        bounds [6, 20]\n  Q_cte             = 60       bounds [5, 500]\n  Q_psi             = 30       bounds [5, 300]\n  Q_v               = 2000     bounds [100, 5000]\n  R_steer           = 8        bounds [0.1, 100]\n  R_acc             = 1        bounds [0.01, 20]\n  dR_steer          = 6000     bounds [100, 20000]\n  dR_acc            = 30       bounds [0.1, 200]\n  obstacle_W        = 2500     bounds [500, 20000]\n  hard actuator and obstacle constraints are fixed\n\n=== SIMULATION METRICS ===\n  n_slow_vehicles: 2\n  overtakes_completed: 2\n  race_finished                 : 1.0000\n  finish_reached                : 1.0000\n  race_time_s                   : 33.3000\n  episode_time_s                : 33.4000\n  route_progress_fraction       : 0.9668\n  termination_reason: finished\n  min_dist_slow_m               : 3.5186\n  min_body_clearance_m          : 1.5999\n  min_same_lane_ttc_s           : 3.5818\n  collision_proxy               : 0.0000\n  collision_count: 0\n  collision_sensor_available    : 1.0000\n  rms_cross_track_err           : 0.2139\n  max_road_boundary_violation_m : 0.0000\n  rms_speed_err                 : 1.3273\n  ax_tracking_rms_m_s2          : 1.5862\n  ax_tracking_bias_m_s2         : -0.9565\n  mean_ego_speed_mps            : 10.5422\n  max_ego_speed_mps             : 15.6486\n  control_smoothness            : 0.2086\n  rms_steer_rate_radps          : 0.1703\n  rms_jerk_mps3                 : 2.9452\n  avg_solve_time_ms             : 298.2191\n  peak_solve_time_ms            : 680.8301\n  solver_deadline_miss_rate     : 0.0240\n  feasibility_rate              : 1.0000\n  solver_failure_count: 0\n  max_solver_constraint_violation: 0.0000\n  safety_override_rate          : 0.0000\n  return_blocked_steps: 1\n  return_blocked_rate           : 0.0030\n  hard_safety_pass              : 1.0000\n  diagnostic_score              : 0.5320\n  composite_score               : 0.5320\n  reset_report: {'initial_speed_requested': 4.0, 'initial_speed_achieved': 0.5736881003203176, 'spinup_steps': 60, 'start_drift_m': 0.048767409582314084, 'initial_gap_requested': 10.0, 'initial_gap_achieved': 12.832873267778947, 'fleet_count_requested': 2, 'fleet_count_achieved': 2, 'speed_within_tolerance': False}\n  worst_solver_constraint: (31, 'dynamics', 'Optimization terminated successfully')\n  max_road_slack_m              : 0.0000\n  max_clearance_slack           : 0.0000\n  slack_active_rate             : 0.0000\n  max_unslacked_violation       : 0.0000\n  overtake_trigger_blocked_steps: 0\n  overtake_trigger_blocked_reason: \n  trace_file: C:\\Users\\manas\\switchdrive\\2026 research\\AutoMPC\\CarOvertake\\GUI\\projects\\fast_test\\plots\\iteration_001_trace.npz\n  candidate_retained            : 1.0000\n  rejection_reason: \n  preference_check: jerk 3.53->2.95 (-16%); steer rate 0.185->0.17 (-8%); speed err 2.37->1.33 (-44%); mean speed 8.88->10.5 (+19%); time 39.5->33.3 (-16%)\n\n=== HUMAN FEEDBACK (iteration 2) ===\nStill too slow behind the car ahead. Commit to the overtake earlier.\n\nTreat this feedback as the desired direction on the speed/comfort/tracking trade-off. Metrics are evidence, not a scalar objective. Make the smallest attributable change that moves toward the preference while respecting the hard safety policy. Return ONLY the JSON object."
+}

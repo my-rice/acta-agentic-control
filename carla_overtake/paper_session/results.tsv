@@ -1,3 +1,4 @@
 iter	status	race_time_s	mean_v	max_v	rms_jerk	rms_steer_rate	rms_speed_err	min_ttc_s	min_clear_m	gate_blocked	overtakes	collisions	changes	feedback
 0	baseline	39.5	8.879	15.66	3.526	0.1846	2.369	2.342	1.602	118	2	0	-	-
 1	keep	33.3	10.54	15.65	2.945	0.1703	1.327	3.582	1.6	0	2	0	planner: overtake_zone_factor 1->0.87	I want to drive faster and get past these cars sooner.
+2	keep	33.1	10.59	15.66	2.734	0.1785	1.28	4.031	1.596	0	2	0	planner: trigger_dist 18->36, overtake_zone_factor 0.87->0.8	Still too slow behind the car ahead. Commit to the overtake earlier.
