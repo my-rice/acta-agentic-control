@@ -1,0 +1,116 @@
+{
+  "iteration": 3,
+  "feedback": "Return to my lane only when you are well clear of the car you passed.",
+  "accepted": true,
+  "reason": "",
+  "kind": "tuning",
+  "metrics": {
+    "n_slow_vehicles": 2,
+    "overtakes_completed": 2,
+    "race_finished": 1.0,
+    "finish_reached": 1.0,
+    "race_time_s": 38.20000000000027,
+    "episode_time_s": 38.300000000000004,
+    "route_progress_fraction": 0.9667650481192452,
+    "termination_reason": "finished",
+    "min_dist_slow_m": 3.5016047266652865,
+    "min_body_clearance_m": 1.601238677528963,
+    "min_same_lane_ttc_s": 4.041761055686717,
+    "collision_proxy": 0.0,
+    "collision_count": 0,
+    "collision_sensor_available": 1.0,
+    "rms_cross_track_err": 0.16313630449025787,
+    "max_road_boundary_violation_m": 0.0,
+    "rms_speed_err": 1.258491780446537,
+    "ax_tracking_rms_m_s2": 1.596432193325354,
+    "ax_tracking_bias_m_s2": -1.0704073496871307,
+    "mean_ego_speed_mps": 9.181365215899174,
+    "max_ego_speed_mps": 15.648812096394522,
+    "control_smoothness": 0.19614764631185008,
+    "rms_steer_rate_radps": 0.1657452154965862,
+    "rms_jerk_mps3": 2.768990493713497,
+    "avg_solve_time_ms": 293.91524673612207,
+    "peak_solve_time_ms": 692.9945999872871,
+    "solver_deadline_miss_rate": 0.020887728459530026,
+    "feasibility_rate": 1.0,
+    "solver_failure_count": 0,
+    "max_solver_constraint_violation": 9.166889469724993e-11,
+    "safety_override_rate": 0.0,
+    "return_blocked_steps": 48,
+    "return_blocked_rate": 0.12532637075718014,
+    "hard_safety_pass": 1.0,
+    "diagnostic_score": 0.4243464321364408,
+    "composite_score": 0.4243464321364408,
+    "reset_report": "{'initial_speed_requested': 4.0, 'initial_speed_achieved': 0.5736881003203176, 'spinup_steps': 60, 'start_drift_m': 0.048767409582314084, 'initial_gap_requested': 10.0, 'initial_gap_achieved': 12.832873267778947, 'fleet_count_requested': 2, 'fleet_count_achieved': 2, 'speed_within_tolerance': False}",
+    "worst_solver_constraint": "(31, 'dynamics', 'Optimization terminated successfully')",
+    "max_road_slack_m": 8.135714324453147e-13,
+    "max_clearance_slack": 8.206768598029157e-13,
+    "slack_active_rate": 0.0,
+    "max_unslacked_violation": 0.0,
+    "overtake_trigger_blocked_steps": 114,
+    "overtake_trigger_blocked_reason": "corner R=9 m at +10 m caps the offset path at 4.0 m/s < lead 4.6+2 (zone 102 m, factor 1.3)",
+    "trace_file": "C:\\Users\\manas\\switchdrive\\2026 research\\AutoMPC\\CarOvertake\\GUI\\projects\\slow_test\\plots\\iteration_003_trace.npz",
+    "candidate_retained": 1.0,
+    "rejection_reason": "",
+    "preference_check": "mean speed 8.55->9.18 (+7%); time 41.1->38.2 (-7%)"
+  },
+  "applied": {
+    "planner": {
+      "pass_clear_dist": 14.0
+    },
+    "mpc": {}
+  },
+  "planner_params": {
+    "cruise_speed": 16.0,
+    "trigger_dist": 19.5,
+    "acc_safe_d": 13.0,
+    "acc_gain": 0.4,
+    "lc_length": 32.0,
+    "return_lc_length": 24.0,
+    "pass_clear_dist": 14.0,
+    "return_front_gap": 15.0,
+    "a_lat_max": 3.0,
+    "a_long_max": 2.5,
+    "overtake_enabled": 1.0,
+    "overtake_zone_factor": 1.3
+  },
+  "mpc_params": {
+    "N": 7,
+    "Q_cte": 60.0,
+    "Q_psi": 30.0,
+    "Q_v": 2000.0,
+    "R_steer": 8.0,
+    "R_acc": 1.0,
+    "dR_steer": 6000.0,
+    "dR_acc": 30.0,
+    "obstacle_W": 2500.0
+  },
+  "proposal": {
+    "reasoning": "Feedback targets clearance behind the passed car before returning, so I raised pass_clear_dist from 10 to 14 m.",
+    "hypothesis": "Ego stays in the passing lane longer after each pass, increasing longitudinal clearance to the overtaken car with a small time increase.",
+    "planner_params": {
+      "pass_clear_dist": 14
+    },
+    "mpc_params": {},
+    "preference_interpretation": {
+      "goals": [
+        "Return to the original lane only after being well clear ahead of the car just passed"
+      ],
+      "accepted_tradeoffs": [
+        "Slightly longer time spent in the passing lane and marginally longer race time"
+      ],
+      "hard_constraints_acknowledged": [
+        "Zero collisions and no body overlap",
+        "No road departure",
+        "Fixed actuator, rate, road and obstacle constraints; honest feasibility reporting"
+      ]
+    },
+    "confidence": 0.82,
+    "warnings": [
+      "Longer dwell in the opposing lane slightly extends exposure there; the corner gate (factor 1.3) and safe-return rule still govern timing."
+    ]
+  },
+  "plot": "/projects/slow_test/plots/iteration_003.png",
+  "profile": "slow_test",
+  "status": "completed"
+}
