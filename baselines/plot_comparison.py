@@ -271,9 +271,10 @@ def style(ax) -> None:
 def panel_trace(ax, task: str, agent: list[dict], bl: list[dict],
                 base_row: dict | None) -> None:
     cfg = TASKS[task]
-    ends = []
+    ends, dots = [], []
     for arm, color in ARMS.items():
         labels = ["agent"] if arm == "agent" else arm_methods(bl, arm)
+        finals = []
         for j, m in enumerate(labels):
             rows = agent if arm == "agent" else [r for r in bl if r.get("method") == m]
             if not rows:
@@ -286,12 +287,28 @@ def panel_trace(ax, task: str, agent: list[dict], bl: list[dict],
             xs, ys = incumbent_trace(task, rows)
             if not xs:
                 continue
-            lead = j == 0
+            # Every repeat is drawn at equal weight.  Singling one out as the
+            # bold trace made the label speak for the arm while showing one
+            # arbitrary search: `arm_methods` orders by name, so the bold repeat
+            # was BO's worst of three on cartpole (2.272 against 1.940 and 2.144)
+            # and random's best, flattering one arm and penalising the other.
             ax.step(xs, ys, where="post", color=color, solid_capstyle="butt",
-                    lw=1.6 if lead else 0.8, alpha=1.0 if lead else 0.4,
-                    label=ARM_LABEL[arm] if lead else None, zorder=3 if lead else 2)
-            if lead:
-                ends.append((xs[-1], ys[-1], ARM_LABEL[arm], color))
+                    lw=1.3, label=ARM_LABEL[arm] if not finals else None, zorder=3)
+            finals.append((xs[-1], ys[-1]))
+
+        if finals:
+            # One label per arm covering every repeat, so the number a reader
+            # takes away is the arm's range and not one run's endpoint.
+            vals = [y for _, y in finals]
+            lo, hi = min(vals), max(vals)
+            # A written range ("1.940-2.272") is twice the width of a value and
+            # forced the axis wider to fit.  Stacked instead, the label is one
+            # number wide, and reads top-down in the same order as the dots.
+            top, bot = (hi, lo) if TASKS[task]["direction"] == "minimize" else (lo, hi)
+            text = (f"{lo:.3f}" if len(vals) == 1
+                    else f"{top:.3f}\n{bot:.3f}")
+            ends.append((max(x for x, _ in finals), (lo + hi) / 2, text, color))
+            dots += [(x, y, color) for x, y in finals]
 
     if base_row is not None and (b := score_of(task, base_row)) is not None:
         ax.axhline(b, color=MUTED, lw=0.6, ls=(0, (1, 2)), zorder=1)
@@ -314,14 +331,17 @@ def panel_trace(ax, task: str, agent: list[dict], bl: list[dict],
     # finish on 1.000 and must be spread, while on orca_inhand `random` 0.233 and
     # `BO` 0.215 are far enough apart to leave alone.
     last = max((e[0] for e in ends), default=0)
-    for x, y, dy, text, color in spread_labels(ax, ends, min_sep_pt=8.0):
-        # An arm that stopped early has the longer-running arms' flat tails passing
-        # through where its label would sit, so lift it clear of them.
-        if x < last:
-            dy += 9.0
+    for x, y, c in dots:
         ax.scatter([x], [y], s=14, color=SURFACE, zorder=4)
-        ax.scatter([x], [y], s=7, color=color, zorder=5)
-        ax.annotate(f"{y:.3f}", (x, y), fontsize=6.5, color=color,
+        ax.scatter([x], [y], s=7, color=c, zorder=5)
+    sep = 16.0 if any("\n" in e[2] for e in ends) else 8.0
+    for x, y, dy, text, color in spread_labels(ax, ends, min_sep_pt=sep):
+        # An arm that stopped early is the lowest trace at its own x -- the
+        # longer arms' tails run ABOVE it, so the clear space is below.  Lifting
+        # the label (as this did) drove it into the traffic it meant to avoid.
+        if x < last:
+            dy -= 9.0
+        ax.annotate(text, (x, y), fontsize=6.5, color=color, linespacing=1.25,
                     va="center", ha="left", xytext=(7, dy), textcoords="offset points",
                     zorder=6,
                     path_effects=[pe.withStroke(linewidth=2.2, foreground=SURFACE)])
@@ -492,14 +512,16 @@ def caption(task: str) -> dict[str, str]:
     sub_trace = (
         f"Incumbent `{cfg['metric']}` ({better(task)}) against iteration, one "
         f"candidate each, linear. Dotted line is the untuned baseline, the "
-        f"config every arm starts from. Only candidates an arm could actually adopt "
+        f"config every arm starts from, though each trace begins only at that arm's "
+        f"first adoptable candidate. Only candidates an arm could actually adopt "
         f"enter its incumbent: for the agent that is the rows it kept, since its "
         f"protocol resets to the best kept commit after a discard.")
     _, val_col, _, is_metric = HELDOUT[task]
     sub_heldout = (
         f"Each arm's champion -- the single config it would ship -- measured twice. "
         f"The open marker is `{val_col}` on the **validation** batch, the data every "
-        f"arm selected on, and is the same number the search trace ends at. The "
+        f"arm selected on: for the agent it is the number its trace ends at, and for "
+        f"a sampler arm the mean over its repeats' trace ends. The "
         f"filled marker is the same config re-scored on the **held-out** batch, "
         f"which the selection never saw. The line between them is the screening's "
         f"optimistic bias: picking the best of 60 noisy candidates flatters the "
@@ -523,11 +545,14 @@ def caption(task: str) -> dict[str, str]:
     caveats = {
         "cartpole": (
             "Each sampler arm is three independent searches (design seeds 0/1/2 for "
-            "random, sampler seeds 0/1/2 for BO): the bold trace is the first and the "
-            "two faint ones the others, and panel (b) plots the mean over the three. "
+            "random, sampler seeds 0/1/2 for BO), all three drawn at equal weight; the "
+            "label at their ends is the arm's range over the three, and panel (b) "
+            "plots the mean over the three. "
             "The agent arm is a single search. Candidates whose mean plan time exceeds "
             "the 20 ms control period are infeasible and cannot enter the incumbent "
-            "however low they score. The evaluation is deterministic, so panel (b)'s "
+            "however low they score, so an arm whose opening draws all miss that gate "
+            "starts partway along the axis (random at 1, BO at 4) rather than at 0. "
+            "The evaluation is deterministic, so panel (b)'s "
             "gap is the change of IC batch (20 validation ICs to 40 held-out) rather "
             "than run-to-run noise, and the 3 repeats behind each held-out marker "
             "re-measure the wall-clock feasibility gate, not the score."),
