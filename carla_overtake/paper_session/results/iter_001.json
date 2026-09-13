@@ -1,0 +1,120 @@
+{
+  "iteration": 1,
+  "feedback": "Keep a bigger gap to the car in front before you decide to pass.",
+  "accepted": true,
+  "reason": "",
+  "kind": "tuning",
+  "metrics": {
+    "n_slow_vehicles": 2,
+    "overtakes_completed": 2,
+    "race_finished": 1.0,
+    "finish_reached": 1.0,
+    "race_time_s": 40.80000000000031,
+    "episode_time_s": 40.900000000000006,
+    "route_progress_fraction": 0.9612712825472001,
+    "termination_reason": "finished",
+    "min_dist_slow_m": 3.507715733776884,
+    "min_body_clearance_m": 1.6007935567501228,
+    "min_same_lane_ttc_s": 2.1463274441673454,
+    "collision_proxy": 0.0,
+    "collision_count": 0,
+    "collision_sensor_available": 1.0,
+    "rms_cross_track_err": 0.2091213256953363,
+    "max_road_boundary_violation_m": 0.0,
+    "rms_speed_err": 3.0519849884477614,
+    "ax_tracking_rms_m_s2": 1.7514685513527075,
+    "ax_tracking_bias_m_s2": -0.9934384745239696,
+    "mean_ego_speed_mps": 8.605444107705386,
+    "max_ego_speed_mps": 15.6519151449664,
+    "control_smoothness": 0.2341760547840195,
+    "rms_steer_rate_radps": 0.17476135697142117,
+    "rms_jerk_mps3": 3.307135224775535,
+    "avg_solve_time_ms": 281.712855501294,
+    "peak_solve_time_ms": 1117.689699982293,
+    "solver_deadline_miss_rate": 0.02689486552567237,
+    "feasibility_rate": 1.0,
+    "solver_failure_count": 0,
+    "max_solver_constraint_violation": 9.166889469724993e-11,
+    "safety_override_rate": 0.02444987775061125,
+    "return_blocked_steps": 0,
+    "return_blocked_rate": 0.0,
+    "hard_safety_pass": 1.0,
+    "diagnostic_score": 0.5353306787826824,
+    "composite_score": 0.5353306787826824,
+    "reset_report": "{'initial_speed_requested': 4.0, 'initial_speed_achieved': 0.5736881003203176, 'spinup_steps': 60, 'start_drift_m': 0.048767409582314084, 'initial_gap_requested': 10.0, 'initial_gap_achieved': 12.832873267778947, 'fleet_count_requested': 2, 'fleet_count_achieved': 2, 'speed_within_tolerance': False}",
+    "worst_solver_constraint": "(31, 'dynamics', 'Optimization terminated successfully')",
+    "max_road_slack_m": 7.531752999057062e-13,
+    "max_clearance_slack": 7.460698725481052e-13,
+    "slack_active_rate": 0.0,
+    "max_unslacked_violation": 0.0,
+    "overtake_trigger_blocked_steps": 114,
+    "overtake_trigger_blocked_reason": "corner R=9 m at +10 m caps the offset path at 4.0 m/s < lead 4.6+2 (zone 73 m, factor 1)",
+    "trace_file": "C:\\Users\\manas\\switchdrive\\2026 research\\AutoMPC\\CarOvertake\\GUI\\projects\\slow_test\\plots\\iteration_001_trace.npz",
+    "candidate_retained": 1.0,
+    "rejection_reason": "",
+    "preference_check": "mean speed 8.88->8.61 (-3%); time 39.5->40.8 (+3%)"
+  },
+  "applied": {
+    "planner": {
+      "acc_safe_d": 13.0,
+      "return_lc_length": 24.0,
+      "trigger_dist": 19.5
+    },
+    "mpc": {}
+  },
+  "planner_params": {
+    "cruise_speed": 16.0,
+    "trigger_dist": 19.5,
+    "acc_safe_d": 13.0,
+    "acc_gain": 0.4,
+    "lc_length": 32.0,
+    "return_lc_length": 24.0,
+    "pass_clear_dist": 10.0,
+    "return_front_gap": 15.0,
+    "a_lat_max": 3.0,
+    "a_long_max": 2.5,
+    "overtake_enabled": 1.0,
+    "overtake_zone_factor": 1.0
+  },
+  "mpc_params": {
+    "N": 7,
+    "Q_cte": 60.0,
+    "Q_psi": 30.0,
+    "Q_v": 2000.0,
+    "R_steer": 8.0,
+    "R_acc": 1.0,
+    "dR_steer": 6000.0,
+    "dR_acc": 30.0,
+    "obstacle_W": 2500.0
+  },
+  "proposal": {
+    "reasoning": "Raised the following gap held before passing and the trigger gap so the pass starts from a larger distance to the lead car.",
+    "hypothesis": "Ego holds ~13 m behind the lead and begins the lane change earlier, raising min clearance/TTC with slightly longer race time.",
+    "planner_params": {
+      "acc_safe_d": 13,
+      "return_lc_length": 24
+    },
+    "mpc_params": {},
+    "preference_interpretation": {
+      "goals": [
+        "Maintain a larger gap to the vehicle ahead before committing to an overtake"
+      ],
+      "accepted_tradeoffs": [
+        "Possibly slightly longer race time from following farther back"
+      ],
+      "hard_constraints_acknowledged": [
+        "Zero collisions and no proxy overlap",
+        "No road departure",
+        "Fixed actuator/obstacle constraints and honest feasibility reporting"
+      ]
+    },
+    "confidence": 0.72,
+    "warnings": [
+      "trigger_dist stays at 18 but the invariant clips it up to 19.5 m automatically, which also starts the pass slightly earlier",
+      "Corner gate already blocked 118 steps; a larger following gap may delay the first pass further"
+    ]
+  },
+  "plot": "/projects/slow_test/plots/iteration_001.png",
+  "profile": "slow_test",
+  "status": "completed"
+}
