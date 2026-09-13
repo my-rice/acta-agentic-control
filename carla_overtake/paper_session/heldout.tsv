@@ -1,0 +1,2 @@
+run	route_m	n_slow	overtakes	race_finished	finish_s	mean_v	max_v	rms_jerk	rms_steer_rate	min_ttc_s	min_clear_m	collisions	paper
+1000	836	5	3	0	107.3	7.782	10.87	3.006	0.128	3.668	1.591	0	Table 6
