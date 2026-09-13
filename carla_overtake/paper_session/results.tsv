@@ -1,3 +1,4 @@
 iter	status	race_time_s	mean_v	max_v	rms_jerk	rms_steer_rate	rms_speed_err	min_ttc_s	min_clear_m	gate_blocked	overtakes	collisions	changes	feedback
 0	baseline	39.5	8.884	15.66	3.552	0.1835	2.374	2.333	1.613	118	2	0	-	-
 1	keep	40.8	8.605	15.65	3.307	0.1748	3.052	2.146	1.601	114	2	0	planner: trigger_dist 18->19.5, acc_safe_d 10->13, return_lc_length 32->24	Keep a bigger gap to the car in front before you decide to pass.
+2	keep	41.1	8.55	15.65	3.317	0.1771	3.275	2.148	1.579	114	2	0	planner: overtake_zone_factor 1->1.3	Only overtake when there is plenty of room; otherwise just follow.
