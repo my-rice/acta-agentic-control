@@ -1,5 +1,5 @@
 {
-  "cruise_speed": 16.0,
+  "cruise_speed": 18.0,
   "trigger_dist": 18.0,
   "acc_safe_d": 10.0,
   "acc_gain": 0.4,
@@ -7,7 +7,7 @@
   "return_lc_length": 32.0,
   "pass_clear_dist": 10.0,
   "return_front_gap": 15.0,
-  "a_lat_max": 3.0,
+  "a_lat_max": 3.8,
   "a_long_max": 2.5,
   "overtake_enabled": 1.0,
   "overtake_zone_factor": 1.0

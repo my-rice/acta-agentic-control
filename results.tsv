@@ -1,2 +1,3 @@
 iter	status	race_time_s	mean_v	max_v	rms_jerk	rms_steer_rate	rms_speed_err	min_ttc_s	min_clear_m	gate_blocked	overtakes	collisions	changes	feedback
 0	baseline	39.6	8.885	15.65	3.525	0.1815	2.394	2.339	1.606	117	2	0	-	-
+1	keep	31	11.33	17.72	2.825	0.1751	1.451	3.461	1.605	0	2	0	planner: cruise_speed 16->18, a_lat_max 3->3.8	drive faster

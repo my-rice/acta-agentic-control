@@ -27,6 +27,7 @@ Full feedback and every response/failure are also saved in `results.tsv`,
 
 | # | Diagnostic (Δ) | Overtakes | Outcome | Time | Mean v | Speed err | Jerk | Steer rate | CTE | Feedback | Parameter change | Preference check |
 |---|----------------|-----------|---------|------|--------|-----------|------|------------|-----|----------|------------------|------------------|
+| 1 | 0.56 (-0.01) | 2/2 | KEPT | 31.0s | 11.33 | 1.451 | 2.82 | 0.175 | 0.23 | drive faster | Mean speed (8.9) is far below cruise, dominated by the corner speed profile, so I raised the lateral envelope and cruise target. [planner: cruise_speed=18, a_lat_max=3.8] | jerk 3.53->2.82 (-20%); steer rate 0.182->0.175 (-4%); speed err 2.39->1.45 (-39%); mean speed 8.88->11.3 (+27%); time 39.6->31 (-22%) |
 
 ## Interpretation reminders
 
