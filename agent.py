@@ -142,7 +142,8 @@ class MPCAgent:
         "overtaking — it only shifts WHEN it starts (larger = EARLIER, at a "
         "bigger gap). To honor \"don't overtake / just follow\", set "
         "overtake_enabled: 0.0 — that is the ONLY parameter that suppresses "
-        "the lane change; no combination of the other parameters can. Values "
+        "overtaking unconditionally; a high overtake_zone_factor only delays a "
+        "pass until the road ahead allows it. Values "
         "are clipped to the hard bounds shown in the context; the safety "
         "invariant trigger_dist >= 1.5*acc_safe_d is enforced automatically. "
         "acc_safe_d, pass_clear_dist and return_front_gap set the following and "
@@ -163,13 +164,17 @@ class MPCAgent:
         '  "warnings": a list of any concerns (may be empty)\n')
 
     def __init__(self, model: str = 'claude-opus-5', profile: str = 'default',
-                 log_dir=None, memory_path=None):
+                 log_dir=None, memory_path=None, max_changes: int = 0):
         # Imported here, not at module scope: the SDK is only needed once an
         # agent is actually instantiated, so offline_checks.py and
         # `train.py --spawn-points` run without it installed.
         import anthropic
         self.client = anthropic.Anthropic()
         self.model  = model
+        # 0 = no limit (the prompt's default). >0 only in the sparse-change
+        # ablation (CAROVERTAKE_MAX_CHANGES), where train.py rejects larger
+        # proposals -- so the agent is told the limit in the user message.
+        self.max_changes = int(max_changes or 0)
         safe_profile = re.sub(r'[^A-Za-z0-9_.-]+', '_', profile).strip('._') or 'default'
         self.profile = safe_profile
         self.log_dir = Path(log_dir or (prepare.RUNS_DIR / safe_profile / 'agent_logs'))
@@ -240,6 +245,13 @@ class MPCAgent:
                   'change that moves '
                   'toward the preference while respecting '
                   'the hard safety policy. Return ONLY the JSON object.']
+        if self.max_changes > 0:
+            parts += ['', f'EXPERIMENT LIMIT: in this experiment you may change '
+                          f'at most {self.max_changes} parameter keys in total '
+                          'across planner_params and mpc_params (this overrides '
+                          '"as many keys as the feedback warrants"). A proposal '
+                          'with more effective changes is rejected without being '
+                          'simulated.']
 
         return '\n'.join(parts)
 

@@ -523,7 +523,8 @@ def propose(feedback, iteration, model_name=DEFAULT_MODEL, metrics=None):
                             '(uv run train.py --baseline).')
         metrics = retained['metrics']
     agent = MPCAgent(model=model_name, profile=branch_slug(),
-                     log_dir=runs_dir('agent_logs'))
+                     log_dir=runs_dir('agent_logs'),
+                     max_changes=MAX_PARAM_CHANGES_PER_ITERATION)
     return agent.propose_changes(metrics, feedback, iteration)
 
 

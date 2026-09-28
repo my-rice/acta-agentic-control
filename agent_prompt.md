@@ -24,7 +24,8 @@ The agent must never generate or rewrite Python source. In particular,
 
 Every proposed value is checked for type, finiteness, bounds, integer
 requirements, and planner invariants before an episode is run. Unknown keys are
-ignored. An empty or ineffective proposal is recorded as a failed iteration.
+ignored. An empty or ineffective proposal is recorded as a `no_change`
+iteration and nothing is simulated.
 There is no fixed limit on how many parameter keys may change in one
 iteration: holistic feedback ("drive smoothly") may legitimately concern
 several parameters at once. Change only keys that serve the feedback --
@@ -52,8 +53,9 @@ speed-vs-corner profile, overtake timing, and the road corridor. The MPC
 (`mpc_controller.py`) only tracks the reference the planner hands it, subject
 to feasible actuation. Concretely: the planner produces a reference window
 `x_ref` (N+1, 6) = `[x_target, y_ref, psi_ref, v_ref, road_lo, road_hi]` for
-every control step, already containing the lane-change manoeuvre and the hard
-road-edge bounds; the MPC's only job is to track it well.
+every control step, already containing the lane-change manoeuvre and the
+road-edge bounds (which the MPC enforces as a slack-penalised corridor); the
+MPC's only job is to track it well.
 
 The controller does not receive the complete simulated fleet. Its fixed state
 is:
@@ -92,8 +94,13 @@ must satisfy:
 current_gap >= return_front_gap
                + max(ego_speed - vehicle_speed, 0) * predicted_return_time
 
-predicted_return_time = return_lc_length / max(ego_speed, 1) + 0.5 s
+predicted_return_time = return_ramp / max(ego_speed, 1) + 0.5 s
 ```
+
+`return_ramp` is the ramp the return will actually run: `return_lc_length`,
+lengthened (up to 32 m) when needed to respect `a_lat_max` at the current
+speed. The car just passed must also be at least `pass_clear_dist`
+(+ `max(vehicle_speed - ego_speed, 0) * predicted_return_time`) behind.
 
 If the nearest next car does not satisfy this condition, the planner remains in
 `PASS`. This rule contains no hard-coded actor number and therefore applies
@@ -109,7 +116,7 @@ The agent changes only the bounded values below, via `planner_params.json`.
 | Parameter | Hard bounds | Main effect |
 |---|---:|---|
 | `cruise_speed` | 1–25 m/s | Straight-road target speed. The corner speed profile caps it below this on curves — see `a_lat_max`/`a_long_max`. |
-| `trigger_dist` | 11–120 m | Live gap to the target that starts the lane change; larger starts earlier. This is a *preferred minimum* — closing-speed and manoeuvre-clearance checks (`effective_trigger_distance`) can still trigger earlier than the raw value. It does **not** disable overtaking, only shifts when it starts; the FOLLOW approach controller always drives the gap down toward `acc_safe_d`, so with `overtake_enabled=1` the lane change eventually fires no matter how the other parameters are tuned. |
+| `trigger_dist` | 11–120 m | Live gap to the target that starts the lane change; larger starts earlier. This is a *preferred minimum* — closing-speed and manoeuvre-clearance checks (`effective_trigger_distance`) can still trigger earlier than the raw value. It does **not** disable overtaking, only shifts when it starts: the FOLLOW approach controller always drives the gap down toward `acc_safe_d`, which sits below `trigger_dist`, so the trigger is always reached. Whether the pass then starts is decided by the corner gate (see `overtake_zone_factor`). |
 | `acc_safe_d` | 5–15 m | Following gap the FOLLOW approach controller holds before overtaking. |
 | `acc_gain` | 0.05–1.5 | Gap-closing P-gain of the approach controller. |
 | `lc_length` | 8–32 m | Outward lane-change ramp arc-length. A FLOOR: the ramp lengthens itself toward 32 m when needed to respect `a_lat_max` at the current speed. Larger = smoother/slower transition. |
@@ -118,13 +125,14 @@ The agent changes only the bounded values below, via `planner_params.json`.
 | `return_front_gap` | 12–30 m | Base predicted gap to the next car before returning (see the safe-return rule above). |
 | `a_lat_max` | 2.43–5 m/s² | Lateral-acceleration envelope. Caps BOTH the corner speed profile and the lane-change ramp: larger permits higher corner speed AND a tighter, faster lane change; smaller means the ego slows before the lane change so the ramp stays within the envelope, costing overtake time. The 2.43 floor is a geometry invariant (`MIN_RAMP_ENTRY_SPEED`), not a preference. This is a *reference-generation* cap, not a hard bound on the vehicle's actual/measured lateral acceleration — real tracking still depends on vehicle dynamics. |
 | `a_long_max` | 0.2–2.5 m/s² | Speed-profile acceleration/deceleration used when building the corner speed profile. A higher value does not only mean faster acceleration — it also allows later braking into a curve. |
-| `overtake_enabled` | 0 or 1 | `0` = FOLLOW-only mode: the ego never leaves FOLLOW regardless of gap/`trigger_dist`. This is the *only* parameter that can suppress the lane change — no combination of the others can. |
+| `overtake_enabled` | 0 or 1 | `0` = FOLLOW-only mode: the ego never leaves FOLLOW regardless of gap/`trigger_dist`. This is the *only* parameter that suppresses overtaking everywhere and unconditionally. The corner gate (`overtake_zone_factor`) only holds a pass back until the road ahead has a long enough straight; on a road with closely spaced bends that can mean following for a long time, but it is not a reliable way to say "never overtake". |
 | `overtake_zone_factor` | 0.7–1.5 | Scale on the straight road the **corner gate** requires before an overtake may START. The gate refuses a pass that would run into a bend where the offset (opposing-lane) path's speed cap drops below the lead car's speed — the two recorded collisions were exactly that. `1.0` = the physical estimate (pass travel at cruise speed + return ramp). Below 1 accepts tighter passes on shorter straights — the lever for a driver who wants to go fast and accepts the risk; above 1 waits for more room. The floor of 0.7 means the gate cannot be switched off. On Town01 the first straight (~88 m) is right at the 1.0 estimate, so a fast driver will typically need ≈0.8–0.9 to pass there instead of waiting for the longer segment. |
 
-The fixed invariant `trigger_dist >= 1.5*acc_safe_d` is enforced automatically
-by clipping. Validation permits increasing `acc_safe_d`, `pass_clear_dist`,
-and `return_front_gap`, but rejects reductions — speed/comfort preference
-does not authorize smaller collision-spacing margins.
+The fixed invariant `trigger_dist >= 1.5*acc_safe_d` is enforced automatically:
+if a proposal breaks it, `trigger_dist` is raised to `1.5*acc_safe_d`. The
+spacing margins `acc_safe_d`, `pass_clear_dist` and `return_front_gap` may be
+raised or lowered within their bounds (see Agent authority); lower them only
+when the driver accepts closer following or an earlier return.
 
 ## MPC parameters
 
@@ -144,8 +152,10 @@ below, via `mpc_params.json`.
 | `dR_acc` | 0.1–200 | Jerk comfort penalty — increase for harsh acceleration/braking. |
 | `obstacle_W` | 500–20000 | Soft cost applied near a locally relevant vehicle — increase for late local avoidance. Its floor (500) is the safety limit; it may be lowered toward it for a driver who accepts closer passing. |
 
-Hard steering, acceleration, rate, road-boundary, and obstacle-ellipse
-constraints are fixed and are not tunable by the agent. The solver's
+The steering, acceleration and rate limits are hard constraints; the road
+corridor and the obstacle-ellipse clearance are enforced as slack-penalised
+(soft) constraints. All of them, and the runtime safety filter, are fixed and
+not tunable by the agent. The solver's
 real-time budget (`solver_deadline_ms`) is a wall-clock measurement, not an
 enforced cutoff — CARLA runs in synchronous mode and waits for the solve, so
 no command is dropped merely because solve time exceeds the budget; a high
@@ -153,8 +163,9 @@ no command is dropped merely because solve time exceeds the budget; a high
 
 ## Interpreting qualitative feedback
 
-Make the smallest attributable parameter change consistent with the human's
-stated preference. Examples:
+Change the smallest set of values that serves the human's stated preference —
+one key when one lever suffices, several when the feedback genuinely concerns
+several — so the outcome stays attributable. Examples:
 
 - "faster" → increase `cruise_speed` or `Q_v`, shorten a lane-change length,
   or start the manoeuvre earlier (larger `trigger_dist`);
@@ -166,7 +177,8 @@ stated preference. Examples:
 - "solver is too slow" → reduce `N`, within bounds; fixed constraints are
   unaffected;
 - "late reaction to the car ahead" / "cuts it close while passing" →
-  increase `obstacle_W`; never weaken it by decreasing;
+  increase `obstacle_W` (lower it toward its floor only when a driver
+  explicitly accepts closer passing);
 - "do not return so close to the next car" → increase `return_front_gap`
   (or `return_lc_length`), not weaken MPC tracking;
 - "don't overtake / just follow" → set `overtake_enabled: 0` — this is the
@@ -180,23 +192,37 @@ hypothesis.
 ## Hard experiment policy
 
 Human preference may trade task time, tracking accuracy, and comfort, but may
-not trade away:
+not trade away safety. The retention gate enforces this automatically: a
+candidate is **kept** only if
 
-1. zero CARLA collision events and proxy overlap;
-2. no road departure;
-3. finite commands and honest MPC feasibility reporting;
-4. fixed actuator, rate, road, and obstacle constraints.
+1. the CARLA collision sensor was active;
+2. there was no CARLA collision event;
+3. the independent footprint check found no body overlap;
+4. the ego reached the finish — with any number of overtakes (a user-set time
+   cap that ends a clean run early also counts).
 
-Candidates that fail the hard checks are archived and their parameter files
-are rolled back; the retained baseline's parameters and metrics — not the
-failed candidate's — carry forward to the next proposal. Failed/empty API
-responses, malformed JSON, invalid parameter updates, and CARLA episode
-failures are always written to the iteration log.
+An episode that ends early — collision, leaving the route (`far_off_path`),
+reversing, an invalid state, or an overtake stalled alongside a car
+(`overtake_stalled`) — does not reach the finish and is therefore reverted.
 
-A baseline that is stalled, has feasibility below 95%, or has a material
-constraint violation is classified as non-operational. Calibration stops before
-the agent is consulted because preference tuning cannot repair an invalid
-experiment implementation.
+Everything else is measured, not gated: solver feasibility
+(`feasibility_rate`, `max_solver_constraint_violation`), road-corridor
+violations (`max_road_boundary_violation_m`), comfort and pace. Do not
+knowingly propose values that make the controller infeasible or push the car
+out of the road corridor, and report a worsening trend in `warnings`. The
+actuator, rate, road-corridor and obstacle constraints and the runtime safety
+filter are fixed (see above).
+
+Candidates that fail the gate are archived and their parameter files are
+rolled back; the retained parameters and metrics — not the failed
+candidate's — carry forward to the next proposal. Every attempt, including API
+failures, unparseable responses, proposals with no effective change and CARLA
+episode failures, is logged for audit; the MEMORY table you receive lists only
+the rounds that were actually simulated (kept or reverted).
+
+A baseline that stalls or fails the retention gate is classified as
+non-operational. Calibration stops before the agent is consulted because
+preference tuning cannot repair an invalid experiment implementation.
 
 ## Required response
 
@@ -218,5 +244,6 @@ Return one JSON object with no markdown or surrounding prose:
 }
 ```
 
-At least one parameter object must contain an effective update, with no more
-than three effective keys across both parameter objects.
+At least one parameter object must contain an effective update (a value that
+differs from the current one). There is no fixed limit on the number of keys
+(see Agent authority).

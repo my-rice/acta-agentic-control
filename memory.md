@@ -5,7 +5,8 @@
 - Propose bounded values only in `planner_params` and `mpc_params`.
 - Never return Python source or request structural code changes.
 - Diagnostic score is telemetry, not the human-preference objective.
-- Collision or body overlap is a hard failure and reverts the change.
+- Collision, body overlap, or not reaching the finish is a hard failure and
+  reverts the change.
 - Solver infeasibility is TELEMETRY, not a failure: a candidate that
   completes the scenario without contact is kept even if a few solves were
   tight. Report it in `warnings` if it looks like a trend.
@@ -20,9 +21,9 @@
 
 ## Iteration Log
 
-Rows contain post-change metrics. Full feedback and every response/failure are
-also saved under the profile-specific `logs/`, `results/`, and `iterations/`
-folders.
+Rows contain post-change metrics of simulated rounds only (kept or reverted).
+Full feedback and every response/failure are also saved in `results.tsv`,
+`records/` and `runs/<branch>/agent_logs/`.
 
 | # | Diagnostic (Δ) | Overtakes | Outcome | Time | Mean v | Speed err | Jerk | Steer rate | CTE | Feedback | Parameter change | Preference check |
 |---|----------------|-----------|---------|------|--------|-----------|------|------------|-----|----------|------------------|------------------|
