@@ -1,5 +1,5 @@
 {
-  "created": "2026-09-28T14:09:30",
+  "created": "2026-09-28T16:09:13",
   "python": "3.10.21",
   "carla_package": "0.9.16",
   "code_hashes": {
@@ -11,7 +11,7 @@
     "stack/mpc_params.py": "208f8ee35f536c9f",
     "stack/vehicle_limits.py": "8dc0b8234fc5a5fa",
     "stack/actor_ownership.py": "cc160106fd45c164",
-    "prepare.py": "454cd9caf7d73797",
+    "prepare.py": "47f259dadc0d5db0",
     "model.py": "6f53d6888d5fc30b",
     "train.py": "b1f9ddad65162628",
     "agent.py": "36653d6e81f9b812",
@@ -20,7 +20,7 @@
   "tuning_scenario": {
     "carla_map": "Town01",
     "race_start_spawn_idx": 20,
-    "race_end_spawn_idx": 100,
+    "race_end_spawn_idx": 30,
     "n_slow_vehicles": 2,
     "first_gap_m": 10.0,
     "slow_spacing_m": 80.0,

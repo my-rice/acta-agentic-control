@@ -16,6 +16,11 @@ branch per experiment), with no cross-validation.
 - `pref/<name>` = **one preference loop** (e.g. `pref/fast-gen01`), created
   from `main`. Each feedback round is one commit on it.
 
+**New here?** [`GIT_GUIDE.md`](GIT_GUIDE.md) has the step-by-step version:
+environment (no conda needed), a diagram of which script calls what, creating
+the git repository and remote, the baseline run, and the per-preference branch
+workflow.
+
 You can drive the loop from the **terminal** (Part A) or from the **browser
 app** (Part B). Both do exactly the same thing and write the same files and
 commits. Setup (Section 1) is shared.
@@ -26,7 +31,7 @@ commits. Setup (Section 1) is shared.
 
 | file | what it does | changes during tuning? |
 |---|---|---|
-| `prepare.py` | Setup check (packages, CARLA, parameters); defines the tuning scenario (Town01, spawn 20→100, 2 slow cars) and the keep/revert rule | no |
+| `prepare.py` | Setup check (packages, CARLA, parameters); defines the tuning scenario (Town01, spawn 20→30, ~352 m, 2 slow cars) and the keep/revert rule | no |
 | `model.py` | Loads, saves and checks the 21 parameters in `params/` against their bounds; restores them if a candidate is rejected | no |
 | `train.py` | **One feedback round** per call (or `--interactive` for many): LLM proposal → CARLA episode → keep/revert → record → git commit. `--baseline` records the untuned controller | no |
 | `test.py` | **Optional**: one final run of the current parameters, no LLM | no |

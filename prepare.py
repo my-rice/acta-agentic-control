@@ -7,7 +7,7 @@ their parameter files (params/*.json) and in the feedback they were given.
 
 It defines
   * the repository layout (where params, records, logs and plots go);
-  * the frozen TUNING scenario (Town01, spawn 20 -> 100, 2 slow cars, seed 0),
+  * the frozen TUNING scenario (Town01, spawn 20 -> 30, 2 slow cars, seed 0),
     used for every calibration step and for the optional final test;
   * the retention gate (`candidate_acceptable`) and the baseline sanity check;
   * the results.tsv / test_results.tsv column layout;
@@ -70,7 +70,10 @@ FIXED_MODULES = [
 TUNING_SCENARIO = {
     'carla_map': 'Town01',
     'race_start_spawn_idx': 20,
-    'race_end_spawn_idx': 100,
+    # 20 -> 30 is the ~352 m tuning route of the paper runs (GUI projects
+    # fast_test / slow_test: baseline 39.5 s). Config()'s default of 100
+    # gives a ~800 m route (baseline ~83 s) instead.
+    'race_end_spawn_idx': 30,
     'n_slow_vehicles': 2,
     'first_gap_m': 10.0,
     'slow_spacing_m': 80.0,
