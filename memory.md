@@ -1,0 +1,38 @@
+# Agent Memory — Parameter-Only Human-Preference MPC
+
+## Permanent rules
+
+- Propose bounded values only in `planner_params` and `mpc_params`.
+- Never return Python source or request structural code changes.
+- Diagnostic score is telemetry, not the human-preference objective.
+- Collision or body overlap is a hard failure and reverts the change.
+- Solver infeasibility is TELEMETRY, not a failure: a candidate that
+  completes the scenario without contact is kept even if a few solves were
+  tight. Report it in `warnings` if it looks like a trend.
+- Full fleet ground truth is evaluator-only.
+- Controller input is ego plus active target plus one dynamic local vehicle.
+- `return_front_gap` applies to whichever car is next, not a fixed actor ID.
+- Change only the parameter keys the feedback warrants; every change is
+  recorded and judged against the outcome.
+- Every parameter is tunable within its hard bounds, including the spacing
+  margins; the bounds and the no-contact gate are the safety limit.
+- Do not tune from a stalled baseline, or one that did not complete the scenario.
+
+## Iteration Log
+
+Rows contain post-change metrics. Full feedback and every response/failure are
+also saved under the profile-specific `logs/`, `results/`, and `iterations/`
+folders.
+
+| # | Diagnostic (Δ) | Overtakes | Outcome | Time | Mean v | Speed err | Jerk | Steer rate | CTE | Feedback | Parameter change | Preference check |
+|---|----------------|-----------|---------|------|--------|-----------|------|------------|-----|----------|------------------|------------------|
+
+## Interpretation reminders
+
+- Faster and less smooth can be preferred when the human explicitly accepts
+  that trade-off.
+- Comfort-oriented feedback may intentionally increase completion time.
+- For unsafe return toward the next vehicle, tune `return_front_gap` or
+  `return_lc_length`; do not suppress the feedback text.
+- Empty or invalid agent output is an experiment failure, not a preference
+  result.

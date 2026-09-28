@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CarOvertake — preference tuning</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+
+<header class="bar">
+  <div class="brand">
+    <span class="dot" id="conn-dot"></span>
+    <strong>CarOvertake</strong>
+    <span class="sub">human-preference MPC tuning</span>
+  </div>
+  <div class="bar-right">
+    <span class="pill" id="phase-pill">idle</span>
+    <span class="status" id="status-msg">ready</span>
+  </div>
+</header>
+
+<main class="grid">
+
+  <!-- ── left rail: setup ───────────────────────────────────────────── -->
+  <aside class="rail">
+    <section class="card">
+      <h2>Experiment branch</h2>
+      <div class="proj-row">
+        <input type="text" id="project-name" placeholder="e.g. fast-gen01 -> pref/fast-gen01">
+        <button class="btn ghost slim" id="project-open">Switch / create</button>
+      </div>
+      <select id="project-select" style="margin-top:6px"></select>
+      <div class="proj-status" id="project-status">no project</div>
+      <div class="proj-status" id="baseline-status"></div>
+      <div class="proj-row" style="margin-top:8px">
+        <button class="btn ghost slim" id="project-export" title="Compare all branches into runs/summary.md">Export summary</button>
+        <button class="btn ghost slim" id="baseline-freeze" style="display:none">Freeze baseline</button>
+      </div>
+      <p class="hint">Each preference loop is a git branch <code>pref/&lt;name&gt;</code> created
+        from <code>main</code> (the frozen baseline). Every run is committed on the active branch;
+        plots and agent logs go to <code>runs/&lt;branch&gt;/</code>.</p>
+    </section>
+
+    <section class="card">
+      <h2>Scenario</h2>
+      <div id="config-fields" class="fields"></div>
+      <button class="btn ghost" id="save-config">Save scenario</button>
+      <p class="hint">Changing the Town reloads the CARLA world on the next run.
+        Spawn indices must exist on the chosen map.</p>
+    </section>
+
+    <section class="card">
+      <h2>Agent</h2>
+      <label class="field">
+        <span>Model</span>
+        <select id="model-select"></select>
+      </label>
+      <label class="field">
+        <span>API key <em id="key-state">not set</em></span>
+        <input type="password" id="api-key" placeholder="sk-ant-… (kept in memory only)">
+      </label>
+      <button class="btn ghost" id="save-agent">Save agent settings</button>
+      <p class="hint">The key is held in this server process for the session and
+        never written to disk.</p>
+    </section>
+
+    <section class="card">
+      <h2>Parameters</h2>
+      <div class="tabs">
+        <button class="tab active" data-tab="planner">planner</button>
+        <button class="tab" data-tab="mpc">MPC</button>
+      </div>
+      <div id="params-planner" class="params"></div>
+      <div id="params-mpc" class="params hidden"></div>
+      <button class="btn ghost" id="save-params">Apply parameters</button>
+    </section>
+  </aside>
+
+  <!-- ── centre: live telemetry ─────────────────────────────────────── -->
+  <section class="stage">
+    <ol class="stepper" id="stepper">
+      <li data-step="1"><b>1</b><span>Run baseline</span></li>
+      <li data-step="2"><b>2</b><span>Watch &amp; read metrics</span></li>
+      <li data-step="3"><b>3</b><span>Give feedback</span></li>
+      <li data-step="4"><b>4</b><span>Apply proposal</span></li>
+    </ol>
+
+    <div class="card map-card">
+      <div class="card-head">
+        <h2>Track</h2>
+        <div class="legend">
+          <span><i class="sw ego"></i>ego</span>
+          <span><i class="sw other"></i>other cars</span>
+          <span><i class="sw route"></i>route</span>
+          <span class="state-tag" id="planner-state">—</span>
+        </div>
+      </div>
+      <canvas id="map" height="380"></canvas>
+    </div>
+
+    <div class="plot-grid">
+      <div class="card plot-card">
+        <div class="card-head"><h2>Speed</h2><span class="reading" id="r-speed">—</span></div>
+        <canvas class="plot" data-plot="speed" height="150"></canvas>
+      </div>
+      <div class="card plot-card">
+        <div class="card-head"><h2>Steering</h2><span class="reading" id="r-steer">—</span></div>
+        <canvas class="plot" data-plot="steer" height="150"></canvas>
+      </div>
+      <div class="card plot-card">
+        <div class="card-head"><h2>Acceleration</h2><span class="reading" id="r-accel">—</span></div>
+        <canvas class="plot" data-plot="accel" height="150"></canvas>
+      </div>
+      <div class="card plot-card">
+        <div class="card-head"><h2>MPC solve time</h2><span class="reading" id="r-solve">—</span></div>
+        <canvas class="plot" data-plot="solve" height="150"></canvas>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <h2>Run</h2>
+        <div class="run-actions">
+          <button class="btn primary" id="run-baseline">Run baseline</button>
+          <label class="repeats" title="Run the validation this many times (error bars)"><span>&times;</span><input type="number" id="validate-repeats" min="1" max="20" value="1"></label>
+          <button class="btn ghost" id="run-validate"
+            title="Run the CURRENT parameters on the scenario set at left (change spawn points / fleet size first) — no agent, no rollback, does not replace the tuning baseline">
+            Validate current parameters</button>
+        </div>
+      </div>
+      <div id="metrics" class="metrics empty">No episode yet — run the baseline to start.</div>
+    </div>
+  </section>
+
+  <!-- ── right rail: the loop ───────────────────────────────────────── -->
+  <aside class="rail">
+    <section class="card">
+      <h2>Your feedback</h2>
+      <textarea id="feedback" rows="3"
+        placeholder="e.g. drive more smoothly, you may reduce speed"></textarea>
+      <div class="chips" id="feedback-chips"></div>
+      <div class="script-row">
+        <select id="script-select" title="Fixed feedback script for a reproducible persona (see EXPERIMENT_PROTOCOL.md)"></select>
+        <button class="btn ghost slim" id="script-next" type="button" title="Put the next line of the script into the box">Next line &#9656;</button>
+        <button class="btn ghost slim" id="script-reset" type="button" title="Restart the script from line 1">&#8635;</button>
+        <span class="script-pos" id="script-pos"></span>
+      </div>
+      <button class="btn primary" id="ask-agent">Ask the agent</button>
+      <p class="hint">Say what you want as a driver. The agent proposes bounded
+        parameter changes within hard bounds.</p>
+    </section>
+
+    <section class="card">
+      <h2>Agent proposal</h2>
+      <div id="proposal" class="proposal empty">Nothing proposed yet.</div>
+      <button class="btn primary hidden" id="apply-proposal">Apply &amp; run next iteration</button>
+    </section>
+
+    <section class="card">
+      <h2>History</h2>
+      <div id="history" class="history empty">No iterations yet.</div>
+    </section>
+  </aside>
+
+</main>
+
+<script src="/static/app.js"></script>
+</body>
+</html>
