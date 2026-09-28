@@ -350,7 +350,8 @@ def _branch_guard():
     try:
         train.check_branch()
     except train.StepError as exc:
-        return str(exc).splitlines()[0] + ' Create a branch in the Project card.'
+        return (str(exc).splitlines()[0] + ' Type a name in the Experiment branch '
+                'card and press Switch / create.')
     if train.load_retained() is None:
         return 'No baseline on this branch yet: run the baseline on main first.'
     return ''

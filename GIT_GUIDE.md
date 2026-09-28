@@ -26,7 +26,28 @@ terminal (PowerShell or Git Bash) is fine.
 
 ---
 
-## 1. What calls what (one feedback round)
+## 1. The big picture
+
+### 1a. What you run, in order
+
+```mermaid
+flowchart TD
+    S1["1. uv sync<br/>once: creates the Python environment"] --> S2["2. uv run prepare.py --check-carla<br/>once: checks packages and CARLA"]
+    S2 --> S3["3. uv run train.py --baseline<br/>once, on main: the untuned controller"]
+    S3 --> S4["4. git switch -c pref/fast-gen01 main<br/>once per preference (or the app's Switch / create)"]
+    S4 --> S5["5. uv run train.py --interactive (or the app)<br/>repeat: one sentence = one round, committed automatically"]
+    S5 --> S6["6. uv run test.py<br/>optional final check"]
+    S6 --> S7["7. git push<br/>optional backup to GitHub"]
+```
+
+Steps 1–3 happen once. Step 4 happens once per preference. Step 5 is where
+you spend your time.
+
+### 1b. Inside one round (what `train.py` calls in step 5)
+
+You don't run `prepare.py` by hand every round. `train.py` loads it for the
+scenario settings and the keep/revert rule, so it appears inside the round
+too.
 
 ```mermaid
 flowchart TD
