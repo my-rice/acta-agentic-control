@@ -6,9 +6,9 @@ Git-aware version of the original GUI. A "project" is now a git branch:
   * the active project is the branch that is checked out;
   * "Create / open" with a name switches to that branch, or creates
     pref/<name> from main when it does not exist yet;
-  * every baseline / agent iteration / validation run goes through the SAME
+  * every baseline / agent iteration / final test run goes through the SAME
     functions as the CLI (train.run_baseline, train.evaluate_proposal,
-    test.run_validation), so it lands in records/, results.tsv, journal.md,
+    test.run_test), so it lands in records/, results.tsv, journal.md,
     memory.md and one git commit - exactly like `uv run train.py`.
 The browser side (static/, templates/) is unchanged apart from wording.
 """
@@ -113,11 +113,13 @@ def _gui_entry(record):
     if plot:
         plot = '/' + str(plot).replace('\\', '/').lstrip('/')
     return {
-        'iteration': record.get('iteration', 0),
-        'feedback': record.get('feedback', '') or record.get('scenario', ''),
+        'iteration': (999 + int(record['run'])) if record.get('kind') == 'test'
+                     else record.get('iteration', 0),
+        'feedback': record.get('feedback', '') or record.get('label', ''),
         'accepted': bool(record.get('accepted')),
         'reason': record.get('reason') or record.get('status', ''),
-        'kind': record.get('kind', 'tuning'),
+        # static/app.js renders non-tuning rows as 'test #(iteration-999)'.
+        'kind': 'tuning' if record.get('kind', 'tuning') == 'tuning' else 'validation',
         'metrics': _plain(record.get('metrics')),
         'applied': record.get('applied') or {'planner': {}, 'mpc': {}},
         'proposal': record.get('proposal'),
@@ -132,7 +134,7 @@ def _load_history():
             entries.append(json.loads(f.read_text(encoding='utf-8')))
         except Exception:
             pass
-    entries.sort(key=lambda r: (r.get('kind') == 'validation', int(r.get('iteration') or 0)))
+    entries.sort(key=lambda r: (r.get('kind') != 'tuning', int(r.get('iteration') or 0)))
     return [_gui_entry(r) for r in entries if r.get('metrics') or r.get('kind') == 'tuning']
 
 
@@ -259,13 +261,13 @@ def _job_baseline():
             _finish(record, 'Baseline recorded and committed.' if record.get('accepted')
                     else 'Baseline NOT operational: ' + record.get('reason', ''))
         else:
-            # Iteration 0 exists: a re-run of the current parameters is a
-            # validation run ('rerun'), it never replaces the retained metrics.
+            # Iteration 0 exists: a re-run of the current parameters is logged
+            # as a test run ('rerun'); it never replaces the retained metrics.
             gui_bridge.set_state(phase='running', message='Re-running current parameters...',
                                  metrics=None, route=None)
             import test
-            records = test.run_validation('rerun', 1, overrides=_scenario(), live=True)
-            _finish(records[-1], 'Baseline already recorded - logged as validation "rerun".')
+            records = test.run_test('rerun', overrides=_scenario(), live=True)
+            _finish(records[-1], 'Baseline already recorded - logged as test run "rerun".')
     except Exception as exc:
         gui_bridge.set_state(phase='error', message='%s: %s' % (type(exc).__name__, exc))
         traceback.print_exc()
@@ -273,17 +275,16 @@ def _job_baseline():
         _cleanup()
 
 
-def _job_validate(n):
+def _job_test(n):
     import test
     try:
-        name = 'gui' if _scenario_changed() else 'tuning'
+        label = 'final' if not _scenario_changed() else 'final-custom-scenario'
 
         def progress(record):
-            _finish(record, 'Validation %s #%d: %s' % (name, record['repeat'],
-                                                       record['status'].upper()))
-        gui_bridge.set_state(phase='running', message='Validation (%s) x%d...' % (name, n),
+            _finish(record, 'Test run #%d: %s' % (record['run'], record['status'].upper()))
+        gui_bridge.set_state(phase='running', message='Final test run...',
                              metrics=None, route=None)
-        test.run_validation(name, n, overrides=_scenario(), live=True, on_run=progress)
+        test.run_test(label, n, overrides=_scenario(), live=True, on_run=progress)
     except Exception as exc:
         gui_bridge.set_state(phase='error', message='%s: %s' % (type(exc).__name__, exc))
         traceback.print_exc()
@@ -488,7 +489,7 @@ class Handler(BaseHTTPRequestHandler):
             gui_bridge.reset_episode()
             if bool(body.get('validate')):
                 repeats = max(1, min(int(body.get('repeats') or 1), 20))
-                ok, err = _start(_job_validate, repeats)
+                ok, err = _start(_job_test, repeats)
             else:
                 ok, err = _start(_job_baseline)
             return self._json({'ok': ok, 'error': err})

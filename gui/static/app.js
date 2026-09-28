@@ -456,7 +456,7 @@ function renderHistory(h) {
     top.className = 'top';
     const l = document.createElement('span');
     l.textContent = (e.kind === 'validation')
-      ? 'validation #' + (e.iteration - 999) + ' · ' + (e.accepted ? 'PASS' : 'FAIL')
+      ? 'test #' + (e.iteration - 999) + ' · ' + (e.accepted ? 'PASS' : 'FAIL')
       : 'iter ' + e.iteration + ' · ' + (e.accepted ? 'KEPT' : 'REVERTED');
     const r = document.createElement('span');
     r.textContent = (m.overtakes_completed ?? '?') + '/' + (m.n_slow_vehicles ?? '?')

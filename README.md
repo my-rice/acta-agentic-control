@@ -1,344 +1,302 @@
-# AutoCalibrator — agentic MPC / planner calibration from driving feedback
+# AutoCalibrator — human-in-the-loop tuning of an MPC + path planner
 
-A human describes a driving style in plain language ("drive faster", "keep
-bigger gaps"). An LLM turns each sentence into bounded changes to the 21
-parameters of a **fixed** path-planner + MPC stack. CARLA tests each change,
-and a no-contact / finish-reached gate decides whether it is kept.
+You watch the car drive in CARLA and say how you want it to drive differently
+("overtake earlier", "smoother braking", "keep a bigger gap"). An LLM turns
+each sentence into bounded changes to the 21 parameters of a **fixed** path
+planner + MPC. CARLA runs the new parameters. They are **kept** if the car
+reaches the finish without contact; otherwise they are **reverted**
+automatically. Repeat until the driving matches your preference, then
+optionally do one final test run.
 
-This folder uses the same structure as
-[ASIA](https://github.com/dariopi/ASIA): `uv` for the environment, the
-`prepare.py` / `model.py` / `train.py` / `test.py` split, and **one git branch
-per experiment**. The frozen baseline controller is on `main`, and every
-preference loop (fast, cautious, …) is a branch created from it.
+The project uses [ASIA](https://github.com/dariopi/ASIA)'s working style
+(`uv` environment, `prepare.py` / `model.py` / `train.py` / `test.py`, one git
+branch per experiment), with no cross-validation.
 
----
+- `main` = the **baseline controller** (frozen parameters + one baseline run).
+- `pref/<name>` = **one preference loop** (e.g. `pref/fast-gen01`), created
+  from `main`. Each feedback round is one commit on it.
 
-## 1. Layout
-
-```
-prepare.py        FIXED  scenario, validation scenarios, retention gate, manifest   (ASIA: prepare.py)
-model.py          FIXED  the calibratable model: parameter bounds, validation,
-                         rollback. Its "weights" are params/*.json               (ASIA: model.py)
-train.py                 ONE calibration step per call: feedback -> LLM ->
-                         params -> CARLA episode -> keep/revert -> commit       (ASIA: train.py)
-test.py                  held-out validation of the current params (no LLM)     (ASIA: test.py)
-summarize.py             compare branches (reads them straight from git)
-agent.py                 the LLM calibrator (Anthropic API, structured JSON output)
-agent_prompt.md          its system prompt (the GUI project's program.md, verbatim)
-PROGRAM.md               experiment protocol: rules for running persona loops
-feedback_scripts.json    fixed persona scripts (fast / comfort / cautious)
-stack/                   FIXED control stack: path_planner, mpc_controller,
-                         simulator, carla_interface, config, ...
-gui/                     optional browser GUI (git-aware: project = branch)
-
-params/                  TRACKED  planner_params.json, mpc_params.json
-results.tsv              TRACKED  one row per calibration step
-journal.md               TRACKED  one readable entry per step
-memory.md                TRACKED  the LLM's iteration table (its memory)
-retained.json            TRACKED  metrics of the currently retained params
-records/                 TRACKED  full JSON per step / validation run
-validation.tsv           TRACKED  one row per validation run
-manifest.json            TRACKED  code hashes of the fixed files + scenario
-runs/<branch>/           ignored  plots, traces (.npz), raw agent prompts/responses
-```
-
-What gets committed: the small records needed to cite and reproduce a result.
-What stays out of git: bulky run output, which can be regenerated.
-
-### Mapping to ASIA
-
-| ASIA | here |
-|---|---|
-| the coding agent edits `model.py` / `train.py` | the LLM only edits the numbers in `params/*.json`, through `model.validate()` |
-| `train.py` = one training run | `train.py` = one feedback round (one CARLA episode) |
-| validation MAE decides keep / discard | no contact + finish reached decides keep / revert; the human judges the preference |
-| `results.tsv`, `search_journal.md` | `results.tsv`, `journal.md` (+ `memory.md`, `records/`) |
-| branches `main` / `autoresearch/<tag>` / `best` / `final` | branches `main` / `pref/<persona>-<tag>` (+ tags) |
-| discarded run → `git reset` to the best commit | reverted step → params restored automatically, and the attempt is still committed |
+You can drive the loop from the **terminal** (Part A) or from the **browser
+app** (Part B). Both do exactly the same thing and write the same files and
+commits. Setup (Section 1) is shared.
 
 ---
 
-## 2. One-time setup
+## 0. What each file does
 
-### 2.1 Install uv and git
+| file | what it does | changes during tuning? |
+|---|---|---|
+| `prepare.py` | Setup check (packages, CARLA, parameters); defines the tuning scenario (Town01, spawn 20→100, 2 slow cars) and the keep/revert rule | no |
+| `model.py` | Loads, saves and checks the 21 parameters in `params/` against their bounds; restores them if a candidate is rejected | no |
+| `train.py` | **One feedback round** per call (or `--interactive` for many): LLM proposal → CARLA episode → keep/revert → record → git commit. `--baseline` records the untuned controller | no |
+| `test.py` | **Optional**: one final run of the current parameters, no LLM | no |
+| `summarize.py` | Optional: compares branches (baseline → final metrics, parameter changes) | no |
+| `agent.py`, `agent_prompt.md` | The LLM calibrator and its instructions | no |
+| `gui/app.py` | The browser app (Part B) | no |
+| `stack/` | The controller: path planner, MPC, CARLA interface, simulator | no |
+| `params/planner_params.json`, `params/mpc_params.json` | **The tuned parameters** | yes (by `train.py` / the app) |
+| `results.tsv` | One row per feedback round: status + key metrics | yes |
+| `journal.md` | Readable log: your feedback, the LLM's reasoning, what changed, what happened | yes |
+| `memory.md` | The LLM's own table of past rounds (its memory) | yes |
+| `retained.json` | Metrics of the currently kept parameters (what the LLM reasons from) | yes |
+| `records/` | Full JSON of every round and test run | yes |
+| `test_results.tsv` | Final test run(s) | yes |
+| `runs/<branch>/` | Plots, traces and raw LLM prompts/responses (**not** in git) | yes |
+
+---
+
+## 1. One-time setup
+
+**1.1 Tools.** Install git (https://git-scm.com) and uv:
 
 ```bash
 powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
 ```
 
-(`pip install uv` also works; on Linux/macOS use
-`curl -LsSf https://astral.sh/uv/install.sh | sh`.) Git for Windows is at
-https://git-scm.com.
+(`pip install uv` also works.)
 
-### 2.2 Create the environment
+**1.2 Git identity.** `train.py` and the app commit for you, so git needs your
+name and email (once per machine):
 
-From this folder:
+```bash
+git config --global user.name "Your Name"
+```
+
+```bash
+git config --global user.email "you@example.com"
+```
+
+**1.3 Python environment.** In this folder:
 
 ```bash
 uv sync
 ```
 
-This installs Python 3.10 plus `numpy`, `scipy`, `matplotlib`, `rich`,
-`anthropic` and **`carla==0.9.16`** (from PyPI, so no manual wheel install) into
-`.venv/`, exactly as pinned in `uv.lock`. Add the optional video dependencies
-with `uv sync --extra video`.
+This installs Python 3.10, numpy, scipy, matplotlib, rich, anthropic and
+`carla==0.9.16` into `.venv/`. If it fails with *"Missing expected target
+directory for Python minor version link"*, run `uv sync --python 3.10.21`
+once instead.
 
-### 2.3 API key and CARLA
+**1.4 API key.**
 
 ```bash
 setx ANTHROPIC_API_KEY "sk-ant-..."
 ```
 
-Open a new terminal afterwards. Alternatively, put the key in a `.env` file
-(git-ignored) and run commands as `uv run --env-file .env train.py ...`.
-Start the CARLA 0.9.16 server (`CarlaUE4.exe`) before any episode.
+Open a new terminal afterwards. With the app, you can instead paste the key
+in the *Agent* card.
 
-### 2.4 Check everything
+**1.5 Start CARLA 0.9.16** (`CarlaUE4.exe`) and check everything:
 
 ```bash
 uv run prepare.py --check-carla
 ```
 
-This prints the package check, the CARLA server version and map, and the
-current parameters. It also creates `manifest.json` and the empty tables if
-they are missing.
+**1.6 Record the baseline, once, on `main`.** This runs the untuned
+controller and makes its metrics the starting point for every preference
+loop.
 
-### 2.5 Git repository
-
-`train.py` and `test.py` commit their own results, so git needs your identity
-(once per machine):
-
-```bash
-git config --global user.name "Your Name"
-git config --global user.email "you@example.com"
-```
-
-The folder is already a git repository with one commit on `main`. If you copy
-it somewhere else without `.git/`, recreate it like this:
-
-```bash
-git init -b main
-git add -A
-git commit -m "baseline controller"
-```
-
-To share it (optional), create an empty repository on GitHub or GitLab, then:
-
-```bash
-git remote add origin <url>
-git push -u origin main
-```
-
----
-
-## 3. Git workflow
-
-```
-main ──●────────────●  baseline params + iteration-0 run (+ baseline variance)
-        \
-         ├── pref/fast-gen01      ●──●──●──●──●──●   iter 1..5 (+ validation)
-         ├── pref/cautious-gen01  ●──●──●──●──●──●
-         └── pref/comfort-gen01   ●──●──●
-```
-
-- **`main` = baseline controller.** It holds the frozen baseline parameters,
-  the baseline run (iteration 0, which becomes the agent's first reference),
-  and optionally the baseline-variance runs. Nobody calibrates on `main`, and
-  `train.py` refuses to.
-- **One branch per preference loop**, always created from `main`:
-  `pref/<persona>-<tag>`, e.g. `pref/fast-gen01`. Starting from `main` is what
-  guarantees that every persona starts from the same baseline and the same
-  baseline metrics.
-- **One commit per step**, written by `train.py`/`test.py` itself. A step is
-  committed whether it was kept or reverted. The commit contains the new
-  `params/` (only if kept) plus the new rows in `results.tsv`, `journal.md` and
-  `memory.md`, and `records/iter_NNN.json`. So `git log` of a branch is the
-  full experiment.
-- **Rerunning a persona** (another model, another seed, a new attempt) means a
-  new branch from `main` with a new tag, e.g. `pref/fast-gen02`. Old branches
-  are never rewritten.
-- Changing the **fixed code or the baseline** happens only on `main`,
-  **before** creating preference branches. Afterwards, run
-  `uv run prepare.py --refresh-manifest` and re-record the baseline. Branches
-  made from an older `main` are then not comparable with new ones.
-
-Useful git commands:
-
-```bash
-git branch --list "pref/*"                        # all preference loops
-git switch pref/fast-gen01                        # work on / inspect one loop
-git log --oneline main..pref/fast-gen01           # its steps
-git diff main pref/fast-gen01 -- params/          # what the loop changed in the controller
-git diff pref/fast-gen01 pref/cautious-gen01 -- params/   # fast vs cautious parameters
-git show pref/fast-gen01~2:params/planner_params.json     # params after an earlier step
-git tag fast-final pref/fast-gen01                # mark the final result
-git switch -c replay/fast-iter3 <commit>          # start a new branch from any step
-```
-
-To **try a different continuation from step k** (for example, different
-feedback after iteration 3):
-
-```bash
-git switch -c pref/fast-gen01-alt <sha-of-iter-003>
-```
-
-then continue with `train.py`. The iteration numbers continue from that point.
-
----
-
-## 4. Running the whole pipeline
-
-### Step 0: environment (once)
-
-```bash
-uv sync
-uv run prepare.py --check-carla
-```
-
-### Step 1: freeze the scenario and baseline on `main` (once)
-
-1. Check `params/planner_params.json` and `params/mpc_params.json`. They hold
-   the paper's baseline: `cruise_speed` 16, `trigger_dist` 18, `N` 7, `Q_v`
-   2000, and so on.
-2. Optional: fill in the held-out spawn pairs V3/V4 in
-   `prepare.VALIDATION_SCENARIOS`. Use `uv run prepare.py --spawn-points` to
-   list them. Commit the change on `main` now; it cannot be done later.
-3. Record the baseline (iteration 0) and, optionally, its variance:
+Terminal:
 
 ```bash
 git switch main
-uv run train.py --baseline
-uv run test.py --scenario tuning -n 3
 ```
 
-Each of these commits on `main`. If the baseline is not operational (it
-stalls or makes contact), nothing is committed; fix that first.
+```bash
+uv run train.py --baseline
+```
 
-### Step 2: one branch per persona
+App: see B.2.
+
+If the baseline is not operational (it stalls, collides or does not finish),
+nothing is committed. Fix that before tuning.
+
+---
+
+## Part A — without the app (terminal)
+
+**A.1 Start a preference loop.** Create a new branch from `main`; the name is
+up to you:
 
 ```bash
 git switch -c pref/fast-gen01 main
 ```
 
-Then either give free-text feedback, one step per call:
-
-```bash
-uv run train.py --feedback "I want to drive faster and get past these cars sooner."
-uv run train.py --feedback "Still too slow behind the car ahead - commit to the overtake earlier."
-```
-
-or use the fixed persona script for reproducible input. `--script` gives the
-next line; `--all` gives all remaining lines and retries a reverted line once:
-
-```bash
-uv run train.py --script fast
-uv run train.py --script fast --all
-```
-
-or type feedback round by round, with one commit per round:
+**A.2 Give feedback, round by round.** The interactive mode asks for a
+sentence, runs the round, commits it, and asks again. Type `done` to stop.
 
 ```bash
 uv run train.py --interactive
 ```
 
-Useful options:
+Or run one round per command:
+
+```bash
+uv run train.py --feedback "I want to drive faster and get past these cars sooner."
+```
+
+Each round prints the LLM's proposal, runs the CARLA episode, shows the
+metrics, and says **keep** or **revert**. Useful options:
 
 | option | effect |
 |---|---|
-| `--review` | show the proposal and ask before simulating it (a "no" is recorded as `declined`) |
-| `--dry-run` | only ask the LLM and show what would change; nothing is recorded |
-| `--model claude-sonnet-5` | choose the LLM (default `claude-opus-5`, or env `AUTOCAL_MODEL`) |
-| `--headless` | no CARLA window / follow camera |
-| `--no-commit` | write the results but do not commit |
-| `--auto` | feedback generated from the metrics (the "no human" control) |
+| `--review` | show the proposal and ask **y/N** before running it (a "no" is logged as `declined`) |
+| `--dry-run` | only show what the LLM would change; nothing is run or recorded |
+| `--model claude-sonnet-5` | choose the LLM (default `claude-opus-5`) |
+| `--headless` | no CARLA window |
 
-After each step, look at:
-- the newest entry of `journal.md` (feedback → reasoning → changes → measured
-  outcome);
-- the plot `runs/<branch>/plots/iteration_NNN.png`;
-- `results.tsv`, one line per step, with status `keep` / `revert` /
-  `no_change` / `agent_failed` / `episode_failed` / `declined`.
+**A.3 Look at the result of each round**, then decide on your next
+sentence:
+- the latest entry in `journal.md`;
+- the plot `runs/pref_fast-gen01/plots/iteration_NNN.png`;
+- `results.tsv`.
 
-Repeat Step 2 for the other personas, each on a fresh branch from `main`:
+If a round was reverted, you can simply say the same thing again; the LLM
+now knows (from `memory.md`) why it failed.
 
-```bash
-git switch -c pref/cautious-gen01 main
-uv run train.py --script cautious --all
-git switch -c pref/comfort-gen01 main
-uv run train.py --script comfort --all
-```
-
-### Step 3: validate each final parameter set (no LLM)
-
-On each preference branch:
+**A.4 Stop when you are happy.** Optionally, run one final test of the tuned
+parameters:
 
 ```bash
-git switch pref/fast-gen01
 uv run test.py
-uv run test.py --scenario V2 -n 3
 ```
 
-The first command runs every defined V-scenario, 3 runs each; the second runs
-a single scenario. Results go to `validation.tsv` and `records/val_*.json`,
-and are committed.
-
-### Step 4: compare
+**A.5 See what changed:**
 
 ```bash
-uv run summarize.py
-uv run summarize.py --out runs/summary.md
+git log --oneline main..pref/fast-gen01
+```
+
+```bash
 git diff main pref/fast-gen01 -- params/
 ```
 
-`summarize.py` gives, per branch: baseline → final retained metrics, the
-parameter diff against `main`, the step log, and validation pass rates.
+To tune for another preference, go back to A.1 with a new branch name, e.g.
+`git switch -c pref/cautious-gen01 main`.
 
 ---
 
-## 5. The GUI (optional)
+## Part B — with the app (browser)
+
+The app runs the same loop in a web page, with live plots of the track,
+speed, steering, acceleration and MPC solve time. Every button calls the same
+code as Part A, so the records and commits are identical.
+
+**B.1 Start the app** (CARLA running, in this folder):
 
 ```bash
 uv run gui/app.py
 ```
 
-This opens http://127.0.0.1:8000; use `CAROVERTAKE_GUI_PORT=8077` for another
-port. It is the original browser GUI, made git-aware:
+A browser opens at http://127.0.0.1:8000. To use another port, set
+`CAROVERTAKE_GUI_PORT=8077` first.
 
-- **Experiment branch** card: the active project is the checked-out branch.
-  Typing `fast-gen02` and pressing *Switch / create* runs
-  `git switch -c pref/fast-gen02 main`. Picking an existing branch switches to
-  it.
-- *Run baseline* records iteration 0 on `main`. Once the baseline exists, the
-  button re-runs the current parameters and logs it as validation `rerun`.
-- *Ask the agent* → *Apply & run* is exactly `train.py`'s step. It gets the
-  same records and the same commit.
-- *Validate* runs `test.py` on the scenario set in the left card.
-- *Apply* in the Parameters card is a manual edit, committed as `manual: ...`.
-- *Export summary* writes `runs/summary.md` (`summarize.py`).
+**B.2 Baseline (once, on `main`).** The *Experiment branch* card shows the
+active branch. On `main` with no baseline yet, press **Run baseline**. The
+run is recorded and committed on `main`.
 
-Do not run the GUI and `train.py` at the same time; there is one CARLA client.
+**B.3 Start a preference loop.** In the *Experiment branch* card, type a name
+such as `fast-gen01` and press **Switch / create**. The app runs
+`git switch -c pref/fast-gen01 main`. Picking an existing branch from the
+drop-down switches back to it.
+
+**B.4 The loop:**
+1. In *Your feedback*, type what you want (or click a phrase chip), then press
+   **Ask the agent**.
+2. Read the *Agent proposal*: reasoning, hypothesis, each parameter change.
+3. Press **Apply & run next iteration**. Watch the car drive.
+4. The *History* card shows the round as KEPT (green) or REVERTED (red).
+   Metrics appear under *Run*. Click a history row to see its metrics again.
+5. Repeat from step 1.
+
+**B.5 Final test (optional).** When you are happy, press **Final test run**.
+It runs the current parameters once, with no agent, and commits the result to
+`test_results.tsv`.
+
+**B.6 Other buttons:**
+- **Apply parameters** (Parameters card) edits parameters by hand. It is
+  committed as `manual: ...`. Avoid it during a loop, since it muddles which
+  change came from the agent.
+- **Export summary** writes `runs/summary.md`, comparing all branches.
+- **Scenario** card: leave it on the defaults while tuning, so every round is
+  judged on the same scenario.
+- **Agent** card: choose the LLM and paste the API key. The key is kept in
+  memory only, never written to disk.
+
+Don't run the app and `train.py` at the same time; CARLA accepts one client.
+You can alternate between them from one round to the next, since both read
+and write the same files on the current branch. Restart the app after using
+`train.py`, so its history panel is up to date.
 
 ---
 
-## 6. Troubleshooting
+## 2. Git in this project
 
-- **`train.py` refuses on `main`.** This is intended. Run
-  `git switch -c pref/<name> main`.
-- **"params/ has uncommitted edits".** Commit them
-  (`git commit -m "manual: ..." -- params`) or discard them
-  (`git restore params`).
-- **"No retained.json".** The baseline was never run. Run
-  `git switch main` and `uv run train.py --baseline`, then create the branch
-  again from the updated `main`.
-- **Warning "fixed code differs from manifest.json".** A fixed file changed
-  after the baseline. Either undo the change, or (on `main`, on purpose) run
-  `uv run prepare.py --refresh-manifest` and re-record the baseline.
-- **`uv sync` fails with "Missing expected target directory for Python minor
-  version link".** uv cannot create its Python-version link on this machine;
-  this happened on the machine where this folder was built. Run
-  `uv sync --python 3.10.21` once; after that, `uv run ...` works normally.
-- **CARLA import error.** Run `uv run python -c "import carla"`. CARLA 0.9.16
-  wheels exist for Python 3.10–3.12, and the client must match the server
-  version (0.9.16).
-- **An interrupted episode (Ctrl+C).** The candidate parameters are restored
-  automatically; nothing is committed for that step.
+```
+main ──●──●                       baseline controller + baseline run
+           \
+            ├─ pref/fast-gen01      ●──●──●──●──●   one commit per feedback round (+ final test)
+            ├─ pref/cautious-gen01  ●──●──●
+            └─ pref/comfort-gen01   ●──●
+```
+
+- **Never tune on `main`.** `train.py` and the app refuse to.
+- **Every loop starts from `main`**, so every loop starts from the same
+  baseline.
+- **Every round is committed, kept or reverted.** A reverted round's commit
+  contains only its records (the parameters were restored).
+- **A new attempt is a new branch**, e.g. `pref/fast-gen02`. Old branches stay
+  as they are.
+- **Change the controller code or baseline parameters only on `main`**, before
+  creating loops. Then run `uv run prepare.py --refresh-manifest` and
+  `uv run train.py --baseline --force`.
+
+Useful commands:
+
+| command | shows / does |
+|---|---|
+| `git branch --list "pref/*"` | all preference loops |
+| `git switch pref/fast-gen01` | go to a loop (to continue or inspect it) |
+| `git log --oneline main..pref/fast-gen01` | its rounds |
+| `git diff main pref/fast-gen01 -- params/` | what the loop changed in the controller |
+| `git diff pref/fast-gen01 pref/cautious-gen01 -- params/` | two preferences side by side |
+| `git show pref/fast-gen01~2:params/planner_params.json` | parameters at an earlier round |
+| `git switch -c pref/fast-gen01-alt <commit>` | continue differently from an earlier round |
+| `git tag fast-final pref/fast-gen01` | mark a finished result |
+| `uv run summarize.py` | table comparing all branches |
+
+To back up or share, create an empty repository on GitHub or GitLab, then:
+
+```bash
+git remote add origin <url>
+```
+
+```bash
+git push -u origin --all
+```
+
+---
+
+## 3. Troubleshooting
+
+| message | fix |
+|---|---|
+| "You are on 'main' …" | Create a loop branch: `git switch -c pref/<name> main` (app: *Switch / create*) |
+| "No retained.json …" | The baseline was never run. Record it on `main` (step 1.6), then create the branch again |
+| "params/ has uncommitted edits" | Commit them (`git commit -m "manual: ..." -- params`) or discard them (`git restore params`) |
+| "fixed code differs from manifest.json" | Controller code changed after the baseline. Undo the change, or redo step 1.6 on `main` after `uv run prepare.py --refresh-manifest` |
+| Ctrl+C during an episode | Candidate parameters are restored automatically; nothing is committed |
+| CARLA import / version error | The client must be 0.9.16 like the server; check with `uv run python -c "import carla"` |
+
+---
+
+## 4. Extras (not needed for normal use)
+
+- `uv run train.py --script fast` replays a fixed persona sentence from
+  `feedback_scripts.json`. `--all` replays all of them.
+- `uv run train.py --auto` uses feedback generated from the metrics (no human),
+  as a comparison.
+- `CAROVERTAKE_MAX_CHANGES=3 uv run train.py ...` limits the LLM to 3
+  parameter changes per round.
+- `PROGRAM.md` gives the same rules in a form an AI coding agent can follow if
+  you ask one to run a scripted loop.

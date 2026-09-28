@@ -7,10 +7,10 @@ their parameter files (params/*.json) and in the feedback they were given.
 
 It defines
   * the repository layout (where params, records, logs and plots go);
-  * the frozen TUNING scenario (Town01, spawn 20 -> 100, 2 slow cars, seed 0)
-    and the held-out VALIDATION scenarios V1..V4;
+  * the frozen TUNING scenario (Town01, spawn 20 -> 100, 2 slow cars, seed 0),
+    used for every calibration step and for the optional final test;
   * the retention gate (`candidate_acceptable`) and the baseline sanity check;
-  * the results.tsv / validation.tsv column layout;
+  * the results.tsv / test_results.tsv column layout;
   * the provenance manifest (SHA-256 of every fixed module).
 
 Run it once after cloning / `uv sync`:
@@ -40,10 +40,10 @@ if str(STACK_DIR) not in sys.path:
     sys.path.insert(0, str(STACK_DIR))
 
 PARAMS_DIR = ROOT / 'params'          # TRACKED: the only thing the agent changes
-RECORDS_DIR = ROOT / 'records'        # TRACKED: one JSON per iteration / validation
+RECORDS_DIR = ROOT / 'records'        # TRACKED: one JSON per iteration / test run
 RUNS_DIR = ROOT / 'runs'              # IGNORED: plots, traces, raw agent logs
 RESULTS_TSV = ROOT / 'results.tsv'    # TRACKED: one row per calibration iteration
-VALIDATION_TSV = ROOT / 'validation.tsv'  # TRACKED: one row per validation run
+TEST_TSV = ROOT / 'test_results.tsv'   # TRACKED: one row per final test run
 JOURNAL_MD = ROOT / 'journal.md'      # TRACKED: human-readable iteration notes
 MEMORY_MD = ROOT / 'memory.md'        # TRACKED: the agent's own iteration table
 RETAINED_JSON = ROOT / 'retained.json'  # TRACKED: metrics of the retained params
@@ -81,20 +81,6 @@ TUNING_SCENARIO = {
     'dt': 0.1,
 }
 
-# Held-out validation (EXPERIMENT_PROTOCOL §4). Parameters are evaluated as-is,
-# no agent. V3/V4 need a second, far-apart spawn pair on the same Town: pick
-# one with `uv run prepare.py --spawn-points`, fill it in on `main` BEFORE the
-# preference branches are created, and commit. Scenarios left as None are
-# skipped by test.py with a message.
-VALIDATION_SCENARIOS = {
-    'tuning': dict(TUNING_SCENARIO),                              # variance
-    'V1': dict(TUNING_SCENARIO, fleet_seed=1),                    # new fleet draw
-    'V2': dict(TUNING_SCENARIO, n_slow_vehicles=4),               # bigger fleet
-    'V3': None,   # e.g. dict(TUNING_SCENARIO, race_start_spawn_idx=?, race_end_spawn_idx=?)
-    'V4': None,   # e.g. dict(<V3>, n_slow_vehicles=4)
-}
-VALIDATION_REPEATS = 3
-
 # ── Result tables ─────────────────────────────────────────────────────────────
 
 # (column, metric key) — metric key None means the column is filled by train.py.
@@ -113,8 +99,8 @@ RESULT_METRICS = [
 ]
 RESULTS_COLUMNS = (['iter', 'status'] + [c for c, _ in RESULT_METRICS]
                    + ['changes', 'feedback'])
-VALIDATION_COLUMNS = (['scenario', 'repeat', 'status'] + [c for c, _ in RESULT_METRICS]
-                      + ['params_commit'])
+TEST_COLUMNS = (['run', 'label', 'status'] + [c for c, _ in RESULT_METRICS]
+                + ['params_commit'])
 
 # Statuses written to results.tsv
 #   baseline        iteration 0 on the frozen baseline parameters
@@ -220,7 +206,6 @@ def write_manifest():
         'carla_package': carla_version,
         'code_hashes': code_hashes(),
         'tuning_scenario': TUNING_SCENARIO,
-        'validation_scenarios': VALIDATION_SCENARIOS,
     }
     MANIFEST_JSON.write_text(json.dumps(data, indent=2) + '\n', encoding='utf-8')
     return data
@@ -230,8 +215,8 @@ def init_tables():
     """Create empty tracked tables if they do not exist yet."""
     if not RESULTS_TSV.exists():
         RESULTS_TSV.write_text('\t'.join(RESULTS_COLUMNS) + '\n', encoding='utf-8')
-    if not VALIDATION_TSV.exists():
-        VALIDATION_TSV.write_text('\t'.join(VALIDATION_COLUMNS) + '\n', encoding='utf-8')
+    if not TEST_TSV.exists():
+        TEST_TSV.write_text('\t'.join(TEST_COLUMNS) + '\n', encoding='utf-8')
     if not JOURNAL_MD.exists():
         JOURNAL_MD.write_text('# Calibration journal\n', encoding='utf-8')
     RECORDS_DIR.mkdir(exist_ok=True)

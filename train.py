@@ -58,7 +58,7 @@ MAX_PARAM_CHANGES_PER_ITERATION = int(os.environ.get('CAROVERTAKE_MAX_CHANGES', 
 # Files a calibration step writes, i.e. what each commit contains.
 TRACKED_OUTPUTS = [prepare.PARAMS_DIR, prepare.RESULTS_TSV, prepare.JOURNAL_MD,
                    prepare.MEMORY_MD, prepare.RETAINED_JSON, prepare.RECORDS_DIR,
-                   prepare.VALIDATION_TSV]
+                   prepare.TEST_TSV]
 
 
 class StepError(RuntimeError):
@@ -220,10 +220,10 @@ def append_result(iteration, status, metrics, changes='', feedback=''):
         stream.write('\t'.join(row) + '\n')
 
 
-def append_validation(scenario, repeat, status, metrics, params_commit):
+def append_test(run, label, status, metrics, params_commit):
     prepare.init_tables()
-    row = [scenario, str(repeat), status] + _metric_cells(metrics) + [params_commit or '-']
-    with open(prepare.VALIDATION_TSV, 'a', encoding='utf-8', newline='') as stream:
+    row = [str(run), label, status] + _metric_cells(metrics) + [params_commit or '-']
+    with open(prepare.TEST_TSV, 'a', encoding='utf-8', newline='') as stream:
         stream.write('\t'.join(row) + '\n')
 
 
@@ -469,7 +469,7 @@ def run_baseline(force=False, headless=False, commit=True, cfg=None):
     check_branch(for_baseline=True, force=force)
     if has_baseline() and not force:
         raise StepError('A baseline is already recorded in results.tsv. Use '
-                        '`uv run test.py --scenario tuning` for repeat runs, or '
+                        '`uv run test.py` for a repeat run, or '
                         '--force to re-record iteration 0.')
     if force and prepare.RESULTS_TSV.exists():
         rows = [r for r in read_results() if r.get('status') != 'baseline']

@@ -5,12 +5,12 @@ summarize.py — compare preference branches without checking them out.
     uv run summarize.py pref/fast-gen01 pref/cautious-gen01
     uv run summarize.py --out runs/summary.md  # also write the report to a file
 
-For each branch it reads results.tsv, validation.tsv and params/*.json straight
+For each branch it reads results.tsv, test_results.tsv and params/*.json straight
 from git (`git show <branch>:<file>`) and prints
   1. baseline -> final retained metrics per branch (the paper's Table),
   2. the parameter diff of each branch against main,
   3. the per-iteration log (status, changes, feedback),
-  4. validation pass rates and mean metrics per scenario.
+  4. the optional final test run(s).
 """
 import argparse
 import csv
@@ -112,19 +112,14 @@ def report(names):
                        f"{r.get('changes')} | {r.get('feedback')} |")
         out.append('')
 
-    out.append('## Validation\n')
-    out.append('| branch | scenario | runs | pass | mean race [s] | mean v | mean jerk | mean min TTC |')
-    out.append('|---|---|---|---|---|---|---|---|')
+    out.append('## Final test runs\n')
+    out.append('| branch | run | label | status | race [s] | mean v | jerk | min TTC | params commit |')
+    out.append('|---|---|---|---|---|---|---|---|---|')
     for b in names:
-        rows = tsv(b, 'validation.tsv')
-        for sc in sorted({r['scenario'] for r in rows}):
-            rs = [r for r in rows if r['scenario'] == sc]
-            def mean(col):
-                vals = [v for v in (_num(r.get(col)) for r in rs) if v is not None]
-                return f'{sum(vals) / len(vals):.3g}' if vals else '-'
-            out.append(f"| {b} | {sc} | {len(rs)} | {sum(r['status'] == 'pass' for r in rs)} | "
-                       f"{mean('race_time_s')} | {mean('mean_v')} | {mean('rms_jerk')} | "
-                       f"{mean('min_ttc_s')} |")
+        for r in tsv(b, 'test_results.tsv'):
+            out.append(f"| {b} | {r.get('run')} | {r.get('label')} | {r.get('status')} | "
+                       f"{r.get('race_time_s')} | {r.get('mean_v')} | {r.get('rms_jerk')} | "
+                       f"{r.get('min_ttc_s')} | {r.get('params_commit')} |")
     return '\n'.join(out) + '\n'
 
 
