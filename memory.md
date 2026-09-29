@@ -27,6 +27,7 @@ Full feedback and every response/failure are also saved in `results.tsv`,
 
 | # | Diagnostic (Δ) | Overtakes | Outcome | Time | Mean v | Speed err | Jerk | Steer rate | CTE | Feedback | Parameter change | Preference check |
 |---|----------------|-----------|---------|------|--------|-----------|------|------------|-----|----------|------------------|------------------|
+| 1 | 0.53 (-0.05) | 2/2 | KEPT | 32.0s | 10.96 | 1.353 | 2.59 | 0.173 | 0.22 | I want to drive faster and get past these cars sooner. | Road is corner-speed limited and the pass was gated 117 steps by the corner gate, so I raise a_lat_max and relax the overtake zone factor. [planner: a_lat_max=3.8, overtake_zone_factor=0.85] | steer rate 0.182->0.173 (-5%); speed err 2.39->1.35 (-43%); mean speed 8.88->11 (+23%); time 39.6->32 (-19%); cte 0.223->0.217 (-3%) |
 
 ## Interpretation reminders
 
