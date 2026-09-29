@@ -51,3 +51,19 @@ Frozen baseline parameters on the tuning scenario. race 39.6 s, mean v 8.88 m/s,
 **Preference check:** jerk 2.84->2.23 (-22%); smooth 0.201->0.158 (-22%); speed err 1.74->1.96 (+13%); ax tracking 2.12->1.98 (-6%); time 45.3->-1 (-102%)
 
 **Confidence / warnings:** 0.72 / Gentler a_long_max plus a higher jerk penalty may increase rms_speed_err slightly even though oscillation amplitude drops.; Solver deadline misses (1.3%) remain; if they grow, reduce N.
+
+## Iteration 4 - keep (2026-09-29T12:44:05, claude-opus-5)
+
+**Feedback:** "reduce the speed, it is okay if there is no overtake"
+
+**Agent reasoning:** Human asked for lower speed and accepts no overtake, so I lowered cruise_speed, the direct straight-road speed lever.
+
+**Hypothesis:** Mean ego speed and max speed drop, episode time rises; comfort metrics stay similar or improve, overtakes may fall to zero.
+
+**Changes:** planner: cruise_speed 11->8
+
+**Outcome:** retained. race -1.0 s (+0.0), mean v 6.59 m/s (-0.81), jerk 1.39 m/s^3 (-0.83), min TTC 6.05 s (+3.41), min clearance 1.60 m (-0.00), overtakes 0/2.
+
+**Preference check:** speed err 1.96->0.928 (-53%); mean speed 7.4->6.59 (-11%); time -1->-1 (+0%)
+
+**Confidence / warnings:** 0.82 / Lower cruise speed makes the corner gate even less likely to allow a pass, so overtakes will probably remain 0-1; the human stated this is acceptable.; Speed-tracking error may shift as the ego spends more time gap-following behind the lead car rather than at cruise.
