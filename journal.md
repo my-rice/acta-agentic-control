@@ -51,3 +51,19 @@ Frozen baseline parameters on the tuning scenario. race 39.6 s, mean v 8.88 m/s,
 **Preference check:** jerk 2.98->2.91 (-2%); steer rate 0.176->0.175 (-1%); speed err 1.67->1.76 (+6%); mean speed 11.5->11.8 (+2%); time 30.5->29.8 (-2%)
 
 **Confidence / warnings:** 0.7 / Higher a_lat_max with shorter ramps will increase steering rate and cross-track error; will revisit if tracking degrades noticeably.; Solver deadline miss rate is nonzero (2.6%); if it grows, reduce N.
+
+## Iteration 4 - keep (2026-09-29T12:59:29, claude-opus-5)
+
+**Feedback:** "overtake can be done sooner,  speeds at the corners can be increased"
+
+**Agent reasoning:** Raise trigger_dist so the lane change starts at a larger gap (earlier), and lift a_lat_max to 5.0 for higher corner-speed caps.
+
+**Hypothesis:** Overtakes begin sooner and corner speeds rise, cutting race time and raising mean speed with slightly higher steer rate and speed error.
+
+**Changes:** planner: trigger_dist 18->30, a_lat_max 4.5->5
+
+**Outcome:** retained. race 28.8 s (-1.0), mean v 12.22 m/s (+0.43), jerk 2.50 m/s^3 (-0.41), min TTC 3.47 s (+0.03), min clearance 1.60 m (-0.00), overtakes 2/2.
+
+**Preference check:** steer rate 0.175->0.194 (+11%); speed err 1.76->1.51 (-15%); mean speed 11.8->12.2 (+4%); time 29.8->28.8 (-3%)
+
+**Confidence / warnings:** 0.72 / a_lat_max is now at its upper bound; further corner-speed gains must come from cruise_speed or a_long_max.; Higher corner speed with 32 m ramps may increase cross-track error on the tighter bends; watch max_road_boundary_violation_m.
