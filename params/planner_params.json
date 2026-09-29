@@ -9,6 +9,6 @@
   "return_front_gap": 15.0,
   "a_lat_max": 2.6,
   "a_long_max": 2.5,
-  "overtake_enabled": 1.0,
+  "overtake_enabled": 0.0,
   "overtake_zone_factor": 1.5
 }

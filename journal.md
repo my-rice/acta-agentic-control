@@ -51,3 +51,19 @@ Frozen baseline parameters on the tuning scenario. race 39.6 s, mean v 8.88 m/s,
 **Preference check:** jerk 3.32->3.23 (-3%); steer rate 0.191->0.195 (+2%); time 39.5->40.3 (+2%)
 
 **Confidence / warnings:** 0.72 / Lower a_lat_max also caps corner speed, so mean speed may drop slightly; Corner gate still at 1.5, so passes remain rare; effect on overtake smoothness may be limited to the one straight where passing is allowed
+
+## Iteration 4 - keep (2026-09-29T13:24:00, claude-opus-5)
+
+**Feedback:** "I do not want sudden change in speed, maintain constant speed, ok to not overtake"
+
+**Agent reasoning:** Human accepts no overtaking and wants steady speed, so I disable passing and soften longitudinal profile, gap-closing gain, and acceleration/jerk penalties.
+
+**Hypothesis:** Speed becomes near-constant behind the fleet: lower rms_jerk and ax_tracking_rms, at the cost of longer race time and lower mean speed.
+
+**Changes:** planner: overtake_enabled 1->0; MPC: R_acc 1->3, dR_acc 90->150
+
+**Outcome:** retained. race -1.0 s (-41.3), mean v 6.33 m/s (-2.42), jerk 2.60 m/s^3 (-0.62), min TTC 2.29 s (+0.07), min clearance 5.62 m (+4.07), overtakes 0/2.
+
+**Preference check:** jerk 3.23->2.6 (-19%); speed err 2.38->1.07 (-55%); ax tracking 1.66->2.1 (+26%); mean speed 8.76->6.33 (-28%); time 40.3->-1 (-102%)
+
+**Confidence / warnings:** 0.72 / Follow-only mode means the ego is limited to the lead vehicle's speed; race time will grow substantially and the run may end at the time cap.; Higher R_acc/dR_acc slows speed-error correction; watch rms_speed_err and any growth in safety_override_rate.; Solver deadline miss rate remains high (0.78) with N=7 — telemetry only, but flagged as a trend.
