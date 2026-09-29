@@ -27,6 +27,7 @@ Full feedback and every response/failure are also saved in `results.tsv`,
 
 | # | Diagnostic (Δ) | Overtakes | Outcome | Time | Mean v | Speed err | Jerk | Steer rate | CTE | Feedback | Parameter change | Preference check |
 |---|----------------|-----------|---------|------|--------|-----------|------|------------|-----|----------|------------------|------------------|
+| 1 | 0.43 (-0.14) | 2/2 | KEPT | 38.7s | 9.07 | 1.318 | 2.87 | 0.167 | 0.16 | Keep a bigger gap to the car in front before you decide to pass. | Raised the following gap held before passing (acc_safe_d) and the trigger gap so the lane change starts from farther behind the lead car. [planner: acc_safe_d=14, trigger_dist=21] | time 39.6->38.7 (-2%) |
 
 ## Interpretation reminders
 
