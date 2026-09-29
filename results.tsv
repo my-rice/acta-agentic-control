@@ -2,3 +2,4 @@ iter	status	race_time_s	mean_v	max_v	rms_jerk	rms_steer_rate	rms_speed_err	min_t
 0	baseline	39.6	8.885	15.65	3.525	0.1815	2.394	2.339	1.606	117	2	0	-	-
 1	keep	39.6	8.905	15.62	3.349	0.1906	2.407	2.329	1.604	112	2	0	MPC: dR_steer 6000->10000, dR_acc 30->90	Drive more smoothly
 2	keep	39.5	8.911	15.62	3.323	0.1908	2.36	2.327	1.599	112	2	0	planner: overtake_zone_factor 1->1.5	It is ok to be slow, I want to remain in my lane for most of the time
+3	keep	40.3	8.757	15.63	3.227	0.195	2.378	2.22	1.545	127	2	0	planner: trigger_dist 18->35, a_lat_max 3->2.6	do not overtake abruptly

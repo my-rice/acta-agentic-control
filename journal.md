@@ -35,3 +35,19 @@ Frozen baseline parameters on the tuning scenario. race 39.6 s, mean v 8.88 m/s,
 **Preference check:** speed err 2.41->2.36 (-2%); mean speed 8.9->8.91 (+0%); time 39.6->39.5 (-0%)
 
 **Confidence / warnings:** 0.68 / Feedback said 'most of the time', not 'never', so I delayed rather than disabled overtaking; if the human meant never overtake, set overtake_enabled=0 next.; Longer following at reduced speed may lengthen race time noticeably.
+
+## Iteration 3 - keep (2026-09-29T13:19:48, claude-opus-5)
+
+**Feedback:** "do not overtake abruptly"
+
+**Agent reasoning:** Ramps already max; to make passes less abrupt I start the lane change much earlier (trigger_dist 18->35) and soften the lateral envelope (a_lat_max 3.0->2.6).
+
+**Hypothesis:** Gentler, earlier-initiated lane changes: lower steer rate and jerk during the pass, slightly longer race time.
+
+**Changes:** planner: trigger_dist 18->35, a_lat_max 3->2.6
+
+**Outcome:** retained. race 40.3 s (+0.8), mean v 8.76 m/s (-0.15), jerk 3.23 m/s^3 (-0.10), min TTC 2.22 s (-0.11), min clearance 1.54 m (-0.05), overtakes 2/2.
+
+**Preference check:** jerk 3.32->3.23 (-3%); steer rate 0.191->0.195 (+2%); time 39.5->40.3 (+2%)
+
+**Confidence / warnings:** 0.72 / Lower a_lat_max also caps corner speed, so mean speed may drop slightly; Corner gate still at 1.5, so passes remain rare; effect on overtake smoothness may be limited to the one straight where passing is allowed

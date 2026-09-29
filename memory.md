@@ -29,6 +29,7 @@ Full feedback and every response/failure are also saved in `results.tsv`,
 |---|----------------|-----------|---------|------|--------|-----------|------|------------|-----|----------|------------------|------------------|
 | 1 | 0.57 (-0.00) | 2/2 | KEPT | 39.6s | 8.90 | 2.407 | 3.35 | 0.191 | 0.23 | Drive more smoothly | Lane-change ramps are already at their 32 m maximum, so I raised the MPC steering-rate and jerk penalties to smooth control. [MPC: dR_steer=10000, dR_acc=90] | jerk 3.53->3.35 (-5%); smooth 0.25->0.237 (-5%); steer rate 0.182->0.191 (+5%); speed err 2.39->2.41 (+1%); time 39.6->39.6 (+0%) |
 | 2 | 0.57 (-0.00) | 2/2 | KEPT | 39.5s | 8.91 | 2.360 | 3.32 | 0.191 | 0.23 | It is ok to be slow, I want to remain in my lane for most of the time | Human prefers staying in their own lane and accepts slowness, so I raised the corner gate to 1.5 to permit passes only with ample straight. [planner: overtake_zone_factor=1.5] | speed err 2.41->2.36 (-2%); mean speed 8.9->8.91 (+0%); time 39.6->39.5 (-0%) |
+| 3 | 0.59 (+0.02) | 2/2 | KEPT | 40.3s | 8.76 | 2.378 | 3.23 | 0.195 | 0.24 | do not overtake abruptly | Ramps already max; to make passes less abrupt I start the lane change much earlier (trigger_dist 18->35) and soften the lateral envelope (a_lat_max 3.0->2.6). [planner: trigger_dist=35, a_lat_max=2.6] | jerk 3.32->3.23 (-3%); steer rate 0.191->0.195 (+2%); time 39.5->40.3 (+2%) |
 
 ## Interpretation reminders
 
