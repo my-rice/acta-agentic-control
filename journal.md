@@ -83,3 +83,19 @@ Frozen baseline parameters on the tuning scenario. race 39.6 s, mean v 8.88 m/s,
 **Preference check:** jerk 2.5->2.59 (+3%); speed err 1.51->1.5 (-0%); ax tracking 1.38->1.4 (+1%); mean speed 12.2->12.2 (+0%)
 
 **Confidence / warnings:** 0.6 / Corner speed caps (a_lat_max, a_long_max) are already at their bounds, so further corner-speed gain must come from tracking, which may raise jerk.; Longer occupancy of the opposing lane increases exposure; the corner gate and return rule remain the safety limit.; Solver deadline misses (3.5%) could grow if commands become more active; N remains 7.
+
+## Iteration 6 - keep (2026-09-29T13:06:02, claude-opus-5)
+
+**Feedback:** "done"
+
+**Agent reasoning:** Driver is satisfied, so I make only a minimal tracking refinement: slightly higher Q_cte to tighten path following without altering pace or comfort.
+
+**Hypothesis:** RMS cross-track error drops slightly; speed, jerk, steer rate and race time stay essentially unchanged.
+
+**Changes:** MPC: Q_cte 60->72
+
+**Outcome:** retained. race 28.8 s (+0.0), mean v 12.25 m/s (+0.02), jerk 2.64 m/s^3 (+0.05), min TTC 3.64 s (-0.09), min clearance 1.60 m (+0.00), overtakes 2/2.
+
+**Preference check:** jerk 2.59->2.64 (+2%); steer rate 0.195->0.195 (-0%); speed err 1.5->1.51 (+0%); ax tracking 1.4->1.39 (-0%); time 28.8->28.8 (+0%); cte 0.263->0.26 (-1%)
+
+**Confidence / warnings:** 0.62 / Driver signalled satisfaction; this is a deliberately minimal, near-neutral change since a proposal is required.; Solver deadline miss rate is 7.3% with peak 1.55 s solve time; if it grows, reduce N rather than cost weights.
