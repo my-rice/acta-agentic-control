@@ -19,3 +19,19 @@ Frozen baseline parameters on the tuning scenario. race 39.6 s, mean v 8.88 m/s,
 **Preference check:** jerk 3.53->3.35 (-5%); smooth 0.25->0.237 (-5%); steer rate 0.182->0.191 (+5%); speed err 2.39->2.41 (+1%); time 39.6->39.6 (+0%)
 
 **Confidence / warnings:** 0.72 / Solver deadline miss rate is already ~10% with peak 1.25 s; stiffer rate penalties may slightly increase solve effort — consider reducing N if this worsens.
+
+## Iteration 2 - keep (2026-09-29T13:14:04, claude-opus-5)
+
+**Feedback:** "It is ok to be slow, I want to remain in my lane for most of the time"
+
+**Agent reasoning:** Human prefers staying in their own lane and accepts slowness, so I raised the corner gate to 1.5 to permit passes only with ample straight.
+
+**Hypothesis:** Far fewer/later lane changes and less time in the opposing lane; longer race time and lower mean speed, no contact.
+
+**Changes:** planner: overtake_zone_factor 1->1.5
+
+**Outcome:** retained. race 39.5 s (-0.1), mean v 8.91 m/s (+0.01), jerk 3.32 m/s^3 (-0.03), min TTC 2.33 s (-0.00), min clearance 1.60 m (-0.01), overtakes 2/2.
+
+**Preference check:** speed err 2.41->2.36 (-2%); mean speed 8.9->8.91 (+0%); time 39.6->39.5 (-0%)
+
+**Confidence / warnings:** 0.68 / Feedback said 'most of the time', not 'never', so I delayed rather than disabled overtaking; if the human meant never overtake, set overtake_enabled=0 next.; Longer following at reduced speed may lengthen race time noticeably.
