@@ -28,6 +28,7 @@ Full feedback and every response/failure are also saved in `results.tsv`,
 | # | Diagnostic (Δ) | Overtakes | Outcome | Time | Mean v | Speed err | Jerk | Steer rate | CTE | Feedback | Parameter change | Preference check |
 |---|----------------|-----------|---------|------|--------|-----------|------|------------|-----|----------|------------------|------------------|
 | 1 | 0.53 (-0.05) | 2/2 | KEPT | 32.0s | 10.96 | 1.353 | 2.59 | 0.173 | 0.22 | I want to drive faster and get past these cars sooner. | Road is corner-speed limited and the pass was gated 117 steps by the corner gate, so I raise a_lat_max and relax the overtake zone factor. [planner: a_lat_max=3.8, overtake_zone_factor=0.85] | steer rate 0.182->0.173 (-5%); speed err 2.39->1.35 (-43%); mean speed 8.88->11 (+23%); time 39.6->32 (-19%); cte 0.223->0.217 (-3%) |
+| 2 | 0.60 (+0.08) | 2/2 | KEPT | 30.5s | 11.52 | 1.665 | 2.98 | 0.176 | 0.25 | you may drive more fast on straight roads | Feedback targets straight-road pace only; cruise_speed is the straight-segment target while corner caps stay governed by a_lat_max. [planner: cruise_speed=20] | speed err 1.35->1.67 (+23%); ax tracking 1.55->1.54 (-0%); mean speed 11->11.5 (+5%); time 32->30.5 (-5%) |
 
 ## Interpretation reminders
 

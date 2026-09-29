@@ -19,3 +19,19 @@ Frozen baseline parameters on the tuning scenario. race 39.6 s, mean v 8.88 m/s,
 **Preference check:** steer rate 0.182->0.173 (-5%); speed err 2.39->1.35 (-43%); mean speed 8.88->11 (+23%); time 39.6->32 (-19%); cte 0.223->0.217 (-3%)
 
 **Confidence / warnings:** 0.62 / Higher a_lat_max raises reference corner speed; watch rms_cross_track_err and max_road_boundary_violation_m for a worsening trend.; Lower overtake_zone_factor accepts passes on shorter straights; monitor min_body_clearance_m and same-lane TTC.; Solver deadline miss rate is already ~10% at N=7; faster driving may increase it (telemetry only).
+
+## Iteration 2 - keep (2026-09-29T12:54:01, claude-opus-5)
+
+**Feedback:** "you may drive more fast on straight roads"
+
+**Agent reasoning:** Feedback targets straight-road pace only; cruise_speed is the straight-segment target while corner caps stay governed by a_lat_max.
+
+**Hypothesis:** Higher peak/mean speed and shorter race time on straights, with corner behaviour, clearance and tracking largely unchanged.
+
+**Changes:** planner: cruise_speed 16->20
+
+**Outcome:** retained. race 30.5 s (-1.5), mean v 11.52 m/s (+0.56), jerk 2.98 m/s^3 (+0.39), min TTC 3.46 s (+0.00), min clearance 1.60 m (+0.00), overtakes 2/2.
+
+**Preference check:** speed err 1.35->1.67 (+23%); ax tracking 1.55->1.54 (-0%); mean speed 11->11.5 (+5%); time 32->30.5 (-5%)
+
+**Confidence / warnings:** 0.76 / Higher straight-line speed means larger decelerations into corners, which may raise jerk and speed-tracking error; solver deadline misses may also increase slightly.
