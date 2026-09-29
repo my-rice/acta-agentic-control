@@ -17,3 +17,9 @@ runs/
 .claude/
 .vscode/
 .idea/
+
+# LaTeX build files (docs/manual)
+docs/manual/*.aux
+docs/manual/*.log
+docs/manual/*.out
+docs/manual/*.toc

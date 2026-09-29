@@ -21,6 +21,10 @@ environment (no conda needed), a diagram of which script calls what, creating
 the git repository and remote, the baseline run, and the per-preference branch
 workflow.
 
+**Printable user manual:** [`docs/manual/manual.pdf`](docs/manual/manual.pdf)
+(LaTeX source `docs/manual/manual.tex`), covering the browser app with screenshots, the
+command line, which file calls which, and what the agent can and cannot change.
+
 You can drive the loop from the **terminal** (Part A) or from the **browser
 app** (Part B). Both do exactly the same thing and write the same files and
 commits. Setup (Section 1) is shared.
