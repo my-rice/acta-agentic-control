@@ -67,3 +67,19 @@ Frozen baseline parameters on the tuning scenario. race 39.6 s, mean v 8.88 m/s,
 **Preference check:** jerk 3.23->2.6 (-19%); speed err 2.38->1.07 (-55%); ax tracking 1.66->2.1 (+26%); mean speed 8.76->6.33 (-28%); time 40.3->-1 (-102%)
 
 **Confidence / warnings:** 0.72 / Follow-only mode means the ego is limited to the lead vehicle's speed; race time will grow substantially and the run may end at the time cap.; Higher R_acc/dR_acc slows speed-error correction; watch rms_speed_err and any growth in safety_override_rate.; Solver deadline miss rate remains high (0.78) with N=7 — telemetry only, but flagged as a trend.
+
+## Iteration 5 - keep (2026-09-29T13:31:15, claude-opus-5)
+
+**Feedback:** "That's comfortable now. You may still lower the speed, increase the gap to the car ahead"
+
+**Agent reasoning:** Human is comfortable but wants slower pace and more following room, so I lowered cruise_speed and raised the FOLLOW gap.
+
+**Hypothesis:** Mean speed drops and min distance to the lead car grows, with comfort metrics staying at least as good.
+
+**Changes:** planner: cruise_speed 16->12, acc_safe_d 10->14
+
+**Outcome:** retained. race -1.0 s (+0.0), mean v 4.36 m/s (-1.98), jerk 2.62 m/s^3 (+0.02), min TTC 1.56 s (-0.73), min clearance 6.86 m (+1.25), overtakes 0/2.
+
+**Preference check:** speed err 1.07->1.05 (-1%); mean speed 6.33->4.36 (-31%)
+
+**Confidence / warnings:** 0.82 / Mean speed is already limited by the slow fleet, so the cruise_speed reduction may have a small effect while the larger acc_safe_d dominates.; Solver deadline misses (1.4%) and ~300 ms average solve time persist; reduce N if this becomes a trend.

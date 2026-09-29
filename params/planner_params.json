@@ -1,7 +1,7 @@
 {
-  "cruise_speed": 16.0,
+  "cruise_speed": 12.0,
   "trigger_dist": 35.0,
-  "acc_safe_d": 10.0,
+  "acc_safe_d": 14.0,
   "acc_gain": 0.4,
   "lc_length": 32.0,
   "return_lc_length": 32.0,
