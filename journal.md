@@ -67,3 +67,19 @@ Frozen baseline parameters on the tuning scenario. race 39.6 s, mean v 8.88 m/s,
 **Preference check:** steer rate 0.175->0.194 (+11%); speed err 1.76->1.51 (-15%); mean speed 11.8->12.2 (+4%); time 29.8->28.8 (-3%)
 
 **Confidence / warnings:** 0.72 / a_lat_max is now at its upper bound; further corner-speed gains must come from cruise_speed or a_long_max.; Higher corner speed with 32 m ramps may increase cross-track error on the tighter bends; watch max_road_boundary_violation_m.
+
+## Iteration 5 - keep (2026-09-29T13:02:59, claude-opus-5)
+
+**Feedback:** "try not to slow down at corners, you may remain in the opposite lane for fast speed"
+
+**Agent reasoning:** a_lat_max/a_long_max are already maxed, so I sharpen speed tracking (higher Q_v, lower R_acc) to reduce corner slow-down, and raise return_front_gap so the ego stays in the passing lane until there is ample room.
+
+**Hypothesis:** Higher mean speed and lower speed error through corners with a slightly later return; jerk may rise modestly.
+
+**Changes:** planner: return_front_gap 15->22; MPC: Q_v 2000->3200, R_acc 1->0.4
+
+**Outcome:** retained. race 28.8 s (+0.0), mean v 12.23 m/s (+0.00), jerk 2.59 m/s^3 (+0.09), min TTC 3.73 s (+0.26), min clearance 1.60 m (-0.00), overtakes 2/2.
+
+**Preference check:** jerk 2.5->2.59 (+3%); speed err 1.51->1.5 (-0%); ax tracking 1.38->1.4 (+1%); mean speed 12.2->12.2 (+0%)
+
+**Confidence / warnings:** 0.6 / Corner speed caps (a_lat_max, a_long_max) are already at their bounds, so further corner-speed gain must come from tracking, which may raise jerk.; Longer occupancy of the opposing lane increases exposure; the corner gate and return rule remain the safety limit.; Solver deadline misses (3.5%) could grow if commands become more active; N remains 7.

@@ -6,7 +6,7 @@
   "lc_length": 32.0,
   "return_lc_length": 32.0,
   "pass_clear_dist": 10.0,
-  "return_front_gap": 15.0,
+  "return_front_gap": 22.0,
   "a_lat_max": 5.0,
   "a_long_max": 2.5,
   "overtake_enabled": 1.0,
