@@ -1,3 +1,4 @@
 iter	status	race_time_s	mean_v	max_v	rms_jerk	rms_steer_rate	rms_speed_err	min_ttc_s	min_clear_m	gate_blocked	overtakes	collisions	changes	feedback
 0	baseline	39.6	8.885	15.65	3.525	0.1815	2.394	2.339	1.606	117	2	0	-	-
 1	keep	38.7	9.071	15.65	2.875	0.1673	1.318	4.33	1.597	117	2	0	planner: acc_safe_d 10->14, trigger_dist 18->21	Keep a bigger gap to the car in front before you decide to pass.
+2	keep	45.3	7.732	11.23	2.842	0.1598	1.74	2.865	1.598	115	2	0	planner: cruise_speed 16->11	drive slow on straight road

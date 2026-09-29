@@ -28,6 +28,7 @@ Full feedback and every response/failure are also saved in `results.tsv`,
 | # | Diagnostic (Δ) | Overtakes | Outcome | Time | Mean v | Speed err | Jerk | Steer rate | CTE | Feedback | Parameter change | Preference check |
 |---|----------------|-----------|---------|------|--------|-----------|------|------------|-----|----------|------------------|------------------|
 | 1 | 0.43 (-0.14) | 2/2 | KEPT | 38.7s | 9.07 | 1.318 | 2.87 | 0.167 | 0.16 | Keep a bigger gap to the car in front before you decide to pass. | Raised the following gap held before passing (acc_safe_d) and the trigger gap so the lane change starts from farther behind the lead car. [planner: acc_safe_d=14, trigger_dist=21] | time 39.6->38.7 (-2%) |
+| 2 | 0.41 (-0.02) | 2/2 | KEPT | 45.3s | 7.73 | 1.740 | 2.84 | 0.160 | 0.15 | drive slow on straight road | Human wants slower travel on straight road, so I lowered cruise_speed, the direct straight-road target speed lever. [planner: cruise_speed=11] | jerk 2.87->2.84 (-1%); smooth 0.204->0.201 (-1%); steer rate 0.167->0.16 (-5%); speed err 1.32->1.74 (+32%); mean speed 9.07->7.73 (-15%); time 38.7->45.3 (+17% |
 
 ## Interpretation reminders
 
