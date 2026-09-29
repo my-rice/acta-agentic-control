@@ -8,7 +8,7 @@
   "pass_clear_dist": 10.0,
   "return_front_gap": 15.0,
   "a_lat_max": 3.0,
-  "a_long_max": 2.5,
+  "a_long_max": 1.2,
   "overtake_enabled": 1.0,
   "overtake_zone_factor": 1.0
 }

@@ -35,3 +35,19 @@ Frozen baseline parameters on the tuning scenario. race 39.6 s, mean v 8.88 m/s,
 **Preference check:** jerk 2.87->2.84 (-1%); smooth 0.204->0.201 (-1%); steer rate 0.167->0.16 (-5%); speed err 1.32->1.74 (+32%); mean speed 9.07->7.73 (-15%); time 38.7->45.3 (+17%)
 
 **Confidence / warnings:** 0.8 / Lower cruise speed may delay overtake starts and increase return_blocked or trigger_blocked steps; overtakes should still complete.
+
+## Iteration 3 - keep (2026-09-29T12:39:54, claude-opus-5)
+
+**Feedback:** "reduce velocity oscillations"
+
+**Agent reasoning:** Velocity oscillations come from an aggressive speed profile and lightly penalized acceleration changes, so I softened a_long_max and raised dR_acc/R_acc.
+
+**Hypothesis:** Smoother, less oscillatory speed trace: lower rms_jerk and ax_tracking_rms, with slightly longer race time.
+
+**Changes:** planner: a_long_max 2.5->1.2; MPC: dR_acc 30->90
+
+**Outcome:** retained. race -1.0 s (-46.3), mean v 7.40 m/s (-0.33), jerk 2.23 m/s^3 (-0.62), min TTC 2.63 s (-0.23), min clearance 1.60 m (+0.00), overtakes 1/2.
+
+**Preference check:** jerk 2.84->2.23 (-22%); smooth 0.201->0.158 (-22%); speed err 1.74->1.96 (+13%); ax tracking 2.12->1.98 (-6%); time 45.3->-1 (-102%)
+
+**Confidence / warnings:** 0.72 / Gentler a_long_max plus a higher jerk penalty may increase rms_speed_err slightly even though oscillation amplitude drops.; Solver deadline misses (1.3%) remain; if they grow, reduce N.
