@@ -1,0 +1,2 @@
+iteration	commit	goal_version	incumbent_run	guardrail_status	human_decision	feedback_id	val_benchmark_score	val_mean_cost	description
+0	9341cb07181d3476751e31121008776286a63c84	1	run_000	pass	baseline	feedback_0000	27957.88616461754	841.8363444010416	initial qualitative baseline incumbent

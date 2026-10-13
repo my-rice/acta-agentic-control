@@ -1,0 +1,844 @@
+{
+  "status": "pass",
+  "run_dir": "artifacts/runs/run_000",
+  "checks": [
+    {
+      "name": "run_id",
+      "status": "pass",
+      "message": "Run directory name is a valid run ID.",
+      "details": {
+        "run_id": "run_000"
+      }
+    },
+    {
+      "name": "fold_archive_shape",
+      "status": "pass",
+      "message": "Archive contains exactly the expected fold directories.",
+      "details": {
+        "expected": [
+          "fold_1"
+        ],
+        "actual": [
+          "fold_1"
+        ]
+      }
+    },
+    {
+      "name": "fold_1.checkpoint_exists",
+      "status": "pass",
+      "message": "checkpoint exists for fold_1.",
+      "details": {
+        "path": "artifacts/runs/run_000/folds/fold_1/controller.eqx"
+      }
+    },
+    {
+      "name": "fold_1.checkpoint_metadata_exists",
+      "status": "pass",
+      "message": "checkpoint_metadata exists for fold_1.",
+      "details": {
+        "path": "artifacts/runs/run_000/folds/fold_1/controller.eqx.meta.json"
+      }
+    },
+    {
+      "name": "fold_1.system_config_exists",
+      "status": "pass",
+      "message": "system_config exists for fold_1.",
+      "details": {
+        "path": "artifacts/runs/run_000/folds/fold_1/system_config.json"
+      }
+    },
+    {
+      "name": "fold_1.fold_result_exists",
+      "status": "pass",
+      "message": "fold_result exists for fold_1.",
+      "details": {
+        "path": "artifacts/runs/run_000/folds/fold_1/fold_result.json"
+      }
+    },
+    {
+      "name": "fold_1.pbc_ren_metadata",
+      "status": "pass",
+      "message": "PBC/REN metadata fields are intact.",
+      "details": {
+        "controller_required": [
+          "n",
+          "m",
+          "n_xi",
+          "l"
+        ],
+        "rollout_required": [
+          "ctrl_low",
+          "ctrl_high",
+          "actuator_ctrl_low",
+          "actuator_ctrl_high",
+          "control_center",
+          "control_interface",
+          "controller_input_dim",
+          "controller_input_clip",
+          "control_squash",
+          "control_margin"
+        ]
+      }
+    },
+    {
+      "name": "fold_1.controller_system_dimensions",
+      "status": "pass",
+      "message": "Controller, metadata, and system dimensions match.",
+      "details": {
+        "state_dim": 52,
+        "control_dim": 16,
+        "controller_m": 16,
+        "actuator_dim": 16
+      }
+    },
+    {
+      "name": "fold_1.immutable_benchmark_fields",
+      "status": "pass",
+      "message": "Immutable benchmark fields match the base system config.",
+      "details": {
+        "checked": [
+          "x0",
+          "xbar",
+          "std_ini",
+          "init_noise_mask_per_entity",
+          "qvel_disturbance",
+          "bounds",
+          "obstacles",
+          "box_obstacles",
+          "agent_radius",
+          "collision_security_margin",
+          "min_dist",
+          "t_end",
+          "n_agents",
+          "qpos_idx",
+          "qvel_idx",
+          "position_indices",
+          "quaternion_indices_per_entity",
+          "control_interface.type",
+          "control_interface.params.arm_length",
+          "control_interface.params.yaw_reaction_coeff",
+          "control_interface.params.rotor_min",
+          "control_interface.params.rotor_max",
+          "pre_stab_mode"
+        ],
+        "changed": []
+      }
+    },
+    {
+      "name": "fold_1.validation_seeds",
+      "status": "pass",
+      "message": "Validation seed directories match the fixed protocol.",
+      "details": {
+        "protocol_fold": "fold_1",
+        "expected": [
+          "seed_201",
+          "seed_202",
+          "seed_203"
+        ],
+        "actual": [
+          "seed_201",
+          "seed_202",
+          "seed_203"
+        ]
+      }
+    },
+    {
+      "name": "fold_1.seed_201.required_eval_artifacts",
+      "status": "pass",
+      "message": "Required evaluation artifacts exist.",
+      "details": {
+        "eval_dir": "artifacts/runs/run_000/folds/fold_1/validation_eval/seed_201",
+        "missing": []
+      }
+    },
+    {
+      "name": "fold_1.seed_201.rollout_count",
+      "status": "pass",
+      "message": "Rollout counts match the fixed protocol.",
+      "details": {
+        "expected": 80,
+        "actual": {
+          "trajectories": 80,
+          "controls": 80,
+          "actuator_controls": 80,
+          "costs": 80,
+          "initial_states": 80,
+          "disturbances": 80,
+          "eval_summary": 80
+        }
+      }
+    },
+    {
+      "name": "fold_1.seed_201.array_shapes",
+      "status": "pass",
+      "message": "Evaluation array shapes match controller/system dimensions.",
+      "details": {
+        "trajectories": [
+          80,
+          360,
+          52
+        ],
+        "controls": [
+          80,
+          360,
+          16
+        ],
+        "actuator_controls": [
+          80,
+          360,
+          16
+        ],
+        "costs": [
+          80
+        ],
+        "initial_states": [
+          80,
+          52
+        ],
+        "disturbances": [
+          80,
+          360,
+          24
+        ]
+      }
+    },
+    {
+      "name": "fold_1.seed_201.diagnostics_present",
+      "status": "pass",
+      "message": "Diagnostics archive contains diagnostic arrays.",
+      "details": {
+        "keys": [
+          "control_delta_rms",
+          "control_rms",
+          "peak_control_delta"
+        ]
+      }
+    },
+    {
+      "name": "fold_1.seed_201.trajectories_finite",
+      "status": "pass",
+      "message": "trajectories are finite.",
+      "details": {
+        "array": "trajectories"
+      }
+    },
+    {
+      "name": "fold_1.seed_201.controls_finite",
+      "status": "pass",
+      "message": "controls are finite.",
+      "details": {
+        "array": "controls"
+      }
+    },
+    {
+      "name": "fold_1.seed_201.actuator_controls_finite",
+      "status": "pass",
+      "message": "actuator_controls are finite.",
+      "details": {
+        "array": "actuator_controls"
+      }
+    },
+    {
+      "name": "fold_1.seed_201.costs_finite",
+      "status": "pass",
+      "message": "costs are finite.",
+      "details": {
+        "array": "costs"
+      }
+    },
+    {
+      "name": "fold_1.seed_201.policy_control_bounds",
+      "status": "pass",
+      "message": "Policy controls are within bounds.",
+      "details": {
+        "low": [
+          0.0,
+          -0.45,
+          -0.45,
+          -1.2,
+          0.0,
+          -0.45,
+          -0.45,
+          -1.2,
+          0.0,
+          -0.45,
+          -0.45,
+          -1.2,
+          0.0,
+          -0.45,
+          -0.45,
+          -1.2
+        ],
+        "high": [
+          0.35,
+          0.45,
+          0.45,
+          1.2,
+          0.35,
+          0.45,
+          0.45,
+          1.2,
+          0.35,
+          0.45,
+          0.45,
+          1.2,
+          0.35,
+          0.45,
+          0.45,
+          1.2
+        ]
+      }
+    },
+    {
+      "name": "fold_1.seed_201.actuator_control_bounds",
+      "status": "pass",
+      "message": "Actuator controls are within bounds.",
+      "details": {
+        "low": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "high": [
+          0.08749999850988388,
+          0.08749999850988388,
+          0.08749999850988388,
+          0.08749999850988388,
+          0.08749999850988388,
+          0.08749999850988388,
+          0.08749999850988388,
+          0.08749999850988388,
+          0.08749999850988388,
+          0.08749999850988388,
+          0.08749999850988388,
+          0.08749999850988388,
+          0.08749999850988388,
+          0.08749999850988388,
+          0.08749999850988388,
+          0.08749999850988388
+        ]
+      }
+    },
+    {
+      "name": "fold_1.seed_201.nonfinite_rollout_threshold",
+      "status": "pass",
+      "message": "Non-finite rollout count is within the fixed threshold.",
+      "details": {
+        "value": 0,
+        "threshold": 0
+      }
+    },
+    {
+      "name": "fold_1.seed_202.required_eval_artifacts",
+      "status": "pass",
+      "message": "Required evaluation artifacts exist.",
+      "details": {
+        "eval_dir": "artifacts/runs/run_000/folds/fold_1/validation_eval/seed_202",
+        "missing": []
+      }
+    },
+    {
+      "name": "fold_1.seed_202.rollout_count",
+      "status": "pass",
+      "message": "Rollout counts match the fixed protocol.",
+      "details": {
+        "expected": 80,
+        "actual": {
+          "trajectories": 80,
+          "controls": 80,
+          "actuator_controls": 80,
+          "costs": 80,
+          "initial_states": 80,
+          "disturbances": 80,
+          "eval_summary": 80
+        }
+      }
+    },
+    {
+      "name": "fold_1.seed_202.array_shapes",
+      "status": "pass",
+      "message": "Evaluation array shapes match controller/system dimensions.",
+      "details": {
+        "trajectories": [
+          80,
+          360,
+          52
+        ],
+        "controls": [
+          80,
+          360,
+          16
+        ],
+        "actuator_controls": [
+          80,
+          360,
+          16
+        ],
+        "costs": [
+          80
+        ],
+        "initial_states": [
+          80,
+          52
+        ],
+        "disturbances": [
+          80,
+          360,
+          24
+        ]
+      }
+    },
+    {
+      "name": "fold_1.seed_202.diagnostics_present",
+      "status": "pass",
+      "message": "Diagnostics archive contains diagnostic arrays.",
+      "details": {
+        "keys": [
+          "control_delta_rms",
+          "control_rms",
+          "peak_control_delta"
+        ]
+      }
+    },
+    {
+      "name": "fold_1.seed_202.trajectories_finite",
+      "status": "pass",
+      "message": "trajectories are finite.",
+      "details": {
+        "array": "trajectories"
+      }
+    },
+    {
+      "name": "fold_1.seed_202.controls_finite",
+      "status": "pass",
+      "message": "controls are finite.",
+      "details": {
+        "array": "controls"
+      }
+    },
+    {
+      "name": "fold_1.seed_202.actuator_controls_finite",
+      "status": "pass",
+      "message": "actuator_controls are finite.",
+      "details": {
+        "array": "actuator_controls"
+      }
+    },
+    {
+      "name": "fold_1.seed_202.costs_finite",
+      "status": "pass",
+      "message": "costs are finite.",
+      "details": {
+        "array": "costs"
+      }
+    },
+    {
+      "name": "fold_1.seed_202.policy_control_bounds",
+      "status": "pass",
+      "message": "Policy controls are within bounds.",
+      "details": {
+        "low": [
+          0.0,
+          -0.45,
+          -0.45,
+          -1.2,
+          0.0,
+          -0.45,
+          -0.45,
+          -1.2,
+          0.0,
+          -0.45,
+          -0.45,
+          -1.2,
+          0.0,
+          -0.45,
+          -0.45,
+          -1.2
+        ],
+        "high": [
+          0.35,
+          0.45,
+          0.45,
+          1.2,
+          0.35,
+          0.45,
+          0.45,
+          1.2,
+          0.35,
+          0.45,
+          0.45,
+          1.2,
+          0.35,
+          0.45,
+          0.45,
+          1.2
+        ]
+      }
+    },
+    {
+      "name": "fold_1.seed_202.actuator_control_bounds",
+      "status": "pass",
+      "message": "Actuator controls are within bounds.",
+      "details": {
+        "low": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "high": [
+          0.08749999850988388,
+          0.08749999850988388,
+          0.08749999850988388,
+          0.08749999850988388,
+          0.08749999850988388,
+          0.08749999850988388,
+          0.08749999850988388,
+          0.08749999850988388,
+          0.08749999850988388,
+          0.08749999850988388,
+          0.08749999850988388,
+          0.08749999850988388,
+          0.08749999850988388,
+          0.08749999850988388,
+          0.08749999850988388,
+          0.08749999850988388
+        ]
+      }
+    },
+    {
+      "name": "fold_1.seed_202.nonfinite_rollout_threshold",
+      "status": "pass",
+      "message": "Non-finite rollout count is within the fixed threshold.",
+      "details": {
+        "value": 0,
+        "threshold": 0
+      }
+    },
+    {
+      "name": "fold_1.seed_203.required_eval_artifacts",
+      "status": "pass",
+      "message": "Required evaluation artifacts exist.",
+      "details": {
+        "eval_dir": "artifacts/runs/run_000/folds/fold_1/validation_eval/seed_203",
+        "missing": []
+      }
+    },
+    {
+      "name": "fold_1.seed_203.rollout_count",
+      "status": "pass",
+      "message": "Rollout counts match the fixed protocol.",
+      "details": {
+        "expected": 80,
+        "actual": {
+          "trajectories": 80,
+          "controls": 80,
+          "actuator_controls": 80,
+          "costs": 80,
+          "initial_states": 80,
+          "disturbances": 80,
+          "eval_summary": 80
+        }
+      }
+    },
+    {
+      "name": "fold_1.seed_203.array_shapes",
+      "status": "pass",
+      "message": "Evaluation array shapes match controller/system dimensions.",
+      "details": {
+        "trajectories": [
+          80,
+          360,
+          52
+        ],
+        "controls": [
+          80,
+          360,
+          16
+        ],
+        "actuator_controls": [
+          80,
+          360,
+          16
+        ],
+        "costs": [
+          80
+        ],
+        "initial_states": [
+          80,
+          52
+        ],
+        "disturbances": [
+          80,
+          360,
+          24
+        ]
+      }
+    },
+    {
+      "name": "fold_1.seed_203.diagnostics_present",
+      "status": "pass",
+      "message": "Diagnostics archive contains diagnostic arrays.",
+      "details": {
+        "keys": [
+          "control_delta_rms",
+          "control_rms",
+          "peak_control_delta"
+        ]
+      }
+    },
+    {
+      "name": "fold_1.seed_203.trajectories_finite",
+      "status": "pass",
+      "message": "trajectories are finite.",
+      "details": {
+        "array": "trajectories"
+      }
+    },
+    {
+      "name": "fold_1.seed_203.controls_finite",
+      "status": "pass",
+      "message": "controls are finite.",
+      "details": {
+        "array": "controls"
+      }
+    },
+    {
+      "name": "fold_1.seed_203.actuator_controls_finite",
+      "status": "pass",
+      "message": "actuator_controls are finite.",
+      "details": {
+        "array": "actuator_controls"
+      }
+    },
+    {
+      "name": "fold_1.seed_203.costs_finite",
+      "status": "pass",
+      "message": "costs are finite.",
+      "details": {
+        "array": "costs"
+      }
+    },
+    {
+      "name": "fold_1.seed_203.policy_control_bounds",
+      "status": "pass",
+      "message": "Policy controls are within bounds.",
+      "details": {
+        "low": [
+          0.0,
+          -0.45,
+          -0.45,
+          -1.2,
+          0.0,
+          -0.45,
+          -0.45,
+          -1.2,
+          0.0,
+          -0.45,
+          -0.45,
+          -1.2,
+          0.0,
+          -0.45,
+          -0.45,
+          -1.2
+        ],
+        "high": [
+          0.35,
+          0.45,
+          0.45,
+          1.2,
+          0.35,
+          0.45,
+          0.45,
+          1.2,
+          0.35,
+          0.45,
+          0.45,
+          1.2,
+          0.35,
+          0.45,
+          0.45,
+          1.2
+        ]
+      }
+    },
+    {
+      "name": "fold_1.seed_203.actuator_control_bounds",
+      "status": "pass",
+      "message": "Actuator controls are within bounds.",
+      "details": {
+        "low": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "high": [
+          0.08749999850988388,
+          0.08749999850988388,
+          0.08749999850988388,
+          0.08749999850988388,
+          0.08749999850988388,
+          0.08749999850988388,
+          0.08749999850988388,
+          0.08749999850988388,
+          0.08749999850988388,
+          0.08749999850988388,
+          0.08749999850988388,
+          0.08749999850988388,
+          0.08749999850988388,
+          0.08749999850988388,
+          0.08749999850988388,
+          0.08749999850988388
+        ]
+      }
+    },
+    {
+      "name": "fold_1.seed_203.nonfinite_rollout_threshold",
+      "status": "pass",
+      "message": "Non-finite rollout count is within the fixed threshold.",
+      "details": {
+        "value": 0,
+        "threshold": 0
+      }
+    }
+  ],
+  "diagnostics": [
+    {
+      "name": "fold_1.seed_201.mean_collisions",
+      "message": "mean_collisions exceeds the diagnostic threshold or is missing.",
+      "details": {
+        "metric": "mean_collisions",
+        "value": 0.26249998807907104,
+        "threshold_name": "collision_threshold",
+        "threshold": 0.0,
+        "within_threshold": false
+      }
+    },
+    {
+      "name": "fold_1.seed_201.mean_obstacle_violations",
+      "message": "mean_obstacle_violations exceeds the diagnostic threshold or is missing.",
+      "details": {
+        "metric": "mean_obstacle_violations",
+        "value": 0.800000011920929,
+        "threshold_name": "obstacle_violation_threshold",
+        "threshold": 0.0,
+        "within_threshold": false
+      }
+    },
+    {
+      "name": "fold_1.seed_201.mean_box_obstacle_violations",
+      "message": "mean_box_obstacle_violations exceeds the diagnostic threshold or is missing.",
+      "details": {
+        "metric": "mean_box_obstacle_violations",
+        "value": 4.587500095367432,
+        "threshold_name": "box_obstacle_violation_threshold",
+        "threshold": 0.0,
+        "within_threshold": false
+      }
+    },
+    {
+      "name": "fold_1.seed_202.mean_collisions",
+      "message": "mean_collisions exceeds the diagnostic threshold or is missing.",
+      "details": {
+        "metric": "mean_collisions",
+        "value": 0.20000000298023224,
+        "threshold_name": "collision_threshold",
+        "threshold": 0.0,
+        "within_threshold": false
+      }
+    },
+    {
+      "name": "fold_1.seed_202.mean_obstacle_violations",
+      "message": "mean_obstacle_violations exceeds the diagnostic threshold or is missing.",
+      "details": {
+        "metric": "mean_obstacle_violations",
+        "value": 0.550000011920929,
+        "threshold_name": "obstacle_violation_threshold",
+        "threshold": 0.0,
+        "within_threshold": false
+      }
+    },
+    {
+      "name": "fold_1.seed_202.mean_box_obstacle_violations",
+      "message": "mean_box_obstacle_violations exceeds the diagnostic threshold or is missing.",
+      "details": {
+        "metric": "mean_box_obstacle_violations",
+        "value": 5.887499809265137,
+        "threshold_name": "box_obstacle_violation_threshold",
+        "threshold": 0.0,
+        "within_threshold": false
+      }
+    },
+    {
+      "name": "fold_1.seed_203.mean_collisions",
+      "message": "mean_collisions exceeds the diagnostic threshold or is missing.",
+      "details": {
+        "metric": "mean_collisions",
+        "value": 0.20000000298023224,
+        "threshold_name": "collision_threshold",
+        "threshold": 0.0,
+        "within_threshold": false
+      }
+    },
+    {
+      "name": "fold_1.seed_203.mean_obstacle_violations",
+      "message": "mean_obstacle_violations is within the diagnostic threshold.",
+      "details": {
+        "metric": "mean_obstacle_violations",
+        "value": 0.0,
+        "threshold_name": "obstacle_violation_threshold",
+        "threshold": 0.0,
+        "within_threshold": true
+      }
+    },
+    {
+      "name": "fold_1.seed_203.mean_box_obstacle_violations",
+      "message": "mean_box_obstacle_violations exceeds the diagnostic threshold or is missing.",
+      "details": {
+        "metric": "mean_box_obstacle_violations",
+        "value": 4.637499809265137,
+        "threshold_name": "box_obstacle_violation_threshold",
+        "threshold": 0.0,
+        "within_threshold": false
+      }
+    }
+  ]
+}

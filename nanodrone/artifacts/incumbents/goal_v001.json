@@ -1,0 +1,8 @@
+{
+  "goal_version": 1,
+  "run_id": "run_000",
+  "commit": "9341cb07181d3476751e31121008776286a63c84",
+  "folds": {
+    "fold_1": "../runs/run_000/folds/fold_1/controller.eqx"
+  }
+}
