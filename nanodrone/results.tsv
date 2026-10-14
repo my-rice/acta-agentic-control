@@ -2,3 +2,4 @@ iteration	commit	goal_version	incumbent_run	guardrail_status	human_decision	feed
 0	9341cb07181d3476751e31121008776286a63c84	1	run_000	pass	baseline	feedback_0000	27957.88616461754	841.8363444010416	initial qualitative baseline incumbent
 1	5411ab1e8338110241431a96fd8d515e29650c1d	1	run_001	pass	accept	feedback_0001	29565.853390586377	519.5293579101562	mean objective, REN n_xi=24, l=24, lr=3e-05, margin=0.05, state_l2_terminal=8, alpha_terminal=0
 2	f4ed65f9f09dc9d73b389f3aff83ea5f40ddf419	1	run_002	pass	accept	feedback_0002	614.7471588795383	514.2702840169271	mean objective, REN n_xi=24, l=24, lr=3e-05, margin=0.05, state_l2_terminal=8, alpha_terminal=0
+3	dec888906e33688964b42a70ef2cc40abdb253d0	1	run_002	pass	mixed	feedback_0003	749.1146140863499	553.3468627929688	mean objective, REN n_xi=24, l=24, lr=3e-05, margin=0.05, state_l2_terminal=8, alpha_terminal=0

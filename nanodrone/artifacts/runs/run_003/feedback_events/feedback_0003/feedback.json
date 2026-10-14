@@ -1,0 +1,53 @@
+{
+  "feedback_id": "feedback_0003",
+  "run_id": "run_003",
+  "goal_version": 1,
+  "incumbent_run": "run_002",
+  "candidate_run": "run_003",
+  "overall_judgment": "similar",
+  "axis_judgments": [
+    {
+      "axis": "smoothness",
+      "preferred_label": "candidate",
+      "preferred_run": "run_003",
+      "strength": "weak",
+      "evidence_refs": [],
+      "observation": "Some metrics improve slightly with the Candidate, such as smoothness, which is good."
+    },
+    {
+      "axis": "safe_success",
+      "preferred_label": "incumbent",
+      "preferred_run": "run_002",
+      "strength": "weak",
+      "evidence_refs": [],
+      "observation": "In general there are fewer safe successes with the Candidate."
+    },
+    {
+      "axis": "obstacle_clearance",
+      "preferred_label": "none",
+      "preferred_run": null,
+      "strength": "weak",
+      "evidence_refs": [],
+      "observation": "The purple drone passes through a floating obstacle in the hard case for the Candidate; the same happened for the Incumbent."
+    }
+  ],
+  "observations": [
+    "Some metrics improve slightly, such as smoothness, which is good.",
+    "In general there are fewer safe successes with the Candidate.",
+    "Drones occasionally still pass through the floating obstacles; in the hard case it was the purple drone.",
+    "The human checked the Incumbent and the same pass-through happened there.",
+    "Likely a tie: no significant improvement, but some directions were promising.",
+    "There is still work to do; the agent should reason on the next steps."
+  ],
+  "goal_updates": [],
+  "requested_evidence": [],
+  "human_confidence": "medium",
+  "agent_interpretations": [
+    "Overall judgment recorded as similar (tie) from the human's statement 'This is thus likely a tie'.",
+    "'Some directions were promising' is not an explicit authorization to use run_003 as the next parent; the incumbent run_002 remains the parent.",
+    "Floating-obstacle (ellipsoid) pass-through is present in both controllers and is the remaining visible safety issue."
+  ],
+  "needs_confirmation": false,
+  "confirmed": true,
+  "review_revision": "review_001"
+}
