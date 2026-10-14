@@ -1,0 +1,51 @@
+{
+  "feedback_id": "feedback_0001",
+  "run_id": "run_001",
+  "goal_version": 1,
+  "incumbent_run": "run_000",
+  "candidate_run": "run_001",
+  "overall_judgment": "candidate_better",
+  "axis_judgments": [
+    {
+      "axis": "settling",
+      "preferred_label": "candidate",
+      "preferred_run": "run_001",
+      "strength": "strong",
+      "evidence_refs": [],
+      "observation": "Candidate is considerably better at settling, settling in almost 100% of the cases and with lower settling time."
+    },
+    {
+      "axis": "obstacle_clearance",
+      "preferred_label": "candidate",
+      "preferred_run": "run_001",
+      "strength": "strong",
+      "evidence_refs": [],
+      "observation": "Candidate is considerably better on obstacle violations; over half of the settled cases are safe."
+    },
+    {
+      "axis": "inter_drone_clearance",
+      "preferred_label": "incumbent",
+      "preferred_run": "run_000",
+      "strength": "medium",
+      "evidence_refs": [],
+      "observation": "Inter-drone clearance is worse for the Candidate; in several videos drones collide, notably the purple and orange ones."
+    }
+  ],
+  "observations": [
+    "Candidate settles in almost 100% of the cases and lowers the settling time.",
+    "Candidate is considerably better on obstacle violations; over half of the settled cases are safe.",
+    "In several Candidate videos drones collide, notably the purple and orange ones.",
+    "Candidate inter-drone clearance is worse than the Incumbent's.",
+    "The human would in general like safer driving."
+  ],
+  "goal_updates": [],
+  "requested_evidence": [],
+  "human_confidence": "medium",
+  "agent_interpretations": [
+    "Overall judgment inferred as candidate_better: the human describes the Candidate as considerably better on settling (the main problem in feedback_0000) and on obstacle violations, with inter-drone clearance as the regression; the human asked the agent to infer the decision.",
+    "'Safer driving' is a preference on how to pursue the existing safety_margin goal, not a change of what the goals are. It steers the next proposal toward inter-drone separation while preserving settling."
+  ],
+  "needs_confirmation": false,
+  "confirmed": true,
+  "review_revision": "review_001"
+}
