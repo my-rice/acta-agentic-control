@@ -1,0 +1,53 @@
+{
+  "feedback_id": "feedback_0002",
+  "run_id": "run_002",
+  "goal_version": 1,
+  "incumbent_run": "run_001",
+  "candidate_run": "run_002",
+  "overall_judgment": "candidate_better",
+  "axis_judgments": [
+    {
+      "axis": "settling",
+      "preferred_label": "none",
+      "preferred_run": null,
+      "strength": "medium",
+      "evidence_refs": [],
+      "observation": "General settling remains reliable with the Candidate."
+    },
+    {
+      "axis": "inter_drone_clearance",
+      "preferred_label": "candidate",
+      "preferred_run": "run_002",
+      "strength": "medium",
+      "evidence_refs": [],
+      "observation": "Separation between drones has improved with the Candidate."
+    },
+    {
+      "axis": "safe_success",
+      "preferred_label": "candidate",
+      "preferred_run": "run_002",
+      "strength": "medium",
+      "evidence_refs": [],
+      "observation": "The safe-success rate is higher with the Candidate."
+    }
+  ],
+  "observations": [
+    "The candidate is good.",
+    "General settling remains reliable.",
+    "Separation between drones has improved.",
+    "The safe-success rate is higher.",
+    "Obstacle clearance still needs attention.",
+    "Now that settling is working well, the human would prioritize smoother trajectories and more comfortable safety margins over reductions in settling time.",
+    "The human is happy to accept slightly slower arrivals if the drones follow smooth, well-separated arcs and still settle reliably."
+  ],
+  "goal_updates": [],
+  "requested_evidence": [],
+  "human_confidence": "medium",
+  "agent_interpretations": [
+    "Overall judgment inferred as candidate_better from 'The candidate is good' and the listed improvements.",
+    "The stated preference (smoother trajectories and comfortable safety margins over shorter settling time; slightly slower arrivals acceptable) is guidance for the next proposals."
+  ],
+  "needs_confirmation": false,
+  "confirmed": true,
+  "review_revision": "review_001"
+}
