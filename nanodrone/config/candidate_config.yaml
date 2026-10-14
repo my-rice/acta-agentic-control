@@ -17,19 +17,19 @@ controller_input_clip: 1.0
 control_margin: 0.05
 alpha_terminal: 0.0
 pre_stab_K: 0.05
-pre_stab_kp_xy: 0.014
-pre_stab_kd_xy: 0.06
+pre_stab_kp_xy: 0.08
+pre_stab_kd_xy: 0.16
 pre_stab_kp_z: 0.18
 pre_stab_kd_z: 0.07
-pre_stab_max_tilt: 0.04
+pre_stab_max_tilt: 0.10
 pre_stab_max_thrust_delta: 0.055
-pre_stab_kp_yaw: 0.5
+pre_stab_kp_yaw: 0.7
 pre_stab_max_yaw_rate: 1.0
-roll_kp: 0.00008
-roll_kd: 0.00002
-pitch_kp: 0.00008
-pitch_kd: 0.00002
-yaw_rate_kp: 0.000004
+roll_kp: 0.0004
+roll_kd: 0.00016
+pitch_kp: 0.0004
+pitch_kd: 0.00016
+yaw_rate_kp: 0.00005
 q_diag_per_entity:
   - 222.22
   - 240.0
@@ -54,5 +54,5 @@ loss_weights:
   control_l2_running: 0.00005
   pairwise_distance_barrier_running: 4.0
   ellipsoid_obstacle_running: 2200.0
-  box_obstacle_running: 4000.0
+  box_obstacle_running: 8000.0
   box_bounds_running: 2400.0
