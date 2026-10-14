@@ -1,0 +1,33 @@
+{
+  "feedback_id": "feedback_0000",
+  "feedback_type": "baseline",
+  "run_id": "run_000",
+  "goal_version": 1,
+  "observations": [
+    "Drones arrive near their target areas but keep drifting in and out of the target region significantly.",
+    "Only 21.7% of rollouts settle, and those that settle usually do so very late and not safely.",
+    "The blue drone passes through a pillar in the hard-case and worst-safety examples.",
+    "There are few safe successes."
+  ],
+  "desirable_behaviors": [
+    "Drones reach the vicinity of their target areas."
+  ],
+  "undesirable_behaviors": [
+    "Drifting in and out of the target region instead of holding position.",
+    "Late settling.",
+    "Passing through a pillar (blue drone, hard-case and worst-safety examples)."
+  ],
+  "priority_or_tradeoff_updates": [
+    "Settling (arrive and hold position reliably) is the main problem and primary priority.",
+    "Safety needs attention alongside settling."
+  ],
+  "requested_evidence": [],
+  "human_confidence": "medium",
+  "agent_interpretations": [
+    "The human identifies settling (arriving and holding position) as the main problem and asks that safety be addressed alongside it; no change to the behavioral goals was requested."
+  ],
+  "goal_updates": [],
+  "confirmed": true,
+  "candidate_run": "run_000",
+  "incumbent_run": "run_000"
+}
