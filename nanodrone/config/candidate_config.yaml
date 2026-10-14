@@ -52,7 +52,7 @@ loss_weights:
   state_l2_running: 1.0
   state_l2_terminal: 8.0
   control_l2_running: 0.00005
-  pairwise_distance_barrier_running: 4.0
+  pairwise_distance_barrier_running: 40.0
   ellipsoid_obstacle_running: 2200.0
   box_obstacle_running: 8000.0
   box_bounds_running: 2400.0
