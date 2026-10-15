@@ -1,0 +1,53 @@
+{
+  "feedback_id": "feedback_0007",
+  "run_id": "run_007",
+  "goal_version": 1,
+  "incumbent_run": "run_006",
+  "candidate_run": "run_007",
+  "overall_judgment": "candidate_better",
+  "axis_judgments": [
+    {
+      "axis": "safe_success",
+      "preferred_label": "candidate",
+      "preferred_run": "run_007",
+      "strength": "strong",
+      "evidence_refs": [],
+      "observation": "Safe successes have improved substantially with the Candidate."
+    },
+    {
+      "axis": "settling",
+      "preferred_label": "none",
+      "preferred_run": null,
+      "strength": "medium",
+      "evidence_refs": [],
+      "observation": "Settling remains reliable."
+    },
+    {
+      "axis": "smoothness",
+      "preferred_label": "candidate",
+      "preferred_run": "run_007",
+      "strength": "medium",
+      "evidence_refs": [],
+      "observation": "The Candidate's motion is smoother."
+    }
+  ],
+  "observations": [
+    "The human accepts the Candidate.",
+    "Safe successes have improved substantially.",
+    "Settling remains reliable.",
+    "The motion is smoother.",
+    "The purple drone still passes through a floating obstacle in the hard case.",
+    "Requested next focus: preserve current settling performance and smoothness while improving safety in difficult encounters.",
+    "A modest increase in control effort is acceptable if it improves clearance, but not a large increase."
+  ],
+  "goal_updates": [],
+  "requested_evidence": [],
+  "human_confidence": "high",
+  "agent_interpretations": [
+    "Overall judgment candidate_better from the explicit 'I accept the candidate'.",
+    "The effort allowance and requested focus are guidance for the next proposal within the current goals, not a goal change."
+  ],
+  "needs_confirmation": false,
+  "confirmed": true,
+  "review_revision": "review_001"
+}
