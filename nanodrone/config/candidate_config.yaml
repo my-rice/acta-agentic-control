@@ -45,7 +45,7 @@ q_diag_per_entity:
   - 1.25
   - 0.85
 controller_input_scales:
-  imc_residual: 1.0
+  imc_residual: 25.0
 controller_input_clips:
   imc_residual: null
 loss_weights:
