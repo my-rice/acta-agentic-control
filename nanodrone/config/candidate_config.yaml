@@ -13,7 +13,7 @@ l: 24
 std_ini_param: 0.003
 output_amplification: 0.02
 psi_u_inner_output_gain: 12.0
-controller_input_clip: 1.0
+controller_input_clip: 2.0
 control_margin: 0.05
 alpha_terminal: 0.0
 pre_stab_K: 0.05
@@ -45,7 +45,7 @@ q_diag_per_entity:
   - 1.25
   - 0.85
 controller_input_scales:
-  imc_residual: 25.0
+  imc_residual: 50.0
 controller_input_clips:
   imc_residual: null
 loss_weights:
