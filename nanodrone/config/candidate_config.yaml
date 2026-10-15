@@ -1,4 +1,4 @@
-objective: mean
+objective: cvar
 cvar_alpha: 0.25
 softmax_beta: 10.0
 learning_rate: 0.00003
@@ -21,7 +21,7 @@ pre_stab_kp_xy: 0.08
 pre_stab_kd_xy: 0.16
 pre_stab_kp_z: 0.18
 pre_stab_kd_z: 0.07
-pre_stab_max_tilt: 0.07
+pre_stab_max_tilt: 0.10
 pre_stab_max_thrust_delta: 0.055
 pre_stab_kp_yaw: 0.7
 pre_stab_max_yaw_rate: 1.0
@@ -53,6 +53,6 @@ loss_weights:
   state_l2_terminal: 8.0
   control_l2_running: 0.00005
   pairwise_distance_barrier_running: 40.0
-  ellipsoid_obstacle_running: 3300.0
-  box_obstacle_running: 12000.0
+  ellipsoid_obstacle_running: 2200.0
+  box_obstacle_running: 8000.0
   box_bounds_running: 2400.0
