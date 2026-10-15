@@ -1,0 +1,325 @@
+{
+  "candidate_run": "run_005",
+  "incumbent_run": "run_002",
+  "goal_version": 1,
+  "evidence_selection_mode": "focused_global",
+  "max_evidence_items": 5,
+  "pairing": {
+    "status": "pass",
+    "checks": [
+      {
+        "fold": "fold_1",
+        "validation_seed": 201,
+        "rollout_count": 80,
+        "initial_states_match": true,
+        "disturbances_match": true
+      },
+      {
+        "fold": "fold_1",
+        "validation_seed": 202,
+        "rollout_count": 80,
+        "initial_states_match": true,
+        "disturbances_match": true
+      },
+      {
+        "fold": "fold_1",
+        "validation_seed": 203,
+        "rollout_count": 80,
+        "initial_states_match": true,
+        "disturbances_match": true
+      }
+    ]
+  },
+  "evidence": [
+    {
+      "evidence_id": "ev_run_005_f1_r60_representative",
+      "category": "representative",
+      "fold": "fold_1",
+      "validation_seed": 201,
+      "rollout_index": 60,
+      "selection_notes": {
+        "basis": "median_paired_difficulty"
+      },
+      "diagnostics": {
+        "run_005": {
+          "actuator_saturation": 0.03125,
+          "arrival_time_spread": 52.0,
+          "boundary_clearance": 0.050580954790115366,
+          "control_delta_rms": 0.0822768285870552,
+          "control_effort": 69.46665751615963,
+          "control_rms": 0.1728837788105011,
+          "control_smoothness": 109.90985012026493,
+          "final_goal_distance": 0.07352719639990611,
+          "final_position_error": 0.07352719639990611,
+          "min_inter_drone_clearance": 0.08744928750613194,
+          "min_obstacle_clearance": 0.042253664442753705,
+          "min_pairwise_distance": 0.19994928750613195,
+          "policy_saturation": 0.03246527777777778,
+          "safety_margin": 0.042253664442753705,
+          "saturation_fraction": 0.03246527777777778,
+          "selection_score": 2.713527196399906,
+          "settled": 1.0,
+          "settling_time": 264.0,
+          "success_class_index": 0.0,
+          "time_to_goal": 128.0,
+          "tracking_rmse": 0.642492503564163
+        },
+        "run_002": {
+          "actuator_saturation": 0.021875,
+          "arrival_time_spread": 64.0,
+          "boundary_clearance": 0.04800531888008119,
+          "control_delta_rms": 0.05497819930315018,
+          "control_effort": 61.33854740432673,
+          "control_rms": 0.1687825322151184,
+          "control_smoothness": 73.95961662586171,
+          "final_goal_distance": 0.06336825832222082,
+          "final_position_error": 0.06336825832222082,
+          "min_inter_drone_clearance": 0.09780239160708322,
+          "min_obstacle_clearance": 0.06342406778605772,
+          "min_pairwise_distance": 0.21030239160708322,
+          "policy_saturation": 0.027604166666666666,
+          "safety_margin": 0.04800531888008119,
+          "saturation_fraction": 0.027604166666666666,
+          "selection_score": 1.5033682583222208,
+          "settled": 1.0,
+          "settling_time": 144.0,
+          "success_class_index": 0.0,
+          "time_to_goal": 144.0,
+          "tracking_rmse": 0.6475745144021757
+        }
+      }
+    },
+    {
+      "evidence_id": "ev_run_005_f1_r67_hard_case",
+      "category": "hard_case",
+      "fold": "fold_1",
+      "validation_seed": 202,
+      "rollout_index": 67,
+      "selection_notes": {
+        "basis": "highest_paired_difficulty"
+      },
+      "diagnostics": {
+        "run_005": {
+          "actuator_saturation": 0.028993055555555557,
+          "arrival_time_spread": 23.0,
+          "boundary_clearance": 0.012233959674835253,
+          "control_delta_rms": 0.08314771950244904,
+          "control_effort": 69.41646104839671,
+          "control_rms": 0.17277054488658905,
+          "control_smoothness": 110.94130466634998,
+          "final_goal_distance": 0.06730689068455424,
+          "final_position_error": 0.06730689068455424,
+          "min_inter_drone_clearance": 0.1101850329026186,
+          "min_obstacle_clearance": -0.9292999591602462,
+          "min_pairwise_distance": 0.2226850329026186,
+          "policy_saturation": 0.029513888888888888,
+          "safety_margin": -0.9292999591602462,
+          "saturation_fraction": 0.029513888888888888,
+          "selection_score": 95.75730280670918,
+          "settled": 1.0,
+          "settling_time": 276.0,
+          "success_class_index": 1.0,
+          "time_to_goal": 152.0,
+          "tracking_rmse": 0.6702708052057023
+        },
+        "run_002": {
+          "actuator_saturation": 0.022743055555555555,
+          "arrival_time_spread": 30.0,
+          "boundary_clearance": 0.020699726581573534,
+          "control_delta_rms": 0.05379007011651993,
+          "control_effort": 61.649340428197085,
+          "control_rms": 0.1688816398382187,
+          "control_smoothness": 72.2666145073164,
+          "final_goal_distance": 0.04012306574945715,
+          "final_position_error": 0.04012306574945715,
+          "min_inter_drone_clearance": 0.08899668967708417,
+          "min_obstacle_clearance": -0.5439035826249601,
+          "min_pairwise_distance": 0.20149668967708417,
+          "policy_saturation": 0.027604166666666666,
+          "safety_margin": -0.5439035826249601,
+          "saturation_fraction": 0.027604166666666666,
+          "selection_score": 55.920481328245465,
+          "settled": 1.0,
+          "settling_time": 149.0,
+          "success_class_index": 1.0,
+          "time_to_goal": 149.0,
+          "tracking_rmse": 0.666618424838719
+        }
+      }
+    },
+    {
+      "evidence_id": "ev_run_005_f1_r74_candidate_advantage",
+      "category": "candidate_advantage",
+      "fold": "fold_1",
+      "validation_seed": 202,
+      "rollout_index": 74,
+      "selection_notes": {
+        "basis": "candidate_lower_selection_score_than_incumbent"
+      },
+      "diagnostics": {
+        "run_005": {
+          "actuator_saturation": 0.03211805555555555,
+          "arrival_time_spread": 80.0,
+          "boundary_clearance": 0.020678626537323046,
+          "control_delta_rms": 0.08488017320632935,
+          "control_effort": 69.3165300393465,
+          "control_rms": 0.17277808487415314,
+          "control_smoothness": 113.65499193727752,
+          "final_goal_distance": 0.09720281162505821,
+          "final_position_error": 0.09720281162505821,
+          "min_inter_drone_clearance": 0.10064308235194518,
+          "min_obstacle_clearance": 0.047949451903165415,
+          "min_pairwise_distance": 0.21314308235194518,
+          "policy_saturation": 0.030729166666666665,
+          "safety_margin": 0.020678626537323046,
+          "saturation_fraction": 0.03211805555555555,
+          "selection_score": 1.6072028116250583,
+          "settled": 1.0,
+          "settling_time": 151.0,
+          "success_class_index": 0.0,
+          "time_to_goal": 151.0,
+          "tracking_rmse": 0.6494415284814072
+        },
+        "run_002": {
+          "actuator_saturation": 0.026909722222222224,
+          "arrival_time_spread": 79.0,
+          "boundary_clearance": -0.047156644821166945,
+          "control_delta_rms": 0.05374179035425186,
+          "control_effort": 61.198895057819236,
+          "control_rms": 0.1686907857656479,
+          "control_smoothness": 72.10046825545476,
+          "final_goal_distance": 0.05008720480664551,
+          "final_position_error": 0.05008720480664551,
+          "min_inter_drone_clearance": 0.1295886766272939,
+          "min_obstacle_clearance": 0.06113854296544959,
+          "min_pairwise_distance": 0.2420886766272939,
+          "policy_saturation": 0.02795138888888889,
+          "safety_margin": -0.047156644821166945,
+          "saturation_fraction": 0.02795138888888889,
+          "selection_score": 6.50575168692334,
+          "settled": 1.0,
+          "settling_time": 174.0,
+          "success_class_index": 1.0,
+          "time_to_goal": 150.0,
+          "tracking_rmse": 0.6538083104074236
+        }
+      }
+    },
+    {
+      "evidence_id": "ev_run_005_f1_r38_incumbent_advantage",
+      "category": "incumbent_advantage",
+      "fold": "fold_1",
+      "validation_seed": 201,
+      "rollout_index": 38,
+      "selection_notes": {
+        "basis": "incumbent_lower_selection_score_than_candidate"
+      },
+      "diagnostics": {
+        "run_005": {
+          "actuator_saturation": 0.03090277777777778,
+          "arrival_time_spread": 87.0,
+          "boundary_clearance": 0.052854395151138316,
+          "control_delta_rms": 0.08484219014644623,
+          "control_effort": 69.64657442880971,
+          "control_rms": 0.17284464836120605,
+          "control_smoothness": 113.57384278578162,
+          "final_goal_distance": 0.03877380900956477,
+          "final_position_error": 0.03877380900956477,
+          "min_inter_drone_clearance": 0.08458648933611153,
+          "min_obstacle_clearance": -0.549568505838469,
+          "min_pairwise_distance": 0.19708648933611153,
+          "policy_saturation": 0.028819444444444446,
+          "safety_margin": -0.549568505838469,
+          "saturation_fraction": 0.03090277777777778,
+          "selection_score": 56.72562439285646,
+          "settled": 1.0,
+          "settling_time": 173.0,
+          "success_class_index": 1.0,
+          "time_to_goal": 161.0,
+          "tracking_rmse": 0.6585263285356643
+        },
+        "run_002": {
+          "actuator_saturation": 0.025868055555555554,
+          "arrival_time_spread": 82.0,
+          "boundary_clearance": 0.05079281949996949,
+          "control_delta_rms": 0.05391618609428406,
+          "control_effort": 61.7402988224503,
+          "control_rms": 0.1688896119594574,
+          "control_smoothness": 72.55909340152353,
+          "final_goal_distance": 0.04099632595775238,
+          "final_position_error": 0.04099632595775238,
+          "min_inter_drone_clearance": 0.07463027416142896,
+          "min_obstacle_clearance": 0.06052363371235474,
+          "min_pairwise_distance": 0.18713027416142897,
+          "policy_saturation": 0.028819444444444446,
+          "safety_margin": 0.05079281949996949,
+          "saturation_fraction": 0.028819444444444446,
+          "selection_score": 1.5809963259577524,
+          "settled": 1.0,
+          "settling_time": 154.0,
+          "success_class_index": 0.0,
+          "time_to_goal": 154.0,
+          "tracking_rmse": 0.6546718671738329
+        }
+      }
+    },
+    {
+      "evidence_id": "ev_run_005_f1_r58_safety_or_feedback_focus",
+      "category": "safety_or_feedback_focus",
+      "fold": "fold_1",
+      "validation_seed": 202,
+      "rollout_index": 58,
+      "selection_notes": {
+        "basis": "lowest_safety_margin"
+      },
+      "diagnostics": {
+        "run_005": {
+          "actuator_saturation": 0.028993055555555557,
+          "arrival_time_spread": 83.0,
+          "boundary_clearance": 0.049839383602142344,
+          "control_delta_rms": 0.08491962403059006,
+          "control_effort": 69.4719882880478,
+          "control_rms": 0.17279104888439178,
+          "control_smoothness": 113.28638241495793,
+          "final_goal_distance": 0.08407257102119864,
+          "final_position_error": 0.08407257102119864,
+          "min_inter_drone_clearance": 0.09822470483971109,
+          "min_obstacle_clearance": -0.5449341074502017,
+          "min_pairwise_distance": 0.2107247048397111,
+          "policy_saturation": 0.029861111111111113,
+          "safety_margin": -0.5449341074502017,
+          "saturation_fraction": 0.029861111111111113,
+          "selection_score": 57.227483316041365,
+          "settled": 1.0,
+          "settling_time": 265.0,
+          "success_class_index": 1.0,
+          "time_to_goal": 162.0,
+          "tracking_rmse": 0.6617437070603482
+        },
+        "run_002": {
+          "actuator_saturation": 0.025694444444444443,
+          "arrival_time_spread": 82.0,
+          "boundary_clearance": 0.04802930974960328,
+          "control_delta_rms": 0.05390883609652519,
+          "control_effort": 60.87706642485724,
+          "control_rms": 0.1684465855360031,
+          "control_smoothness": 72.63652474191035,
+          "final_goal_distance": 0.03591456669229918,
+          "final_position_error": 0.03591456669229918,
+          "min_inter_drone_clearance": 0.09703694217071611,
+          "min_obstacle_clearance": -0.01615886020660401,
+          "min_pairwise_distance": 0.2095369421707161,
+          "policy_saturation": 0.027430555555555555,
+          "safety_margin": -0.01615886020660401,
+          "saturation_fraction": 0.027430555555555555,
+          "selection_score": 3.2418005873527003,
+          "settled": 1.0,
+          "settling_time": 159.0,
+          "success_class_index": 1.0,
+          "time_to_goal": 159.0,
+          "tracking_rmse": 0.6591598145931327
+        }
+      }
+    }
+  ]
+}

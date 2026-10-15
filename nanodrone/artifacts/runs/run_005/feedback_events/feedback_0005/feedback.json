@@ -1,0 +1,61 @@
+{
+  "feedback_id": "feedback_0005",
+  "run_id": "run_005",
+  "goal_version": 1,
+  "incumbent_run": "run_002",
+  "candidate_run": "run_005",
+  "overall_judgment": "incumbent_better",
+  "axis_judgments": [
+    {
+      "axis": "inter_drone_clearance",
+      "preferred_label": "none",
+      "preferred_run": null,
+      "strength": "weak",
+      "evidence_refs": [],
+      "observation": "The Candidate maintains good separation between drones."
+    },
+    {
+      "axis": "safe_success",
+      "preferred_label": "incumbent",
+      "preferred_run": "run_002",
+      "strength": "medium",
+      "evidence_refs": [],
+      "observation": "Safe successes are lower with the Candidate."
+    },
+    {
+      "axis": "obstacle_clearance",
+      "preferred_label": "incumbent",
+      "preferred_run": "run_002",
+      "strength": "medium",
+      "evidence_refs": [],
+      "observation": "Obstacle collisions are worse with the Candidate."
+    },
+    {
+      "axis": "smoothness",
+      "preferred_label": "incumbent",
+      "preferred_run": "run_002",
+      "strength": "medium",
+      "evidence_refs": [],
+      "observation": "The Candidate's motion is less smooth."
+    }
+  ],
+  "observations": [
+    "The Candidate maintains good separation between drones.",
+    "Safe successes are lower with the Candidate.",
+    "Obstacle collisions are worse with the Candidate.",
+    "The Candidate's motion is less smooth.",
+    "This does not look like an improvement.",
+    "Before proposing another candidate, the agent should step back and reassess the remaining failures, what to address, and what previous runs established, reviewing relevant evidence, training behavior and files, distinguishing supported explanations from hypotheses, and using that analysis to justify the next change.",
+    "Priorities remain reliable settling, safe clearance, and smooth trajectories."
+  ],
+  "goal_updates": [],
+  "requested_evidence": [],
+  "human_confidence": "medium",
+  "agent_interpretations": [
+    "Overall judgment incumbent_better from 'This does not look like an improvement' with regressions on safe success, obstacle collisions and smoothness.",
+    "The request to reassess is a process instruction for the next proposal, not a goal change; priorities restated match the current goals."
+  ],
+  "needs_confirmation": false,
+  "confirmed": true,
+  "review_revision": "review_001"
+}
