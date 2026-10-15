@@ -1,0 +1,52 @@
+{
+  "feedback_id": "feedback_0006",
+  "run_id": "run_006",
+  "goal_version": 1,
+  "incumbent_run": "run_002",
+  "candidate_run": "run_006",
+  "overall_judgment": "candidate_better",
+  "axis_judgments": [
+    {
+      "axis": "settling",
+      "preferred_label": "none",
+      "preferred_run": null,
+      "strength": "medium",
+      "evidence_refs": [],
+      "observation": "The Candidate settles reliably as before."
+    },
+    {
+      "axis": "safe_success",
+      "preferred_label": "candidate",
+      "preferred_run": "run_006",
+      "strength": "medium",
+      "evidence_refs": [],
+      "observation": "Safe successes have improved with the Candidate."
+    },
+    {
+      "axis": "control_effort",
+      "preferred_label": "candidate",
+      "preferred_run": "run_006",
+      "strength": "medium",
+      "evidence_refs": [],
+      "observation": "The lower command effort of the Candidate is welcome."
+    }
+  ],
+  "observations": [
+    "The Candidate settles reliably as before.",
+    "Safe successes have improved.",
+    "The lower command effort is welcome.",
+    "A floating-obstacle collision is still visible in the hard-case video (purple vehicle).",
+    "The obstacle diagnostics show that these encounters remain a problem.",
+    "Next focus requested: improve obstacle clearance, including the difficult cases, while preserving reliable settling and the safety gains already achieved."
+  ],
+  "goal_updates": [],
+  "requested_evidence": [],
+  "human_confidence": "medium",
+  "agent_interpretations": [
+    "Overall judgment candidate_better from 'Nice' and the listed improvements; the remaining floating-obstacle encounters are an open issue, not a reason to keep the incumbent.",
+    "The requested focus on obstacle clearance is guidance for the next proposal within the current goals, not a goal change."
+  ],
+  "needs_confirmation": false,
+  "confirmed": true,
+  "review_revision": "review_001"
+}
