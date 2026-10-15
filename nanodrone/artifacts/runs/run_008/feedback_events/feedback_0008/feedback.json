@@ -1,0 +1,68 @@
+{
+  "feedback_id": "feedback_0008",
+  "run_id": "run_008",
+  "goal_version": 1,
+  "incumbent_run": "run_007",
+  "candidate_run": "run_008",
+  "overall_judgment": "mixed",
+  "axis_judgments": [
+    {
+      "axis": "floating_obstacle_avoidance_hard_case",
+      "preferred_label": "candidate",
+      "preferred_run": "run_008",
+      "strength": "strong",
+      "evidence_refs": [],
+      "observation": "The purple drone now avoids the floating obstacle in the hard case, which had been the target for a while."
+    },
+    {
+      "axis": "smoothness",
+      "preferred_label": "candidate",
+      "preferred_run": "run_008",
+      "strength": "medium",
+      "evidence_refs": [],
+      "observation": "The smoother commands are welcome."
+    },
+    {
+      "axis": "safe_success",
+      "preferred_label": "incumbent",
+      "preferred_run": "run_007",
+      "strength": "weak",
+      "evidence_refs": [],
+      "observation": "Slightly lower overall safe-success rate with the Candidate."
+    },
+    {
+      "axis": "pillar_clearance",
+      "preferred_label": "incumbent",
+      "preferred_run": "run_007",
+      "strength": "medium",
+      "evidence_refs": [],
+      "observation": "Increased pillar violations with the Candidate."
+    },
+    {
+      "axis": "inter_drone_clearance",
+      "preferred_label": "incumbent",
+      "preferred_run": "run_007",
+      "strength": "medium",
+      "evidence_refs": [],
+      "observation": "Reduced inter-drone clearance with the Candidate."
+    }
+  ],
+  "observations": [
+    "Mixed overall.",
+    "Important improvement: the purple drone now avoids the floating obstacle in the hard case.",
+    "The smoother commands are welcome.",
+    "Slightly lower overall safe-success rate, increased pillar violations and reduced inter-drone clearance keep the human from calling it clearly an improvement.",
+    "The insight from this attempt should be retained when planning future candidates; the direction was not necessarily wrong.",
+    "Requested: a more targeted, better-balanced change that preserves the improved obstacle avoidance while addressing the safety regressions and maintaining reliable settling, with similar approaches or not."
+  ],
+  "goal_updates": [],
+  "requested_evidence": [],
+  "human_confidence": "medium",
+  "agent_interpretations": [
+    "Overall judgment mixed, as stated by the human; the incumbent run_007 is retained.",
+    "The request to retain the insight is not an explicit authorization to use run_008 as the next parent; the next candidate starts from run_007 and draws on run_008's evidence."
+  ],
+  "needs_confirmation": false,
+  "confirmed": true,
+  "review_revision": "review_001"
+}

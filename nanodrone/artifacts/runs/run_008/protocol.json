@@ -1,0 +1,109 @@
+{
+  "benchmark_name": "PBC_Crazyflie4Medium",
+  "system_name": "crazyflies4_medium",
+  "xml_path": "assets/mjcf/crazyflies4_medium.xml",
+  "base_system_config_path": "assets/config/crazyflies4_medium.json",
+  "seed": 42,
+  "num_seed_runs": 1,
+  "num_folds": 1,
+  "folds": [
+    {
+      "name": "fold_1",
+      "train_seed": 101,
+      "validation_seeds": [
+        201,
+        202,
+        203
+      ]
+    }
+  ],
+  "test_seeds": [
+    1901
+  ],
+  "validation_metric": "benchmark_score",
+  "validation_period": 1,
+  "validation_score_weights": {
+    "nonfinite_rollouts": 1000000.0,
+    "mean_collisions": 100000.0,
+    "mean_obstacle_violations": 1000.0,
+    "mean_box_obstacle_violations": 1000.0,
+    "negative_min_obstacle_margin": 100.0,
+    "negative_min_box_obstacle_margin": 100.0,
+    "mean_time_to_goal": 1.0,
+    "mean_final_goal_distance": 10.0,
+    "max_final_goal_distance": 5.0
+  },
+  "time_to_goal_radius": 0.12,
+  "time_to_goal_failure_value": "t_end",
+  "base_path": "artifacts/working/cached_data",
+  "checkpoint_path": "artifacts/working/checkpoints/run_008",
+  "eval_path": "artifacts/working/eval/run_008",
+  "log_dir": "artifacts/working/logs/run_008",
+  "generated_config_dir": "artifacts/working/generated_configs/run_008",
+  "n_train": 512,
+  "n_valid": 256,
+  "validation_n_rollouts": 80,
+  "validation_eval_batch_size": 12,
+  "inference_timing_repeats": 10,
+  "test_n_rollouts": 192,
+  "test_eval_batch_size": 6,
+  "evaluation_platform": "cpu",
+  "fold_time_budget_seconds": 7200.0,
+  "resample_train_batch": false,
+  "control_squash": true,
+  "immutable_protocol_keys": [
+    "x0",
+    "xbar",
+    "std_ini",
+    "init_noise_mask_per_entity",
+    "qvel_disturbance",
+    "bounds",
+    "obstacles",
+    "box_obstacles",
+    "agent_radius",
+    "collision_security_margin",
+    "min_dist",
+    "t_end",
+    "n_agents",
+    "qpos_idx",
+    "qvel_idx",
+    "position_indices",
+    "quaternion_indices_per_entity",
+    "control_interface.type",
+    "control_interface.params.arm_length",
+    "control_interface.params.yaw_reaction_coeff",
+    "control_interface.params.rotor_min",
+    "control_interface.params.rotor_max",
+    "pre_stab_mode",
+    "resample_train_batch",
+    "validation_period",
+    "validation_score_weights",
+    "time_to_goal_radius",
+    "time_to_goal_failure_value",
+    "inference_timing_repeats",
+    "evaluation_platform"
+  ],
+  "launch_environment": {
+    "python": "3.12.13",
+    "packages": {
+      "jax": "0.10.0",
+      "jaxlib": "0.10.0",
+      "mujoco": "3.7.0",
+      "mujoco-mjx": "3.7.0",
+      "equinox": "0.13.7",
+      "optax": "0.2.8",
+      "numpy": "2.4.4"
+    },
+    "XLA_PYTHON_CLIENT_PREALLOCATE": "false",
+    "XLA_PYTHON_CLIENT_MEM_FRACTION": "0.70",
+    "JAX_PLATFORMS": "cuda",
+    "requested_training_platform": "cuda",
+    "jax_platform": "gpu",
+    "jax_devices": [
+      {
+        "platform": "gpu",
+        "device_kind": "NVIDIA RTX PRO 500 Blackwell Generation Laptop GPU"
+      }
+    ]
+  }
+}
