@@ -1,7 +1,7 @@
-objective: cvar
+objective: mean
 cvar_alpha: 0.25
 softmax_beta: 10.0
-learning_rate: 0.00003
+learning_rate: 0.0001
 epochs: 1000000
 early_stopping_epsilon: null
 early_stopping_patience: 6
