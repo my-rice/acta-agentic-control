@@ -1,0 +1,62 @@
+{
+  "feedback_id": "feedback_0004",
+  "run_id": "run_004",
+  "goal_version": 1,
+  "incumbent_run": "run_002",
+  "candidate_run": "run_004",
+  "overall_judgment": "incumbent_better",
+  "axis_judgments": [
+    {
+      "axis": "inter_drone_clearance",
+      "preferred_label": "candidate",
+      "preferred_run": "run_004",
+      "strength": "weak",
+      "evidence_refs": [],
+      "observation": "The Candidate keeps the drones well separated."
+    },
+    {
+      "axis": "settling",
+      "preferred_label": "incumbent",
+      "preferred_run": "run_002",
+      "strength": "strong",
+      "evidence_refs": [],
+      "observation": "Settling is much slower and less reliable with the Candidate."
+    },
+    {
+      "axis": "safe_success",
+      "preferred_label": "incumbent",
+      "preferred_run": "run_002",
+      "strength": "strong",
+      "evidence_refs": [],
+      "observation": "The safe-success rate has dropped substantially with the Candidate."
+    },
+    {
+      "axis": "obstacle_clearance",
+      "preferred_label": "candidate",
+      "preferred_run": "run_004",
+      "strength": "weak",
+      "evidence_refs": [],
+      "observation": "Typical obstacle clearance improves with the Candidate, but this does not outweigh the regressions."
+    }
+  ],
+  "observations": [
+    "It was better before (Incumbent).",
+    "The Candidate keeps the drones well separated.",
+    "With the Candidate, settling is much slower and less reliable.",
+    "The safe-success rate has dropped substantially.",
+    "The improvement in typical obstacle clearance does not outweigh those regressions.",
+    "Perhaps this approach needs more training time to work well, but that is only a hypothesis; within the available budget, the Candidate is clearly worse overall.",
+    "The same problems still stand: safe settling and overall obstacle safety need to improve."
+  ],
+  "goal_updates": [],
+  "requested_evidence": [],
+  "human_confidence": "high",
+  "agent_interpretations": [
+    "Overall judgment incumbent_better from 'it was better before' and 'clearly worse overall'; human confidence recorded as high from 'clearly worse'.",
+    "The human's suggestion that CVaR may need more training time is recorded as a human hypothesis, not as a request; the 7,200 s budget is frozen.",
+    "Next-step focus: safe settling and overall obstacle safety, from the incumbent run_002."
+  ],
+  "needs_confirmation": false,
+  "confirmed": true,
+  "review_revision": "review_001"
+}
