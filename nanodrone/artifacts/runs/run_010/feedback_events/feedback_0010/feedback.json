@@ -1,0 +1,85 @@
+{
+  "feedback_id": "feedback_0010",
+  "run_id": "run_010",
+  "goal_version": 1,
+  "incumbent_run": "run_007",
+  "candidate_run": "run_010",
+  "overall_judgment": "candidate_better",
+  "axis_judgments": [
+    {
+      "axis": "floating_obstacle_avoidance_hard_case",
+      "preferred_label": "candidate",
+      "preferred_run": "run_010",
+      "strength": "strong",
+      "evidence_refs": [],
+      "observation": "The Candidate resolves the earlier hard-case encounter."
+    },
+    {
+      "axis": "safe_success",
+      "preferred_label": "none",
+      "preferred_run": null,
+      "strength": "medium",
+      "evidence_refs": [],
+      "observation": "The Candidate maintains the incumbent's safe-success rate."
+    },
+    {
+      "axis": "settling",
+      "preferred_label": "none",
+      "preferred_run": null,
+      "strength": "medium",
+      "evidence_refs": [],
+      "observation": "Reliable settling is maintained."
+    },
+    {
+      "axis": "typical_clearance",
+      "preferred_label": "candidate",
+      "preferred_run": "run_010",
+      "strength": "medium",
+      "evidence_refs": [],
+      "observation": "Improved typical clearances are welcome."
+    },
+    {
+      "axis": "smoothness",
+      "preferred_label": "candidate",
+      "preferred_run": "run_010",
+      "strength": "medium",
+      "evidence_refs": [],
+      "observation": "Smoother motion is welcome."
+    },
+    {
+      "axis": "inter_drone_contacts",
+      "preferred_label": "incumbent",
+      "preferred_run": "run_007",
+      "strength": "medium",
+      "evidence_refs": [],
+      "observation": "Increased drone contacts with the Candidate remain concerning."
+    },
+    {
+      "axis": "floating_obstacle_encounters_elsewhere",
+      "preferred_label": "incumbent",
+      "preferred_run": "run_007",
+      "strength": "medium",
+      "evidence_refs": [],
+      "observation": "Worse floating-obstacle encounters elsewhere remain concerning."
+    }
+  ],
+  "observations": [
+    "The human accepts the Candidate.",
+    "It resolves the earlier hard-case encounter while maintaining the incumbent's safe-success rate and reliable settling.",
+    "Improved typical clearances and smoother motion are welcome.",
+    "Important: increased drone contacts and worse floating-obstacle encounters elsewhere remain concerning.",
+    "For around 3 candidates metrics have been traded for one another, barely improving one thing and barely hindering another; the remaining failures should be fixed instead.",
+    "Use this candidate as the new starting point and focus on the remaining failures, preserving the gains already achieved.",
+    "A modest increase in effort is acceptable if it improves overall safety; the human has said this before, but effort keeps decreasing; effort reduction is good but a lower priority for now."
+  ],
+  "goal_updates": [],
+  "requested_evidence": [],
+  "human_confidence": "high",
+  "agent_interpretations": [
+    "Overall judgment candidate_better from the explicit 'I accept the candidate'; run_010 becomes the parent.",
+    "The human signals that recent candidates traded metrics; the next proposal should target the specific remaining failure mechanisms (drone contacts, floating-obstacle encounters) and may use more control effort."
+  ],
+  "needs_confirmation": false,
+  "confirmed": true,
+  "review_revision": "review_001"
+}

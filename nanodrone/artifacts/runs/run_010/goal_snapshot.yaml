@@ -1,0 +1,33 @@
+goal_version: 1
+campaign: qualitative_crazyflie
+fixed_task_reference: crazyflies4_medium
+
+preferences:
+  - id: task_completion
+    description: Reach assigned goals while preserving the fixed safety protocol.
+    priority: high
+    scope: all_drones_all_validation_scenarios
+    status: active
+    introduced_by: initial_goal
+  - id: safety_margin
+    description: Maintain clearance from other drones, ellipsoid obstacles, box obstacles, and room bounds.
+    priority: high
+    scope: all_drones_all_validation_scenarios
+    status: active
+    introduced_by: initial_goal
+  - id: smoothness
+    description: Avoid abrupt control changes and visibly sharp corrections.
+    priority: medium
+    scope: all_drones_all_validation_scenarios
+    status: active
+    introduced_by: initial_goal
+
+tradeoffs: []
+hard_behavioral_constraints: []
+current_search_focus:
+  description: Establish the mean-objective qualitative baseline and collect initial behavioral feedback.
+  based_on:
+    - initial_goal
+open_questions:
+  - id: initial_priorities
+    question: Which visible behaviors should matter most after reviewing the baseline evidence?
