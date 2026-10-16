@@ -1,0 +1,61 @@
+{
+  "feedback_id": "feedback_0009",
+  "run_id": "run_009",
+  "goal_version": 1,
+  "incumbent_run": "run_007",
+  "candidate_run": "run_009",
+  "overall_judgment": "mixed",
+  "axis_judgments": [
+    {
+      "axis": "floating_obstacle_avoidance_hard_case",
+      "preferred_label": "candidate",
+      "preferred_run": "run_009",
+      "strength": "strong",
+      "evidence_refs": [],
+      "observation": "The hard-case improvement is valuable: the purple drone avoids the floating obstacle again."
+    },
+    {
+      "axis": "inter_drone_clearance",
+      "preferred_label": "candidate",
+      "preferred_run": "run_009",
+      "strength": "medium",
+      "evidence_refs": [],
+      "observation": "Separation between drones is better."
+    },
+    {
+      "axis": "safe_success",
+      "preferred_label": "incumbent",
+      "preferred_run": "run_007",
+      "strength": "medium",
+      "evidence_refs": [],
+      "observation": "Overall safe successes have fallen further, below both the incumbent and run_008."
+    },
+    {
+      "axis": "pillar_and_boundary_clearance",
+      "preferred_label": "incumbent",
+      "preferred_run": "run_007",
+      "strength": "medium",
+      "evidence_refs": [],
+      "observation": "Worse pillar and boundary clearance."
+    }
+  ],
+  "observations": [
+    "The purple drone avoids the floating obstacle in the hard case again; this improvement is valuable.",
+    "Separation between drones is better.",
+    "Given run_008's results too, the human supposes this is the right direction.",
+    "Overall safe successes have fallen further, below both the incumbent and run_008, with worse pillar and boundary clearance.",
+    "Retain the useful insight from runs 8 and 9, but reassess why improving that side creates failures elsewhere.",
+    "Safety takes priority over further effort reductions; a modest increase in effort is acceptable if it improves overall safety while preserving reliable settling and smooth motion."
+  ],
+  "goal_updates": [],
+  "requested_evidence": [],
+  "human_confidence": "medium",
+  "agent_interpretations": [
+    "Overall judgment mixed: valued hard-case and separation improvements, but lower overall safe success with worse pillar and boundary clearance; the incumbent run_007 is retained.",
+    "'Retain the insight from runs 8 and 9' is not an explicit authorization of run_008 or run_009 as parent; the next candidate starts from run_007 and uses their evidence.",
+    "The request to reassess why improvements on one side cause failures elsewhere is a process instruction for the next proposal."
+  ],
+  "needs_confirmation": false,
+  "confirmed": true,
+  "review_revision": "review_001"
+}

@@ -1,0 +1,85 @@
+{
+  "run_id": "run_009",
+  "status": "decided",
+  "status_history": [
+    {
+      "status": "proposed",
+      "at": "2026-10-15T22:37:51+02:00"
+    },
+    {
+      "status": "training",
+      "at": "2026-10-15T22:37:51+02:00"
+    },
+    {
+      "status": "evaluated",
+      "at": "2026-10-16T00:38:54+02:00"
+    },
+    {
+      "status": "awaiting_feedback",
+      "at": "2026-10-16T00:48:10+02:00"
+    },
+    {
+      "status": "feedback_recorded",
+      "at": "2026-10-16T13:27:52+02:00"
+    },
+    {
+      "status": "decided",
+      "at": "2026-10-16T13:27:54+02:00"
+    }
+  ],
+  "goal_version": 1,
+  "commit": "7eecda8b69932458b014d9be0aa222f2bec762fd",
+  "candidate_description": "mean objective, REN n_xi=24, l=24, lr=3e-05, margin=0.05, state_l2_terminal=8, alpha_terminal=0",
+  "started_at": "2026-10-15T22:37:51+02:00",
+  "updated_at": "2026-10-16T13:27:54+02:00",
+  "validation_summary_path": "seed_validation_summary.json",
+  "guardrail_status": "pass",
+  "guardrails_path": "guardrails.json",
+  "fold_time_budget_seconds": 7200.0,
+  "launch_environment": {
+    "python": "3.12.13",
+    "packages": {
+      "jax": "0.10.0",
+      "jaxlib": "0.10.0",
+      "mujoco": "3.7.0",
+      "mujoco-mjx": "3.7.0",
+      "equinox": "0.13.7",
+      "optax": "0.2.8",
+      "numpy": "2.4.4"
+    },
+    "XLA_PYTHON_CLIENT_PREALLOCATE": "false",
+    "XLA_PYTHON_CLIENT_MEM_FRACTION": "0.70",
+    "JAX_PLATFORMS": "cuda",
+    "requested_training_platform": "cuda",
+    "jax_platform": "gpu",
+    "jax_devices": [
+      {
+        "platform": "gpu",
+        "device_kind": "NVIDIA RTX PRO 500 Blackwell Generation Laptop GPU"
+      }
+    ]
+  },
+  "timed_out_folds": [
+    "fold_1"
+  ],
+  "validation_benchmark_score_mean": 2008.056878958146,
+  "validation_mean_cost_mean": 629.9877319335938,
+  "incumbent_run": "run_007",
+  "proposal_path": "proposal.md",
+  "review_manifest_path": "evidence/reviews/review_001/manifest.json",
+  "review_report_path": "evidence/reviews/review_001/report.md",
+  "review_revision": "review_001",
+  "feedback_id": "feedback_0009",
+  "raw_feedback_path": "feedback_events/feedback_0009/raw.md",
+  "feedback_path": "feedback_events/feedback_0009/feedback.json",
+  "feedback_ids": [
+    "feedback_0009"
+  ],
+  "decision_path": "decision_events/feedback_0009.json",
+  "human_decision": "mixed",
+  "controller_decision": "mixed",
+  "current_review_revision": "review_001",
+  "review_frozen": true,
+  "current_feedback_id": "feedback_0009",
+  "current_decision_feedback_id": "feedback_0009"
+}
