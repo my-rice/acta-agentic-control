@@ -1,0 +1,52 @@
+{
+  "feedback_id": "feedback_0011",
+  "run_id": "run_011",
+  "goal_version": 1,
+  "incumbent_run": "run_010",
+  "candidate_run": "run_011",
+  "overall_judgment": "incumbent_better",
+  "axis_judgments": [
+    {
+      "axis": "inter_drone_contacts",
+      "preferred_label": "candidate",
+      "preferred_run": "run_011",
+      "strength": "medium",
+      "evidence_refs": [],
+      "observation": "Eliminating drone contacts is a useful improvement."
+    },
+    {
+      "axis": "safe_success",
+      "preferred_label": "none",
+      "preferred_run": null,
+      "strength": "medium",
+      "evidence_refs": [],
+      "observation": "Overall safe success has not improved."
+    },
+    {
+      "axis": "obstacle_encounters",
+      "preferred_label": "none",
+      "preferred_run": null,
+      "strength": "medium",
+      "evidence_refs": [],
+      "observation": "Obstacle encounters remain."
+    }
+  ],
+  "observations": [
+    "Eliminating drone contacts is a useful improvement.",
+    "Overall safe success has not improved and obstacle encounters remain.",
+    "Recent candidates keep exchanging one safety problem for another; the human would keep the incumbent.",
+    "Requested: reassess the remaining failures and propose a more substantive, bold, coherent change within the tuning policy rather than another small adjustment of the same weights; explain what previous runs support, what remains hypothetical, and why the change should improve overall safety rather than move failures elsewhere.",
+    "Preserve reliable settling and reasonably smooth trajectories.",
+    "A modest increase in effort is acceptable; reducing effort further is not a priority."
+  ],
+  "goal_updates": [],
+  "requested_evidence": [],
+  "human_confidence": "high",
+  "agent_interpretations": [
+    "Overall judgment incumbent_better from 'I would keep the incumbent'; run_010 remains incumbent and parent.",
+    "The request for a bold change is a process instruction for the next proposal within the current goals and tuning policy."
+  ],
+  "needs_confirmation": false,
+  "confirmed": true,
+  "review_revision": "review_001"
+}

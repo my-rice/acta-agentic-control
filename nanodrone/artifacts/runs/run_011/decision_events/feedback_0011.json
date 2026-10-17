@@ -1,0 +1,29 @@
+{
+  "decision_id": "decision_feedback_0011",
+  "created_at": "2026-10-17T10:42:43+02:00",
+  "candidate_run": "run_011",
+  "previous_incumbent_run": "run_010",
+  "post_decision_incumbent_run": "run_010",
+  "goal_version": 1,
+  "feedback_id": "feedback_0011",
+  "derived_decision": "reject",
+  "controller_decision": "reject",
+  "human_decision": "reject",
+  "decision_reason": "human_preferred_incumbent",
+  "explicit_override": false,
+  "promotes_candidate": false,
+  "goal_changed": false,
+  "selected_evidence_ids": [
+    "ev_run_011_f1_r03_representative",
+    "ev_run_011_f1_r12_hard_case",
+    "ev_run_011_f1_r48_candidate_advantage",
+    "ev_run_011_f1_r67_incumbent_advantage",
+    "ev_run_011_f1_r50_safety_or_feedback_focus"
+  ],
+  "paths": {
+    "raw_feedback": "../feedback_events/feedback_0011/raw.md",
+    "structured_feedback": "../feedback_events/feedback_0011/feedback.json",
+    "manifest": "../evidence/reviews/review_001/manifest.json",
+    "report": "../evidence/reviews/review_001/report.md"
+  }
+}
