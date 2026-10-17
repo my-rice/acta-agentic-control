@@ -1,0 +1,60 @@
+{
+  "feedback_id": "feedback_0012",
+  "run_id": "run_012",
+  "goal_version": 1,
+  "incumbent_run": "run_010",
+  "candidate_run": "run_012",
+  "overall_judgment": "candidate_better",
+  "axis_judgments": [
+    {
+      "axis": "settling",
+      "preferred_label": "none",
+      "preferred_run": null,
+      "strength": "medium",
+      "evidence_refs": [],
+      "observation": "Reliable settling is preserved."
+    },
+    {
+      "axis": "inter_drone_contacts",
+      "preferred_label": "candidate",
+      "preferred_run": "run_012",
+      "strength": "strong",
+      "evidence_refs": [],
+      "observation": "Drone contacts are eliminated."
+    },
+    {
+      "axis": "floating_obstacle_clearance",
+      "preferred_label": "candidate",
+      "preferred_run": "run_012",
+      "strength": "strong",
+      "evidence_refs": [],
+      "observation": "Floating-obstacle violations are eliminated."
+    },
+    {
+      "axis": "control_effort",
+      "preferred_label": "candidate",
+      "preferred_run": "run_012",
+      "strength": "weak",
+      "evidence_refs": [],
+      "observation": "The lower command effort is welcome."
+    }
+  ],
+  "observations": [
+    "Reliable settling is preserved.",
+    "Eliminating both drone contacts and floating-obstacle violations is a good improvement.",
+    "The lower command effort is welcome.",
+    "Pillar clearance still needs attention.",
+    "Next: focus on the remaining safety failures while preserving these gains; a modest increase in effort remains acceptable.",
+    "The controller is basically already acceptable; the human would like to see a final improvement on overall safety."
+  ],
+  "goal_updates": [],
+  "requested_evidence": [],
+  "human_confidence": "high",
+  "agent_interpretations": [
+    "Overall judgment candidate_better from 'Nice' and the listed eliminations of contacts and floating-obstacle violations; run_012 becomes the incumbent and parent.",
+    "The human signals one final improvement attempt focused on remaining safety failures, mainly pillar clearance."
+  ],
+  "needs_confirmation": false,
+  "confirmed": true,
+  "review_revision": "review_001"
+}

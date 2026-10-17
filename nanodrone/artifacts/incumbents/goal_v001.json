@@ -1,8 +1,8 @@
 {
   "goal_version": 1,
-  "run_id": "run_010",
-  "commit": "e30217c2842d2a2e12f1352dbaadb49ebfe06a11",
+  "run_id": "run_012",
+  "commit": "79a6ebce9203ead96f5d7a0bd0a58ab8328f5866",
   "folds": {
-    "fold_1": "../runs/run_010/folds/fold_1/controller.eqx"
+    "fold_1": "../runs/run_012/folds/fold_1/controller.eqx"
   }
 }
