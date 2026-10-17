@@ -1,7 +1,7 @@
-objective: mean
-cvar_alpha: 0.25
+objective: cvar
+cvar_alpha: 0.40
 softmax_beta: 10.0
-learning_rate: 0.00003
+learning_rate: 0.001
 epochs: 1000000
 early_stopping_epsilon: null
 early_stopping_patience: 6
@@ -33,7 +33,7 @@ yaw_rate_kp: 0.00005
 q_diag_per_entity:
   - 222.22
   - 240.0
-  - 155.0
+  - 311.11
   - 0.0
   - 2.2
   - 2.2
