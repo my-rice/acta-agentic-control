@@ -1,0 +1,17 @@
+{
+  "last_epoch": 307,
+  "next_epoch": 308,
+  "steps_per_epoch": 32,
+  "global_step": 9861,
+  "completed_optimizer_updates": 9862,
+  "last_step": 9861,
+  "next_step": 9862,
+  "elapsed_training_seconds": 7200.181135240002,
+  "configured_fold_time_budget_seconds": 7200.0,
+  "checkpoint_path": "artifacts/working/seed_replicates/run_000/train_seed_102/checkpoints/fold_1/controller.eqx",
+  "updated_at": "2026-10-25T19:25:39+00:00",
+  "status": "timeout",
+  "start_epoch": 0,
+  "resume_from_checkpoint": null,
+  "best_val": 847.29833984375
+}

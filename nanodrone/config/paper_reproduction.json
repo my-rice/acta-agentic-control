@@ -1,0 +1,2845 @@
+{
+  "schema_version": 1,
+  "backend": "cpu",
+  "steps": 360,
+  "dt_seconds": 0.025,
+  "xml": "../assets/mjcf/crazyflies4_medium.xml",
+  "versions": {
+    "jax": "0.10.0",
+    "jaxlib": "0.10.0",
+    "equinox": "0.13.7",
+    "mujoco": "3.7.0",
+    "mujoco-mjx": "3.7.0",
+    "numpy": "2.4.4",
+    "optax": "0.2.8",
+    "matplotlib": "3.10.8",
+    "pillow": "12.2.0",
+    "imageio": "2.37.0",
+    "imageio-ffmpeg": "0.6.0"
+  },
+  "controllers": {
+    "run_000": {
+      "checkpoint": "../artifacts/runs/run_000/folds/fold_1/controller.eqx",
+      "checkpoint_sha256": "a89f29f0badf93c698b0524b07bb664aca9168175c2828944dc2e22759a69596"
+    },
+    "run_001": {
+      "checkpoint": "../artifacts/runs/run_001/folds/fold_1/controller.eqx",
+      "checkpoint_sha256": "052e29bd82177805e6d0aba0942033688763426d68252b9cd872e08b5b3af523"
+    },
+    "run_002": {
+      "checkpoint": "../artifacts/runs/run_002/folds/fold_1/controller.eqx",
+      "checkpoint_sha256": "8225346f7f43b441fad5bdf145155f5b91ea66fc52dbc580d8daccb41c279773"
+    },
+    "run_003": {
+      "checkpoint": "../artifacts/runs/run_003/folds/fold_1/controller.eqx",
+      "checkpoint_sha256": "865c642595a177f06ba48be94be2126ffaa63a36ab715378dc49d931ea85679d"
+    },
+    "run_004": {
+      "checkpoint": "../artifacts/runs/run_004/folds/fold_1/controller.eqx",
+      "checkpoint_sha256": "efc98ff837f14fd238224731db18444262e57e4cc42b013ca0b5abbb68097fb0"
+    },
+    "run_005": {
+      "checkpoint": "../artifacts/runs/run_005/folds/fold_1/controller.eqx",
+      "checkpoint_sha256": "9569901ec5d965df1e18d979536defb0c9da7eea8a6031af78a032a523ffe27d"
+    },
+    "run_006": {
+      "checkpoint": "../artifacts/runs/run_006/folds/fold_1/controller.eqx",
+      "checkpoint_sha256": "f818f9525de7881c2193808ded901802f6c22fe44a525df84cb1926bb21f1eb7"
+    },
+    "run_007": {
+      "checkpoint": "../artifacts/runs/run_007/folds/fold_1/controller.eqx",
+      "checkpoint_sha256": "3922f662d30cd8c64be4db1d855c499acf99075b1519c2ecef32abdae698304c"
+    },
+    "run_008": {
+      "checkpoint": "../artifacts/runs/run_008/folds/fold_1/controller.eqx",
+      "checkpoint_sha256": "67850ca870f51881529663f1cc2f677d944a38e6fda9283f5c6cdd7c39b20e91"
+    },
+    "run_009": {
+      "checkpoint": "../artifacts/runs/run_009/folds/fold_1/controller.eqx",
+      "checkpoint_sha256": "9cb8d99a2d0140b2fa846459de2e8a5ff84d8f5c615134f9a53fb3aeb0d545c2"
+    },
+    "run_010": {
+      "checkpoint": "../artifacts/runs/run_010/folds/fold_1/controller.eqx",
+      "checkpoint_sha256": "a06679896ad62a2dc70b7446b786f5f4e92aa4431cb6d7ff687dc17817a1a92b"
+    },
+    "run_011": {
+      "checkpoint": "../artifacts/runs/run_011/folds/fold_1/controller.eqx",
+      "checkpoint_sha256": "7e12a63e68f1b16b3e84a9c3e180d6162bc1e308cdfede14ac8654cf139d30b8"
+    },
+    "run_012": {
+      "checkpoint": "../artifacts/runs/run_012/folds/fold_1/controller.eqx",
+      "checkpoint_sha256": "8526bd70acc980561a39f5e3debe8d655b2541dbfe77571db17620fdc0ba656e"
+    }
+  },
+  "input_sha256": {
+    "../assets/config/crazyflies4_medium.json": "3f8c92dfea3eb4622808053a8bbf939a028234c0c95173646e2750fb9674d0b1",
+    "../assets/crazyflie_meshes/LICENSE": "fc2e3286b47f415c0724d1f82047501d738ef60cff3779b2f3998ea75d8aae99",
+    "../assets/crazyflie_meshes/PROVENANCE.md": "4bdacace41ea0efebac3a817e874124db2d549b6049f3932e6547f1e19916a55",
+    "../assets/crazyflie_meshes/cf2_0.obj": "b6e1424d8752f110324c22d06c40fb83cedf0de4cec3423560a7c411e1c2a8d4",
+    "../assets/crazyflie_meshes/cf2_1.obj": "d28a2c6ebca05dc62f39334669c014a8ceb1a73ea1072d22d208a5f4fe5f0bc9",
+    "../assets/crazyflie_meshes/cf2_2.obj": "712bee75469773c0d34bb09d3ae5af405617c1f0992be2ff2e80b0f436c323f2",
+    "../assets/crazyflie_meshes/cf2_3.obj": "b8af754045ad9d4652072584b4fdfa127527c3de9d34c64614995c462b69fdc8",
+    "../assets/crazyflie_meshes/cf2_4.obj": "c60f8c2b3c74bf7b9d300ed71ba983cedc79da817bafe2baba56e2daa5003d78",
+    "../assets/crazyflie_meshes/cf2_5.obj": "88bd391a4c7fce1a07950799291123a952756903d4b648f5b6163ec94990e36f",
+    "../assets/crazyflie_meshes/cf2_6.obj": "99063e076f297125c67ab49f86bac648f338667518b2f824005349d0ef2ab673",
+    "../assets/crazyflie_meshes/cf2_collision_0.obj": "2715202cd2c831ae6b99a5b0fb35648e2a0e0218d73553c3eaf0689a18119cfc",
+    "../assets/crazyflie_meshes/cf2_collision_1.obj": "e1c99d02815a006fe5c362fa0d28b8db4c2424c22774ec3eba2670cb78b29914",
+    "../assets/crazyflie_meshes/cf2_collision_10.obj": "fd49af478603928f08d50d60b4fadbb17a4455241ba8879e24287c7ac623ea94",
+    "../assets/crazyflie_meshes/cf2_collision_11.obj": "d01b42d54389e2cdd20c1b3b0837dffb966617b74d35d2575ba1aa7907b3dfdf",
+    "../assets/crazyflie_meshes/cf2_collision_12.obj": "ee5c880102440ad8fa574b9921a53dc97cca237b8e1610c2a195fdbe7cbe6494",
+    "../assets/crazyflie_meshes/cf2_collision_13.obj": "1fc029cdb38637252963983a54590fc560fa2c79fc9890c63d60f6e1f63342c7",
+    "../assets/crazyflie_meshes/cf2_collision_14.obj": "d04ca1e3f96f625b3c7a8455e19541dc3a3e925cfa6f4a8a2dd252eaa81c08f5",
+    "../assets/crazyflie_meshes/cf2_collision_15.obj": "5d6787aa1ca17e48d43fa1e9875027bb36038015a0827e1488336487c337167b",
+    "../assets/crazyflie_meshes/cf2_collision_16.obj": "f2cc9bfe84e09eef87790440096c7580f33ad7cd805fc5cdc7b2f7549302e854",
+    "../assets/crazyflie_meshes/cf2_collision_17.obj": "eedadc86582d4f654e80d9913eef414012ed4b597fc975546003a8756308cb1f",
+    "../assets/crazyflie_meshes/cf2_collision_18.obj": "fddcebffa7e4ce1f22239fec38a0912edf0e9e8836eba50cfe34f1a508075b17",
+    "../assets/crazyflie_meshes/cf2_collision_19.obj": "23bfdbfd15d57b11b0b26306854a66a5faffaf10d63a59896f14e25a1f7bf565",
+    "../assets/crazyflie_meshes/cf2_collision_2.obj": "86c18490088f823d2d0233d7be7a88bb1871a4093f48f429ce586892899f7e20",
+    "../assets/crazyflie_meshes/cf2_collision_20.obj": "07793f71fad9248e44361fa56e9d5105229a171a220a63c78baf0219dd4d38e6",
+    "../assets/crazyflie_meshes/cf2_collision_21.obj": "673b7779025d0839c246bb75a6bc4a76ad0a09f4aa2ea812818589722c4bcbf4",
+    "../assets/crazyflie_meshes/cf2_collision_22.obj": "af15e2f7908c692a12155e8e69b3b33ef2d5d97c5dddde31e6d428788024beb4",
+    "../assets/crazyflie_meshes/cf2_collision_23.obj": "8fd369711d523faf77904bfbf6a5f2a48714be9ade0aa26007ca3c2c9a90ab3d",
+    "../assets/crazyflie_meshes/cf2_collision_24.obj": "1608b7173ab5655a00949d2c2a839c7a4043674ba2b53e2d479efaeffd0150da",
+    "../assets/crazyflie_meshes/cf2_collision_25.obj": "db849bb0a87cf2b33fa6fd731f4a73b0730e2766caae5bde802c8979058e06dc",
+    "../assets/crazyflie_meshes/cf2_collision_26.obj": "4a026f1d2c670d8a2357578efc18339e57ceba5fd72ac02e49572af148dc0af2",
+    "../assets/crazyflie_meshes/cf2_collision_27.obj": "5ecec9966aa5a7d4c86fa96e2ced9065a1dc627cdd305af8bf154bd5087c3456",
+    "../assets/crazyflie_meshes/cf2_collision_28.obj": "00229becda358865dc960e79c2a5a79de6b7fe771f65642ea3eae31357c72062",
+    "../assets/crazyflie_meshes/cf2_collision_29.obj": "38f50fcc582c222a77b5b0f8a7667818f25b12a9b9e245af91aa1cd1e7d5b98c",
+    "../assets/crazyflie_meshes/cf2_collision_3.obj": "01a3484e552fbe40d6813b425c76e51b2112ec92272d471895c62b270d4a2e8f",
+    "../assets/crazyflie_meshes/cf2_collision_30.obj": "e44b805232a0a2acc79abf7a7f2d54d58fc32350219fa41acb1e528881460f15",
+    "../assets/crazyflie_meshes/cf2_collision_31.obj": "c60a0fb12811b6251cf217f6e4258141055c0f735c98aa720fe888ae96ab30fb",
+    "../assets/crazyflie_meshes/cf2_collision_4.obj": "7d06b50d215fb704a80b2488a4dc0cbeaca442c7ef1a09fbc1b53bbe182f7e46",
+    "../assets/crazyflie_meshes/cf2_collision_5.obj": "d0ebb7fe50429cb7e80cbf3a6716c6a3984face949c60e6c9fa00dbb87682fa1",
+    "../assets/crazyflie_meshes/cf2_collision_6.obj": "e874be08ff9957735759f1dcb71d86633e9b82f3f0ab904be2147b1df15a34de",
+    "../assets/crazyflie_meshes/cf2_collision_7.obj": "92c6c4d56b0437cc9fb13feaef345a3a5565b06628e1a8f431b6b4c44df74ee8",
+    "../assets/crazyflie_meshes/cf2_collision_8.obj": "d5497b2c1bec62802320932f03985cb56c6928e576206324ffd543a8161790da",
+    "../assets/crazyflie_meshes/cf2_collision_9.obj": "914364e62252bf21f920861be13abf2e1e6c7a1814542095c25ff243ccf968a3",
+    "../assets/mjcf/crazyflies4_medium.xml": "a0d6401e76eb53f505f8b76c10b8ad30cd633f827b4811989de5e141ac7df0ab",
+    "../artifacts/runs/run_000/folds/fold_1/controller.eqx": "a89f29f0badf93c698b0524b07bb664aca9168175c2828944dc2e22759a69596",
+    "../artifacts/runs/run_000/folds/fold_1/controller.eqx.meta.json": "89c997878297911d75c73756e014079646da836d7a367d731aba372ee19b8769",
+    "../artifacts/runs/run_000/folds/fold_1/system_config.json": "846c5c4c0f5b920196a88ed609ee9344928501ea295b2f42eeef07d488aeb8e0",
+    "../artifacts/runs/run_001/folds/fold_1/controller.eqx": "052e29bd82177805e6d0aba0942033688763426d68252b9cd872e08b5b3af523",
+    "../artifacts/runs/run_001/folds/fold_1/controller.eqx.meta.json": "21f8b8a0434eb0c03fb28f2409e64ed14bef74deaf1db8d7c87a3e17d6263a3b",
+    "../artifacts/runs/run_001/folds/fold_1/system_config.json": "9fb347a9fe073d9763a83a3cc1825af74942fa3a49fbf3b549b8f4b6a75f6ac6",
+    "../artifacts/runs/run_002/folds/fold_1/controller.eqx": "8225346f7f43b441fad5bdf145155f5b91ea66fc52dbc580d8daccb41c279773",
+    "../artifacts/runs/run_002/folds/fold_1/controller.eqx.meta.json": "6a364425d105586cb477bf18ec4f5964e22e901b09c6e85d82e207037708aa4b",
+    "../artifacts/runs/run_002/folds/fold_1/system_config.json": "6d04cc319a539fd9dabc7b9cc61298c1c7178e4253836a73704c3c923e7f9ec2",
+    "../artifacts/runs/run_003/folds/fold_1/controller.eqx": "865c642595a177f06ba48be94be2126ffaa63a36ab715378dc49d931ea85679d",
+    "../artifacts/runs/run_003/folds/fold_1/controller.eqx.meta.json": "f55a2dbebe8ffb9e617b79ab325aae17368d0ecd56f56d22294f86476dd5bc29",
+    "../artifacts/runs/run_003/folds/fold_1/system_config.json": "0764d7744059cac2de6af4b149e34c22ac538716afb247cf5c2c6231c1182547",
+    "../artifacts/runs/run_004/folds/fold_1/controller.eqx": "efc98ff837f14fd238224731db18444262e57e4cc42b013ca0b5abbb68097fb0",
+    "../artifacts/runs/run_004/folds/fold_1/controller.eqx.meta.json": "f1b0afb8a0e713fb1e22872c2860e88423d29ef5a414020fa43b33a7a0aa2bd5",
+    "../artifacts/runs/run_004/folds/fold_1/system_config.json": "6d04cc319a539fd9dabc7b9cc61298c1c7178e4253836a73704c3c923e7f9ec2",
+    "../artifacts/runs/run_005/folds/fold_1/controller.eqx": "9569901ec5d965df1e18d979536defb0c9da7eea8a6031af78a032a523ffe27d",
+    "../artifacts/runs/run_005/folds/fold_1/controller.eqx.meta.json": "ed03826cc008ac490479df600ed624f3c7270638c0090e602e09610cfdfdc0a1",
+    "../artifacts/runs/run_005/folds/fold_1/system_config.json": "919e3085a2881d842f7292d85b74b33d81a5514a823bb3780dd95f8f5f448260",
+    "../artifacts/runs/run_006/folds/fold_1/controller.eqx": "f818f9525de7881c2193808ded901802f6c22fe44a525df84cb1926bb21f1eb7",
+    "../artifacts/runs/run_006/folds/fold_1/controller.eqx.meta.json": "c3a622b03f115dab1c1bf21ca2d4957505139107c187b83f2459f46a86c80a67",
+    "../artifacts/runs/run_006/folds/fold_1/system_config.json": "ac338f5134a6b14af17ac10be1815b47e80c855f388b11f1718b3c187c900775",
+    "../artifacts/runs/run_007/folds/fold_1/controller.eqx": "3922f662d30cd8c64be4db1d855c499acf99075b1519c2ecef32abdae698304c",
+    "../artifacts/runs/run_007/folds/fold_1/controller.eqx.meta.json": "0e623ccafd82ce492ffd81e6947b00c74047608926922749aeadce2013fdbfe8",
+    "../artifacts/runs/run_007/folds/fold_1/system_config.json": "b635276c4013bf02d0a827f42be967ae3126b7d1aebf75db94ca989934537e8e",
+    "../artifacts/runs/run_008/folds/fold_1/controller.eqx": "67850ca870f51881529663f1cc2f677d944a38e6fda9283f5c6cdd7c39b20e91",
+    "../artifacts/runs/run_008/folds/fold_1/controller.eqx.meta.json": "976a82f5d1516796ed44fa2a6123748fdf9be1683baa9d39211ee7d66f0ef595",
+    "../artifacts/runs/run_008/folds/fold_1/system_config.json": "4cb10503b7bccbbe6fe71bfc3e8fcfc15ef278cd33452d72d9e2997a4ea6eca2",
+    "../artifacts/runs/run_009/folds/fold_1/controller.eqx": "9cb8d99a2d0140b2fa846459de2e8a5ff84d8f5c615134f9a53fb3aeb0d545c2",
+    "../artifacts/runs/run_009/folds/fold_1/controller.eqx.meta.json": "42aef5e2d98f604df729dda06a454229f3d98ed39bcc9d6f6386a312c36e4aab",
+    "../artifacts/runs/run_009/folds/fold_1/system_config.json": "1911cd229513800361f896d92d4c7c56cd8b1988298e0645c8302b17c8fc8609",
+    "../artifacts/runs/run_010/folds/fold_1/controller.eqx": "a06679896ad62a2dc70b7446b786f5f4e92aa4431cb6d7ff687dc17817a1a92b",
+    "../artifacts/runs/run_010/folds/fold_1/controller.eqx.meta.json": "863a90f95599e4ffe6c6474d3b809f3879f1d9137e045ee02f5322587ae0abf1",
+    "../artifacts/runs/run_010/folds/fold_1/system_config.json": "0425c3d5a4e444c55804e21b9a7792aa83987a32ea0b904bc58dba1ea789a2da",
+    "../artifacts/runs/run_011/folds/fold_1/controller.eqx": "7e12a63e68f1b16b3e84a9c3e180d6162bc1e308cdfede14ac8654cf139d30b8",
+    "../artifacts/runs/run_011/folds/fold_1/controller.eqx.meta.json": "bc1927858130a79f169b340d1b817c2c5ce37fd80c9c0c0471054e07e3a5acee",
+    "../artifacts/runs/run_011/folds/fold_1/system_config.json": "97ed1e24cdcd5c85d3319ba2531862352fb38e87065358a79348164aa77ad474",
+    "../artifacts/runs/run_012/folds/fold_1/controller.eqx": "8526bd70acc980561a39f5e3debe8d655b2541dbfe77571db17620fdc0ba656e",
+    "../artifacts/runs/run_012/folds/fold_1/controller.eqx.meta.json": "ab9476dcedb543e216190e53eccf731cf9021f423c329b85285859e7ecdb16b8",
+    "../artifacts/runs/run_012/folds/fold_1/system_config.json": "084e194468e91dfff94e28427cbbbdf7a55e463a01af0b3dfb7d7a0ee4b60c70",
+    "../src/evaluate.py": "4cdeaf849825d318f1f68f69700d3e9232eceee246d1e259d29915feffee0f18",
+    "../src/initial_feasibility.py": "2383569319d13f32fc09a91b919f2d0cb3959bd0ccf6efeebfb818e70b103a21",
+    "../src/jax_loss_functions.py": "c7217ef215d25c7a464f624b76ec0027e46d3ea736077bb489bf6c78f639793b",
+    "../src/jax_rollout.py": "ca2514dab10c937b3d028daa3048d7d91d65e11a700e9ad03a4cd7738b4fb444",
+    "../src/jax_models.py": "c02bc6bd2d40f19f57f1159b512ab8ae09fe0bad0cf2dbbbfd5a605046832b46",
+    "../src/workflow_utils.py": "4f53a96353d6fe014ac8c1164f564209b7c2ed54d60bd5181b33a34671669f74",
+    "../src/system_configs.py": "cf6b0bc0c6fe787ec1709e5c7bdd560b778992a5c2f7bf0c26496dc898c3b1ed",
+    "../src/paper_metrics.py": "92f134fe26b61bec398813693b2cabf0d1583050e438260b06c2f4a36e081a7d"
+  },
+  "jobs": [
+    {
+      "id": "validation/000/201",
+      "run_id": "run_000",
+      "seed": 201,
+      "n_rollouts": 80,
+      "batch_size": 12,
+      "position_std_scale": 1.0,
+      "disturbance_std_scale": 1.0,
+      "resample_infeasible_initials": false,
+      "directory": "artifacts/runs/run_000/folds/fold_1/validation_eval/seed_201",
+      "reference_summary": {
+        "metric_version": "crazyflie-paper-v1",
+        "n_episodes": 80,
+        "settled_percent": 22.5,
+        "safe_success_percent": 2.5,
+        "median_settling_time_seconds": 9.0,
+        "mean_drone_obstacle_violations": 5.65,
+        "median_command_effort": 39.993372028218644
+      },
+      "reference_array_sha256": {
+        "trajectories.npy": "98fbc1c88e7ad8a10b1dd9dbbe47c1d261a24f7e45df7962291bf241d3852ff6",
+        "controls.npy": "d005b913739515de7428cd12e60d2bb1daa93f996ea792ceaff8996ec31115be",
+        "actuator_controls.npy": "148db8fe649c7b11c21e985e8998bd0b6ca64b0a4cb925f05f56b7d6ac0462cc",
+        "costs.npy": "101f1977ef8b6eb3cee40d2ad28df33b3a457eb140e6a93275853370f71a2651",
+        "initial_states.npy": "72f03f9a7eb937502657e05ac09fb8b76e603d8143db81b4f7b5540821b4d884",
+        "disturbances.npy": "f9402eddbdbc2d10a9e3eb5bb90c4835d5ea01a3920decb26dc1f77d11fb0226"
+      }
+    },
+    {
+      "id": "validation/000/202",
+      "run_id": "run_000",
+      "seed": 202,
+      "n_rollouts": 80,
+      "batch_size": 12,
+      "position_std_scale": 1.0,
+      "disturbance_std_scale": 1.0,
+      "resample_infeasible_initials": false,
+      "directory": "artifacts/runs/run_000/folds/fold_1/validation_eval/seed_202",
+      "reference_summary": {
+        "metric_version": "crazyflie-paper-v1",
+        "n_episodes": 80,
+        "settled_percent": 21.25,
+        "safe_success_percent": 2.5,
+        "median_settling_time_seconds": 9.0,
+        "mean_drone_obstacle_violations": 6.6375,
+        "median_command_effort": 39.85944099795232
+      },
+      "reference_array_sha256": {
+        "trajectories.npy": "6a6b539862550582130d86399f6f052f0559ba33094b151f1048be8be4b6d9df",
+        "controls.npy": "bd06d1a5d5b731d2ba625b37bb367c83ac1f47499eb5f5fef9b9d815e4fcb1e6",
+        "actuator_controls.npy": "95641cef2dfd194667e385a5aa4b10d5a83d18b3928f0156663e8b2e013e236c",
+        "costs.npy": "7e163ef92acf5ee1e139345538370499f87a32d4f72b0381c0b4f15130a7a83e",
+        "initial_states.npy": "307d4b5c8f43afd4c40f24118bdd2392447d1792ccaf0f979e136bae2cd3ddb7",
+        "disturbances.npy": "07a19057fee5516a6abdfc7e93f474b08ee434e37e6830924112061cf4a85b80"
+      }
+    },
+    {
+      "id": "validation/000/203",
+      "run_id": "run_000",
+      "seed": 203,
+      "n_rollouts": 80,
+      "batch_size": 12,
+      "position_std_scale": 1.0,
+      "disturbance_std_scale": 1.0,
+      "resample_infeasible_initials": false,
+      "directory": "artifacts/runs/run_000/folds/fold_1/validation_eval/seed_203",
+      "reference_summary": {
+        "metric_version": "crazyflie-paper-v1",
+        "n_episodes": 80,
+        "settled_percent": 21.25,
+        "safe_success_percent": 2.5,
+        "median_settling_time_seconds": 9.0,
+        "mean_drone_obstacle_violations": 4.8375,
+        "median_command_effort": 39.85686292648674
+      },
+      "reference_array_sha256": {
+        "trajectories.npy": "b653c5a312ce3bab0ad48b15841af6d3a09d5029102e1d3372d6da92eabed626",
+        "controls.npy": "55a161496a28fbabac768f48ef43a07cd486227fb8c0e2b5e65fb4cfdc87aa6c",
+        "actuator_controls.npy": "f3da19814ef66208cf85598d0955f6213ce28c2eeb600adce31d849b128a3ad7",
+        "costs.npy": "0e32d76286cc77d06154fd14de97603fd5519364e91fe5c00ce8fdbede6ab6a4",
+        "initial_states.npy": "8fe9350a444d1fa6ce6d644bd8c9a8445d00720698ca35fb2fa509207e1d4cb6",
+        "disturbances.npy": "234bd5ab009de02d95fcffaabae33d9be2a6fceb5eeeb06d99e5f3f79999361f"
+      }
+    },
+    {
+      "id": "heldout/000/1901",
+      "run_id": "run_000",
+      "seed": 1901,
+      "n_rollouts": 192,
+      "batch_size": 6,
+      "position_std_scale": 1.0,
+      "disturbance_std_scale": 1.0,
+      "resample_infeasible_initials": false,
+      "directory": "artifacts/working/eval/test/specific_run_run_000/fold_1/seed_1901",
+      "reference_summary": {
+        "metric_version": "crazyflie-paper-v1",
+        "n_episodes": 192,
+        "settled_percent": 23.958333333333336,
+        "safe_success_percent": 4.166666666666666,
+        "median_settling_time_seconds": 9.0,
+        "mean_drone_obstacle_violations": 5.364583333333333,
+        "median_command_effort": 40.011783163679205
+      },
+      "reference_array_sha256": {
+        "trajectories.npy": "fd3c8ff1c2dd67f3272a41cc801b5f5b35fd48a10f8ed1789e0c43d4612131a6",
+        "controls.npy": "01f5f43e0d828e9ebe69d529490db45189a8db1b4df403aee78d4eebdeccf6ef",
+        "actuator_controls.npy": "659219bfd588f086de2cd914748163cd314b6f0516ec4f3141c1e18f1080d849",
+        "costs.npy": "7d5bca41610e2f1ea0e3707eead9ab3e810fd8d54f8088d3185cf3b592a34cb6",
+        "initial_states.npy": "92bcfbd2f0250f057fb9291b00f14f947ff6b946e1d6eb7e1390115dbdd19a66",
+        "disturbances.npy": "ec006cd304bc6ef954d5921c86dabfdf076c89ca538434ebc54f95a04ac5441d"
+      }
+    },
+    {
+      "id": "position_4x/000/1901",
+      "run_id": "run_000",
+      "seed": 1901,
+      "n_rollouts": 192,
+      "batch_size": 6,
+      "position_std_scale": 4.0,
+      "disturbance_std_scale": 1.0,
+      "resample_infeasible_initials": true,
+      "directory": "artifacts/working/eval/sensitivity/position_4x/run_000/fold_1/seed_1901",
+      "reference_summary": {
+        "metric_version": "crazyflie-paper-v1",
+        "n_episodes": 192,
+        "settled_percent": 23.4375,
+        "safe_success_percent": 4.166666666666666,
+        "median_settling_time_seconds": 9.0,
+        "mean_drone_obstacle_violations": 6.286458333333333,
+        "median_command_effort": 40.036960605208165
+      },
+      "reference_array_sha256": {
+        "trajectories.npy": "492753c0efd15cd69969d0615fbd9a4cb04322d13b0e7998152427730f3373f7",
+        "controls.npy": "54da58d2f19abd0a3ff8f454ce1c3785f9128041051e1f87af7c6f32cca3231f",
+        "actuator_controls.npy": "223cd732ed043957640e15f4426269fad425a4f9ee50a545a394031a80cbd40b",
+        "costs.npy": "c47c9088b2f77d30c99e3cffc6d904fc96f5830e00168f110770f4bf224a5b43",
+        "initial_states.npy": "699c8d4630f624bf818e906a5dbf541566086e4373e74e8c2bf5b405a201d375",
+        "disturbances.npy": "ec006cd304bc6ef954d5921c86dabfdf076c89ca538434ebc54f95a04ac5441d"
+      }
+    },
+    {
+      "id": "disturbance_1p25x/000/1901",
+      "run_id": "run_000",
+      "seed": 1901,
+      "n_rollouts": 192,
+      "batch_size": 6,
+      "position_std_scale": 1.0,
+      "disturbance_std_scale": 1.25,
+      "resample_infeasible_initials": true,
+      "directory": "artifacts/working/eval/sensitivity/disturbance_1p25x/run_000/fold_1/seed_1901",
+      "reference_summary": {
+        "metric_version": "crazyflie-paper-v1",
+        "n_episodes": 192,
+        "settled_percent": 7.291666666666667,
+        "safe_success_percent": 0.5208333333333333,
+        "median_settling_time_seconds": 9.0,
+        "mean_drone_obstacle_violations": 8.807291666666666,
+        "median_command_effort": 40.69374869912583
+      },
+      "reference_array_sha256": {
+        "trajectories.npy": "d159164fbf1a24920fef83bf801eb45d7c23003c6ab4e34b8d9e4ab4b6b647b6",
+        "controls.npy": "48db512e8fb55b604956e0ec28e3df2228f899748dd269987bb54e6dd0995d59",
+        "actuator_controls.npy": "7c1665e01b6edd3faf77a7be2b4c4541caac29ad18d79cd0eb46144d8275925a",
+        "costs.npy": "67d41c724b10f79b53b9ac86ecc9fb07627aadedbf007164cb6106f1bd2ea89f",
+        "initial_states.npy": "92bcfbd2f0250f057fb9291b00f14f947ff6b946e1d6eb7e1390115dbdd19a66",
+        "disturbances.npy": "f0046a3efbc74b8bd38c38321e606d1245efa85f99519a76ffb04e220fa053d1"
+      }
+    },
+    {
+      "id": "combined_4x_1p25x/000/1901",
+      "run_id": "run_000",
+      "seed": 1901,
+      "n_rollouts": 192,
+      "batch_size": 6,
+      "position_std_scale": 4.0,
+      "disturbance_std_scale": 1.25,
+      "resample_infeasible_initials": true,
+      "directory": "artifacts/working/eval/sensitivity/combined_4x_1p25x/run_000/fold_1/seed_1901",
+      "reference_summary": {
+        "metric_version": "crazyflie-paper-v1",
+        "n_episodes": 192,
+        "settled_percent": 7.8125,
+        "safe_success_percent": 0.5208333333333333,
+        "median_settling_time_seconds": 9.0,
+        "mean_drone_obstacle_violations": 9.729166666666666,
+        "median_command_effort": 40.707521973390044
+      },
+      "reference_array_sha256": {
+        "trajectories.npy": "2e8000c5548abdee17b927affce33c53b97c65608770ba8cc69c58063de18f7a",
+        "controls.npy": "788e7d77aac0ed1142ad558cf0fee888b6a34b12c8e5d872d3784e6a55d30e77",
+        "actuator_controls.npy": "c0e47863e685751963324926c3f4f053c2e10fd516b03c5fffc260053c124d09",
+        "costs.npy": "3a779b888d33dc2cd0653cc2e150ddfbbdebe4546a19e0dc9c863142cb5ee081",
+        "initial_states.npy": "699c8d4630f624bf818e906a5dbf541566086e4373e74e8c2bf5b405a201d375",
+        "disturbances.npy": "f0046a3efbc74b8bd38c38321e606d1245efa85f99519a76ffb04e220fa053d1"
+      }
+    },
+    {
+      "id": "validation/001/201",
+      "run_id": "run_001",
+      "seed": 201,
+      "n_rollouts": 80,
+      "batch_size": 12,
+      "position_std_scale": 1.0,
+      "disturbance_std_scale": 1.0,
+      "resample_infeasible_initials": false,
+      "directory": "artifacts/runs/run_001/folds/fold_1/validation_eval/seed_201",
+      "reference_summary": {
+        "metric_version": "crazyflie-paper-v1",
+        "n_episodes": 80,
+        "settled_percent": 100.0,
+        "safe_success_percent": 68.75,
+        "median_settling_time_seconds": 3.5875000000000004,
+        "mean_drone_obstacle_violations": 0.8625,
+        "median_command_effort": 62.38753851684274
+      },
+      "reference_array_sha256": {
+        "trajectories.npy": "6ecffa096b1739d0842b19a842319fbcce4d39fc0d3f151dd4e3b9f308d08a0a",
+        "controls.npy": "b3ef6abc620a2de5b378556859ac240e82466a79bcf957215d84a370570b6358",
+        "actuator_controls.npy": "0375fa99fcc2c296e485611fc2cb480457b7e7a9cb1322210ed673fea4d4f4f5",
+        "costs.npy": "ea24a0624a213c98fba8534c1454e7a6c5c22b39c952ace7657cc775134ae92e",
+        "initial_states.npy": "72f03f9a7eb937502657e05ac09fb8b76e603d8143db81b4f7b5540821b4d884",
+        "disturbances.npy": "f9402eddbdbc2d10a9e3eb5bb90c4835d5ea01a3920decb26dc1f77d11fb0226"
+      }
+    },
+    {
+      "id": "validation/001/202",
+      "run_id": "run_001",
+      "seed": 202,
+      "n_rollouts": 80,
+      "batch_size": 12,
+      "position_std_scale": 1.0,
+      "disturbance_std_scale": 1.0,
+      "resample_infeasible_initials": false,
+      "directory": "artifacts/runs/run_001/folds/fold_1/validation_eval/seed_202",
+      "reference_summary": {
+        "metric_version": "crazyflie-paper-v1",
+        "n_episodes": 80,
+        "settled_percent": 100.0,
+        "safe_success_percent": 57.49999999999999,
+        "median_settling_time_seconds": 3.6375,
+        "mean_drone_obstacle_violations": 1.0125,
+        "median_command_effort": 62.37554553107686
+      },
+      "reference_array_sha256": {
+        "trajectories.npy": "4a8f22324caef2894a2cbb5dbf2a67cddeca2d18bb310758ac2943f589622105",
+        "controls.npy": "e30d0f9bf265fb246de3866c73a6f1aa187f1dc47e0bcdb0d20b336869d8ff8c",
+        "actuator_controls.npy": "bec34101ffed3a1d9f1e79a9e935b803d5110f5d0efa3aef6358842b1128df31",
+        "costs.npy": "b2e27f31b28574f4c468581c7145d67a213eacc3cca1e772afe53c8203181777",
+        "initial_states.npy": "307d4b5c8f43afd4c40f24118bdd2392447d1792ccaf0f979e136bae2cd3ddb7",
+        "disturbances.npy": "07a19057fee5516a6abdfc7e93f474b08ee434e37e6830924112061cf4a85b80"
+      }
+    },
+    {
+      "id": "validation/001/203",
+      "run_id": "run_001",
+      "seed": 203,
+      "n_rollouts": 80,
+      "batch_size": 12,
+      "position_std_scale": 1.0,
+      "disturbance_std_scale": 1.0,
+      "resample_infeasible_initials": false,
+      "directory": "artifacts/runs/run_001/folds/fold_1/validation_eval/seed_203",
+      "reference_summary": {
+        "metric_version": "crazyflie-paper-v1",
+        "n_episodes": 80,
+        "settled_percent": 100.0,
+        "safe_success_percent": 58.75,
+        "median_settling_time_seconds": 3.5625,
+        "mean_drone_obstacle_violations": 0.8125,
+        "median_command_effort": 62.36094920366881
+      },
+      "reference_array_sha256": {
+        "trajectories.npy": "eb1aeee964a74e02701562b19109826d3a9d693cf1b414cecd8b696881712a64",
+        "controls.npy": "1718516cc8d7dc562210bd58fb70ffd22d061596fc6dab061586e7e8b0fdd517",
+        "actuator_controls.npy": "21fd64546ae867484ae8d71b22018e9724b7d7ec3dc71c190de074fa147b4966",
+        "costs.npy": "00c6802f118b012ee0c3051614e17086e8e13abd45acec7561015d87358df447",
+        "initial_states.npy": "8fe9350a444d1fa6ce6d644bd8c9a8445d00720698ca35fb2fa509207e1d4cb6",
+        "disturbances.npy": "234bd5ab009de02d95fcffaabae33d9be2a6fceb5eeeb06d99e5f3f79999361f"
+      }
+    },
+    {
+      "id": "validation/002/201",
+      "run_id": "run_002",
+      "seed": 201,
+      "n_rollouts": 80,
+      "batch_size": 12,
+      "position_std_scale": 1.0,
+      "disturbance_std_scale": 1.0,
+      "resample_infeasible_initials": false,
+      "directory": "artifacts/runs/run_002/folds/fold_1/validation_eval/seed_201",
+      "reference_summary": {
+        "metric_version": "crazyflie-paper-v1",
+        "n_episodes": 80,
+        "settled_percent": 100.0,
+        "safe_success_percent": 77.5,
+        "median_settling_time_seconds": 3.6,
+        "mean_drone_obstacle_violations": 0.4125,
+        "median_command_effort": 61.29552784437153
+      },
+      "reference_array_sha256": {
+        "trajectories.npy": "d7cb8b34d352cadd053410479ca45c70fdef6a36edfbb76cb6416793b2874bb1",
+        "controls.npy": "51c464f0d8264d5bc44c0aaf11cdf70ea6d1386ae7e20c742d882a26d9ea3570",
+        "actuator_controls.npy": "5583258c28205bbda8a705d4f73fac3f6a1c36c741e9d300d9a8cc9d1137185e",
+        "costs.npy": "6023e13fd28265f5daca611b6642540b389fd453d9b16a5fc30d58dabe65fbd2",
+        "initial_states.npy": "72f03f9a7eb937502657e05ac09fb8b76e603d8143db81b4f7b5540821b4d884",
+        "disturbances.npy": "f9402eddbdbc2d10a9e3eb5bb90c4835d5ea01a3920decb26dc1f77d11fb0226"
+      }
+    },
+    {
+      "id": "validation/002/202",
+      "run_id": "run_002",
+      "seed": 202,
+      "n_rollouts": 80,
+      "batch_size": 12,
+      "position_std_scale": 1.0,
+      "disturbance_std_scale": 1.0,
+      "resample_infeasible_initials": false,
+      "directory": "artifacts/runs/run_002/folds/fold_1/validation_eval/seed_202",
+      "reference_summary": {
+        "metric_version": "crazyflie-paper-v1",
+        "n_episodes": 80,
+        "settled_percent": 100.0,
+        "safe_success_percent": 75.0,
+        "median_settling_time_seconds": 3.6500000000000004,
+        "mean_drone_obstacle_violations": 0.475,
+        "median_command_effort": 61.32906602364328
+      },
+      "reference_array_sha256": {
+        "trajectories.npy": "4c1ba06cfec695c1d4bef2a8a2cc7d63d594e3912ac286d9b0d9a0a3986f97b1",
+        "controls.npy": "29a63962fc626854f8b1b713e643e88e15b27c995f1c6492c778d98b30e117b4",
+        "actuator_controls.npy": "330f6f35a92177b3975ff5ff30694155ac4a9b6e3a50fc3102d59d048e9cd886",
+        "costs.npy": "ddb4bc8b5fff9a66c9139a24f611717a44f66b11360ff0dda8bfe49dea33bd47",
+        "initial_states.npy": "307d4b5c8f43afd4c40f24118bdd2392447d1792ccaf0f979e136bae2cd3ddb7",
+        "disturbances.npy": "07a19057fee5516a6abdfc7e93f474b08ee434e37e6830924112061cf4a85b80"
+      }
+    },
+    {
+      "id": "validation/002/203",
+      "run_id": "run_002",
+      "seed": 203,
+      "n_rollouts": 80,
+      "batch_size": 12,
+      "position_std_scale": 1.0,
+      "disturbance_std_scale": 1.0,
+      "resample_infeasible_initials": false,
+      "directory": "artifacts/runs/run_002/folds/fold_1/validation_eval/seed_203",
+      "reference_summary": {
+        "metric_version": "crazyflie-paper-v1",
+        "n_episodes": 80,
+        "settled_percent": 100.0,
+        "safe_success_percent": 77.5,
+        "median_settling_time_seconds": 3.5375000000000005,
+        "mean_drone_obstacle_violations": 0.4375,
+        "median_command_effort": 61.377570589273304
+      },
+      "reference_array_sha256": {
+        "trajectories.npy": "317939924d572124600c868468c7766eb70a9646a771fd7ec73db7ae1c4bc3a2",
+        "controls.npy": "8de59a25a767243b37b625ece053989b29b0d354d918a9756b3f9b2a1d81dce0",
+        "actuator_controls.npy": "37e07f16c3fc8416b7c31beea7a00ce0669922fda3d2c095f841ad029c391e2f",
+        "costs.npy": "00c4fed2de562e7d553eaa91291be02e8bc621ca8ca143590bbf15f2c4731ac3",
+        "initial_states.npy": "8fe9350a444d1fa6ce6d644bd8c9a8445d00720698ca35fb2fa509207e1d4cb6",
+        "disturbances.npy": "234bd5ab009de02d95fcffaabae33d9be2a6fceb5eeeb06d99e5f3f79999361f"
+      }
+    },
+    {
+      "id": "validation/003/201",
+      "run_id": "run_003",
+      "seed": 201,
+      "n_rollouts": 80,
+      "batch_size": 12,
+      "position_std_scale": 1.0,
+      "disturbance_std_scale": 1.0,
+      "resample_infeasible_initials": false,
+      "directory": "artifacts/runs/run_003/folds/fold_1/validation_eval/seed_201",
+      "reference_summary": {
+        "metric_version": "crazyflie-paper-v1",
+        "n_episodes": 80,
+        "settled_percent": 100.0,
+        "safe_success_percent": 67.5,
+        "median_settling_time_seconds": 3.8375000000000004,
+        "mean_drone_obstacle_violations": 0.4875,
+        "median_command_effort": 56.18329443335287
+      },
+      "reference_array_sha256": {
+        "trajectories.npy": "ee21ab00de2d3f7732602709da3db5b7b716594f6055904cf06385eb057b7372",
+        "controls.npy": "01c6b3e5ce85d094c11c028519fb2a886da42312d38f9de4549bfc6feb86a718",
+        "actuator_controls.npy": "06081b95828542eb9746ff738d6c4140135585c5ece0ac3777145ab89e5af0d7",
+        "costs.npy": "b1319a4310fe5d9fe69d3c3ccabfcbb41dfbf797ef5f13f1392b8e1ecb2d8aa0",
+        "initial_states.npy": "72f03f9a7eb937502657e05ac09fb8b76e603d8143db81b4f7b5540821b4d884",
+        "disturbances.npy": "f9402eddbdbc2d10a9e3eb5bb90c4835d5ea01a3920decb26dc1f77d11fb0226"
+      }
+    },
+    {
+      "id": "validation/003/202",
+      "run_id": "run_003",
+      "seed": 202,
+      "n_rollouts": 80,
+      "batch_size": 12,
+      "position_std_scale": 1.0,
+      "disturbance_std_scale": 1.0,
+      "resample_infeasible_initials": false,
+      "directory": "artifacts/runs/run_003/folds/fold_1/validation_eval/seed_202",
+      "reference_summary": {
+        "metric_version": "crazyflie-paper-v1",
+        "n_episodes": 80,
+        "settled_percent": 100.0,
+        "safe_success_percent": 70.0,
+        "median_settling_time_seconds": 3.825,
+        "mean_drone_obstacle_violations": 0.7,
+        "median_command_effort": 56.11966473242116
+      },
+      "reference_array_sha256": {
+        "trajectories.npy": "357b9915eeb22fc5d7afbf3a14db71d4b48f6c9ffc915cb3aa97a74e1e3a6fa4",
+        "controls.npy": "8de05feba47c51a39579c8b6d8b98458dbd4495cbfb11612239e9d0c57fe5136",
+        "actuator_controls.npy": "3fedf7f3f4ea7409a7db20ab109eb847f80475f3e3ed272087f7a4cf37125478",
+        "costs.npy": "2c2a08b10499671f2a6d59f0f6976e560f0aaccb87dc8d6958912482d99703dc",
+        "initial_states.npy": "307d4b5c8f43afd4c40f24118bdd2392447d1792ccaf0f979e136bae2cd3ddb7",
+        "disturbances.npy": "07a19057fee5516a6abdfc7e93f474b08ee434e37e6830924112061cf4a85b80"
+      }
+    },
+    {
+      "id": "validation/003/203",
+      "run_id": "run_003",
+      "seed": 203,
+      "n_rollouts": 80,
+      "batch_size": 12,
+      "position_std_scale": 1.0,
+      "disturbance_std_scale": 1.0,
+      "resample_infeasible_initials": false,
+      "directory": "artifacts/runs/run_003/folds/fold_1/validation_eval/seed_203",
+      "reference_summary": {
+        "metric_version": "crazyflie-paper-v1",
+        "n_episodes": 80,
+        "settled_percent": 100.0,
+        "safe_success_percent": 67.5,
+        "median_settling_time_seconds": 3.7750000000000004,
+        "mean_drone_obstacle_violations": 0.45,
+        "median_command_effort": 56.189377722942965
+      },
+      "reference_array_sha256": {
+        "trajectories.npy": "42d51a7272d74dfbf0d201d2e92c0c5a4033a852af7a4791fdf5ed2e8956bd16",
+        "controls.npy": "d6c629fa0ff982fab717b6832bc073826c7d24861a98fd337ab4b0c6b9bcdda4",
+        "actuator_controls.npy": "b78c9745990dd9f49180f4feac1fcdd32d6c1bafa539e30528d89396000fcb14",
+        "costs.npy": "2d71d17547fa018bf3655fcb25d138179b9a4387dccb12aa3edc1c6bb7ca6d55",
+        "initial_states.npy": "8fe9350a444d1fa6ce6d644bd8c9a8445d00720698ca35fb2fa509207e1d4cb6",
+        "disturbances.npy": "234bd5ab009de02d95fcffaabae33d9be2a6fceb5eeeb06d99e5f3f79999361f"
+      }
+    },
+    {
+      "id": "validation/004/201",
+      "run_id": "run_004",
+      "seed": 201,
+      "n_rollouts": 80,
+      "batch_size": 12,
+      "position_std_scale": 1.0,
+      "disturbance_std_scale": 1.0,
+      "resample_infeasible_initials": false,
+      "directory": "artifacts/runs/run_004/folds/fold_1/validation_eval/seed_201",
+      "reference_summary": {
+        "metric_version": "crazyflie-paper-v1",
+        "n_episodes": 80,
+        "settled_percent": 83.75,
+        "safe_success_percent": 58.75,
+        "median_settling_time_seconds": 7.862500000000001,
+        "mean_drone_obstacle_violations": 0.6375,
+        "median_command_effort": 7.219369949830423
+      },
+      "reference_array_sha256": {
+        "trajectories.npy": "ff8dfc85797dd4c1045affd8d3e30d822cc5e73a147a956864887d571325a3c6",
+        "controls.npy": "cb3232230f1b94aef2a6d62780e7b4d964f40a4a33bb380dbc2440a03f9a330c",
+        "actuator_controls.npy": "d049409c08c3331312ef3e0e4819a2feb6823c13741040de95c72fe84a4bc25c",
+        "costs.npy": "fa0b0cefae66c7c610491463d742f7b4caf0da4170ca935ba30e69d01350843b",
+        "initial_states.npy": "72f03f9a7eb937502657e05ac09fb8b76e603d8143db81b4f7b5540821b4d884",
+        "disturbances.npy": "f9402eddbdbc2d10a9e3eb5bb90c4835d5ea01a3920decb26dc1f77d11fb0226"
+      }
+    },
+    {
+      "id": "validation/004/202",
+      "run_id": "run_004",
+      "seed": 202,
+      "n_rollouts": 80,
+      "batch_size": 12,
+      "position_std_scale": 1.0,
+      "disturbance_std_scale": 1.0,
+      "resample_infeasible_initials": false,
+      "directory": "artifacts/runs/run_004/folds/fold_1/validation_eval/seed_202",
+      "reference_summary": {
+        "metric_version": "crazyflie-paper-v1",
+        "n_episodes": 80,
+        "settled_percent": 67.5,
+        "safe_success_percent": 43.75,
+        "median_settling_time_seconds": 8.05,
+        "mean_drone_obstacle_violations": 0.9125,
+        "median_command_effort": 7.220745127682385
+      },
+      "reference_array_sha256": {
+        "trajectories.npy": "09b5ca592930bb4dfe7b459d5d97b4bc6b10c1e2c8a8a235fd547c08838f8b37",
+        "controls.npy": "132a45b5bb0fb4289d9560703cb73b6374f207668b228c381689f30c711ce8b5",
+        "actuator_controls.npy": "9b2820d636b1b16dd0d1be117e31cb97b907cd9103a66f84c4b934756262ff89",
+        "costs.npy": "cc9a6c1693973926a6d9d6a6b5e04aaa06c81833b8b07c580e75d69f7b1b25d3",
+        "initial_states.npy": "307d4b5c8f43afd4c40f24118bdd2392447d1792ccaf0f979e136bae2cd3ddb7",
+        "disturbances.npy": "07a19057fee5516a6abdfc7e93f474b08ee434e37e6830924112061cf4a85b80"
+      }
+    },
+    {
+      "id": "validation/004/203",
+      "run_id": "run_004",
+      "seed": 203,
+      "n_rollouts": 80,
+      "batch_size": 12,
+      "position_std_scale": 1.0,
+      "disturbance_std_scale": 1.0,
+      "resample_infeasible_initials": false,
+      "directory": "artifacts/runs/run_004/folds/fold_1/validation_eval/seed_203",
+      "reference_summary": {
+        "metric_version": "crazyflie-paper-v1",
+        "n_episodes": 80,
+        "settled_percent": 72.5,
+        "safe_success_percent": 45.0,
+        "median_settling_time_seconds": 8.200000000000001,
+        "mean_drone_obstacle_violations": 0.6375,
+        "median_command_effort": 7.160055286488716
+      },
+      "reference_array_sha256": {
+        "trajectories.npy": "5c1e3240da5a86ae561b621633595da47f7bc6597cdf038a51e2131b4234a526",
+        "controls.npy": "a556e564739018a6df94d10f9f355c8772568bf73c90ac9cc9c81a8f7b6cc7c7",
+        "actuator_controls.npy": "29804b713f9d8cf5c059dccfd082eabfdb32942216c109a3a8fa86640ae3b13b",
+        "costs.npy": "c526d471695bd8792cc18cb42553fdea8d89803b4794760ca39afa22d9c203ba",
+        "initial_states.npy": "8fe9350a444d1fa6ce6d644bd8c9a8445d00720698ca35fb2fa509207e1d4cb6",
+        "disturbances.npy": "234bd5ab009de02d95fcffaabae33d9be2a6fceb5eeeb06d99e5f3f79999361f"
+      }
+    },
+    {
+      "id": "validation/005/201",
+      "run_id": "run_005",
+      "seed": 201,
+      "n_rollouts": 80,
+      "batch_size": 12,
+      "position_std_scale": 1.0,
+      "disturbance_std_scale": 1.0,
+      "resample_infeasible_initials": false,
+      "directory": "artifacts/runs/run_005/folds/fold_1/validation_eval/seed_201",
+      "reference_summary": {
+        "metric_version": "crazyflie-paper-v1",
+        "n_episodes": 80,
+        "settled_percent": 95.0,
+        "safe_success_percent": 60.0,
+        "median_settling_time_seconds": 3.975,
+        "mean_drone_obstacle_violations": 0.675,
+        "median_command_effort": 69.45617225943343
+      },
+      "reference_array_sha256": {
+        "trajectories.npy": "75055b2664c9c7ef6c0cd3552af6f2f53de2b4d82c0c14b4ad773c415d575497",
+        "controls.npy": "33ecb74657f888477f0ec0fe49850fe1695686c5e79c6ffc4c8cf7fdc4dbf010",
+        "actuator_controls.npy": "c19577cf297d3d8d911f0a411aa81cb1ca37dc6b1bb0d994b165f51beabf1934",
+        "costs.npy": "cbce5fcf67685c45fde5a9b3c8c4fbf26338615da71fda63e053fb3fb88e963a",
+        "initial_states.npy": "72f03f9a7eb937502657e05ac09fb8b76e603d8143db81b4f7b5540821b4d884",
+        "disturbances.npy": "f9402eddbdbc2d10a9e3eb5bb90c4835d5ea01a3920decb26dc1f77d11fb0226"
+      }
+    },
+    {
+      "id": "validation/005/202",
+      "run_id": "run_005",
+      "seed": 202,
+      "n_rollouts": 80,
+      "batch_size": 12,
+      "position_std_scale": 1.0,
+      "disturbance_std_scale": 1.0,
+      "resample_infeasible_initials": false,
+      "directory": "artifacts/runs/run_005/folds/fold_1/validation_eval/seed_202",
+      "reference_summary": {
+        "metric_version": "crazyflie-paper-v1",
+        "n_episodes": 80,
+        "settled_percent": 98.75,
+        "safe_success_percent": 61.25000000000001,
+        "median_settling_time_seconds": 4.2625,
+        "mean_drone_obstacle_violations": 0.7375,
+        "median_command_effort": 69.37372105217715
+      },
+      "reference_array_sha256": {
+        "trajectories.npy": "1e9331a7a8af5c3a8792b5d2987491add90840f56f711b7ba0c95fe3029aa7c8",
+        "controls.npy": "e33c5f52875bfd3660bcf8615d5abc34f64de8c9982da5fdc43cb72d44ae9b0c",
+        "actuator_controls.npy": "3775ed6f719315cab9067c24e3ea1a9ac94921fca55d50d30f26937f778e26d3",
+        "costs.npy": "353a355d90cbfaaeaafe911280648031137136ca634d27445821dd001c66a572",
+        "initial_states.npy": "307d4b5c8f43afd4c40f24118bdd2392447d1792ccaf0f979e136bae2cd3ddb7",
+        "disturbances.npy": "07a19057fee5516a6abdfc7e93f474b08ee434e37e6830924112061cf4a85b80"
+      }
+    },
+    {
+      "id": "validation/005/203",
+      "run_id": "run_005",
+      "seed": 203,
+      "n_rollouts": 80,
+      "batch_size": 12,
+      "position_std_scale": 1.0,
+      "disturbance_std_scale": 1.0,
+      "resample_infeasible_initials": false,
+      "directory": "artifacts/runs/run_005/folds/fold_1/validation_eval/seed_203",
+      "reference_summary": {
+        "metric_version": "crazyflie-paper-v1",
+        "n_episodes": 80,
+        "settled_percent": 97.5,
+        "safe_success_percent": 62.5,
+        "median_settling_time_seconds": 4.025,
+        "mean_drone_obstacle_violations": 0.6875,
+        "median_command_effort": 69.56300681959664
+      },
+      "reference_array_sha256": {
+        "trajectories.npy": "a60f59d4ddc6c773d8e857e23eeadc83253641da2cc3db6fa856f1abdf53fac1",
+        "controls.npy": "f1dd13a0296809a1da26d5b627d569352ddcda9eab27936b8805c63562739915",
+        "actuator_controls.npy": "0042fe9471a383e3603c7035cb439e51f177ca3f0560b5640dd2c312a3c07348",
+        "costs.npy": "c4f34f5bc650e3378ce6c185a16cf9531a1a39505268f309a8d34a89dd8b2442",
+        "initial_states.npy": "8fe9350a444d1fa6ce6d644bd8c9a8445d00720698ca35fb2fa509207e1d4cb6",
+        "disturbances.npy": "234bd5ab009de02d95fcffaabae33d9be2a6fceb5eeeb06d99e5f3f79999361f"
+      }
+    },
+    {
+      "id": "validation/006/201",
+      "run_id": "run_006",
+      "seed": 201,
+      "n_rollouts": 80,
+      "batch_size": 12,
+      "position_std_scale": 1.0,
+      "disturbance_std_scale": 1.0,
+      "resample_infeasible_initials": false,
+      "directory": "artifacts/runs/run_006/folds/fold_1/validation_eval/seed_201",
+      "reference_summary": {
+        "metric_version": "crazyflie-paper-v1",
+        "n_episodes": 80,
+        "settled_percent": 100.0,
+        "safe_success_percent": 80.0,
+        "median_settling_time_seconds": 3.5,
+        "mean_drone_obstacle_violations": 0.525,
+        "median_command_effort": 43.716872091627536
+      },
+      "reference_array_sha256": {
+        "trajectories.npy": "34dffe1911cc94a5e5f39e5a48c27c8df9297ac7dab10623ea330664e29a2cae",
+        "controls.npy": "63b5737284a4a4fc082801540ce50c4824393fcff782778903c1f60ab7ba321c",
+        "actuator_controls.npy": "f7d88466c9adae9a09ea97acdf32ba6e0e655b7f366b1e9258c69c12bb589338",
+        "costs.npy": "0f5f18e99b235ae9d2e96ea5a11dbf71e82935afddcff25d9f2751ba44ddcbac",
+        "initial_states.npy": "72f03f9a7eb937502657e05ac09fb8b76e603d8143db81b4f7b5540821b4d884",
+        "disturbances.npy": "f9402eddbdbc2d10a9e3eb5bb90c4835d5ea01a3920decb26dc1f77d11fb0226"
+      }
+    },
+    {
+      "id": "validation/006/202",
+      "run_id": "run_006",
+      "seed": 202,
+      "n_rollouts": 80,
+      "batch_size": 12,
+      "position_std_scale": 1.0,
+      "disturbance_std_scale": 1.0,
+      "resample_infeasible_initials": false,
+      "directory": "artifacts/runs/run_006/folds/fold_1/validation_eval/seed_202",
+      "reference_summary": {
+        "metric_version": "crazyflie-paper-v1",
+        "n_episodes": 80,
+        "settled_percent": 100.0,
+        "safe_success_percent": 87.5,
+        "median_settling_time_seconds": 3.4875,
+        "mean_drone_obstacle_violations": 0.6625,
+        "median_command_effort": 43.67972051168901
+      },
+      "reference_array_sha256": {
+        "trajectories.npy": "6eb0bcb09e46a072b82392d5859b268e5dd1cd53bd734f8d6819d79a163779c4",
+        "controls.npy": "a68e6780b7773a36a4131882864a39f56a0b6eda074ba3d2dd385325dee17a81",
+        "actuator_controls.npy": "bc269b7b8b79cb94654a67b4e51ce7b45d2c10c8012e6db6cdf105182277bcf1",
+        "costs.npy": "7252d247d556d73ceae4c5370150d5a3b6b33a62bcac4911d602b12b23f889bb",
+        "initial_states.npy": "307d4b5c8f43afd4c40f24118bdd2392447d1792ccaf0f979e136bae2cd3ddb7",
+        "disturbances.npy": "07a19057fee5516a6abdfc7e93f474b08ee434e37e6830924112061cf4a85b80"
+      }
+    },
+    {
+      "id": "validation/006/203",
+      "run_id": "run_006",
+      "seed": 203,
+      "n_rollouts": 80,
+      "batch_size": 12,
+      "position_std_scale": 1.0,
+      "disturbance_std_scale": 1.0,
+      "resample_infeasible_initials": false,
+      "directory": "artifacts/runs/run_006/folds/fold_1/validation_eval/seed_203",
+      "reference_summary": {
+        "metric_version": "crazyflie-paper-v1",
+        "n_episodes": 80,
+        "settled_percent": 100.0,
+        "safe_success_percent": 78.75,
+        "median_settling_time_seconds": 3.45,
+        "mean_drone_obstacle_violations": 0.425,
+        "median_command_effort": 43.7917799891288
+      },
+      "reference_array_sha256": {
+        "trajectories.npy": "363a1eb985e5166afcc3e93eb56bf1674842e0ef1a67570964468d22f2e5865e",
+        "controls.npy": "ed0a16a49948ce9559f6232b7a744fea0a937110f819c2076bf07b39c72f53b3",
+        "actuator_controls.npy": "f5800652cec286b8a84fe435378cf6786bdb24ff0e2fd5a5d346de7d1734d257",
+        "costs.npy": "016d1b5992022dff6d099765838a31ad35ea5c67e54a382eca41cd750129880a",
+        "initial_states.npy": "8fe9350a444d1fa6ce6d644bd8c9a8445d00720698ca35fb2fa509207e1d4cb6",
+        "disturbances.npy": "234bd5ab009de02d95fcffaabae33d9be2a6fceb5eeeb06d99e5f3f79999361f"
+      }
+    },
+    {
+      "id": "validation/007/201",
+      "run_id": "run_007",
+      "seed": 201,
+      "n_rollouts": 80,
+      "batch_size": 12,
+      "position_std_scale": 1.0,
+      "disturbance_std_scale": 1.0,
+      "resample_infeasible_initials": false,
+      "directory": "artifacts/runs/run_007/folds/fold_1/validation_eval/seed_201",
+      "reference_summary": {
+        "metric_version": "crazyflie-paper-v1",
+        "n_episodes": 80,
+        "settled_percent": 100.0,
+        "safe_success_percent": 93.75,
+        "median_settling_time_seconds": 3.4000000000000004,
+        "mean_drone_obstacle_violations": 0.1125,
+        "median_command_effort": 47.318759023688834
+      },
+      "reference_array_sha256": {
+        "trajectories.npy": "0a0002209c219985f15e08663e65709830c97021489f2bd95ae49b2dfbbd9db8",
+        "controls.npy": "0fd4bc30a449e6311ded1f2a4a9a98aee2f08ae0245b6f699c26f5edf21c58a5",
+        "actuator_controls.npy": "5bef96148d1d648774fc6e2ad09772bfe7ac0121a3919da4b1487985be2ab649",
+        "costs.npy": "2ab3acfac164a9ee5bd59e2a16a8985d7d969b83e4b06a70f0c9bc862806be02",
+        "initial_states.npy": "72f03f9a7eb937502657e05ac09fb8b76e603d8143db81b4f7b5540821b4d884",
+        "disturbances.npy": "f9402eddbdbc2d10a9e3eb5bb90c4835d5ea01a3920decb26dc1f77d11fb0226"
+      }
+    },
+    {
+      "id": "validation/007/202",
+      "run_id": "run_007",
+      "seed": 202,
+      "n_rollouts": 80,
+      "batch_size": 12,
+      "position_std_scale": 1.0,
+      "disturbance_std_scale": 1.0,
+      "resample_infeasible_initials": false,
+      "directory": "artifacts/runs/run_007/folds/fold_1/validation_eval/seed_202",
+      "reference_summary": {
+        "metric_version": "crazyflie-paper-v1",
+        "n_episodes": 80,
+        "settled_percent": 100.0,
+        "safe_success_percent": 95.0,
+        "median_settling_time_seconds": 3.475,
+        "mean_drone_obstacle_violations": 0.2,
+        "median_command_effort": 47.18465784051851
+      },
+      "reference_array_sha256": {
+        "trajectories.npy": "cf33603fc38cdc48267ad87aebdf13446c38abf394114589c35e97baa37b459f",
+        "controls.npy": "c3c9148457e7c55b4f7ce528a49df422e2d0448fe128a84bb84981bfd32ab0f8",
+        "actuator_controls.npy": "c71a33ef70f9e016cdff72f46c33cfaa2deebeb7edf1751a3d78db506d66f183",
+        "costs.npy": "cdb04af4a50e63571d7e73ad3dfe1634be2292746c0cfbbb909ceee36f56e63c",
+        "initial_states.npy": "307d4b5c8f43afd4c40f24118bdd2392447d1792ccaf0f979e136bae2cd3ddb7",
+        "disturbances.npy": "07a19057fee5516a6abdfc7e93f474b08ee434e37e6830924112061cf4a85b80"
+      }
+    },
+    {
+      "id": "validation/007/203",
+      "run_id": "run_007",
+      "seed": 203,
+      "n_rollouts": 80,
+      "batch_size": 12,
+      "position_std_scale": 1.0,
+      "disturbance_std_scale": 1.0,
+      "resample_infeasible_initials": false,
+      "directory": "artifacts/runs/run_007/folds/fold_1/validation_eval/seed_203",
+      "reference_summary": {
+        "metric_version": "crazyflie-paper-v1",
+        "n_episodes": 80,
+        "settled_percent": 100.0,
+        "safe_success_percent": 96.25,
+        "median_settling_time_seconds": 3.4000000000000004,
+        "mean_drone_obstacle_violations": 0.1,
+        "median_command_effort": 47.392561642702226
+      },
+      "reference_array_sha256": {
+        "trajectories.npy": "a924b1658105f2ac4bb9f119f986deb3c800793a09e3c5d410c971b0a5abb684",
+        "controls.npy": "237bf839e0f12816ad1d72b1955e30b7e1d1aeac632fc2277fb9c5e846336517",
+        "actuator_controls.npy": "91fd39ffd74ee9fd9214041a67eb63aac2a9b4abef6f940f9abc70a6e2b23cea",
+        "costs.npy": "598f745d0dcdeb5d93e864cd0bc617bd9281596f9506762ddd5d14f7a2ee5aa9",
+        "initial_states.npy": "8fe9350a444d1fa6ce6d644bd8c9a8445d00720698ca35fb2fa509207e1d4cb6",
+        "disturbances.npy": "234bd5ab009de02d95fcffaabae33d9be2a6fceb5eeeb06d99e5f3f79999361f"
+      }
+    },
+    {
+      "id": "heldout/007/1901",
+      "run_id": "run_007",
+      "seed": 1901,
+      "n_rollouts": 192,
+      "batch_size": 6,
+      "position_std_scale": 1.0,
+      "disturbance_std_scale": 1.0,
+      "resample_infeasible_initials": false,
+      "directory": "artifacts/working/eval/test/specific_run_run_007/fold_1/seed_1901",
+      "reference_summary": {
+        "metric_version": "crazyflie-paper-v1",
+        "n_episodes": 192,
+        "settled_percent": 100.0,
+        "safe_success_percent": 92.70833333333334,
+        "median_settling_time_seconds": 3.4625000000000004,
+        "mean_drone_obstacle_violations": 0.1875,
+        "median_command_effort": 47.21949874959438
+      },
+      "reference_array_sha256": {
+        "trajectories.npy": "98a9f7ae1a0e7bf360dcaa9994cafafd30f57d9e573ab29070278c15b1820c89",
+        "controls.npy": "5305963096d160655f4731bf4d94f7810005c1e891a7fdae25339ceae98d60b1",
+        "actuator_controls.npy": "4ecdc1dea23f9a5c23c3b4ffe0d613a0382b6ec7193db3150e670eafb0192961",
+        "costs.npy": "ad3deec080700c9ce22e787b99e65a478c72093ca1b22a6052834715d92e69e5",
+        "initial_states.npy": "92bcfbd2f0250f057fb9291b00f14f947ff6b946e1d6eb7e1390115dbdd19a66",
+        "disturbances.npy": "ec006cd304bc6ef954d5921c86dabfdf076c89ca538434ebc54f95a04ac5441d"
+      }
+    },
+    {
+      "id": "position_4x/007/1901",
+      "run_id": "run_007",
+      "seed": 1901,
+      "n_rollouts": 192,
+      "batch_size": 6,
+      "position_std_scale": 4.0,
+      "disturbance_std_scale": 1.0,
+      "resample_infeasible_initials": true,
+      "directory": "artifacts/working/eval/sensitivity/position_4x/run_007/fold_1/seed_1901",
+      "reference_summary": {
+        "metric_version": "crazyflie-paper-v1",
+        "n_episodes": 192,
+        "settled_percent": 100.0,
+        "safe_success_percent": 80.72916666666666,
+        "median_settling_time_seconds": 3.5250000000000004,
+        "mean_drone_obstacle_violations": 0.8385416666666666,
+        "median_command_effort": 47.04081995722899
+      },
+      "reference_array_sha256": {
+        "trajectories.npy": "58488d34930d4ebf47ff98310192842936d33c36392ae7b790d18caa14d39cee",
+        "controls.npy": "3239210aa39ec952c8dec25eadc1e8317bc361c69390282f7bd2a236c74ee0d3",
+        "actuator_controls.npy": "a37eb0a607bec6f9fe35eb4aaa06ed4a60bd783f0125fae764a2ac81c8b8ffdf",
+        "costs.npy": "87b5032ef74e3f5dea3ca7a3c648839acb50889efc37e5e2a3d984431f844f9f",
+        "initial_states.npy": "699c8d4630f624bf818e906a5dbf541566086e4373e74e8c2bf5b405a201d375",
+        "disturbances.npy": "ec006cd304bc6ef954d5921c86dabfdf076c89ca538434ebc54f95a04ac5441d"
+      }
+    },
+    {
+      "id": "disturbance_1p25x/007/1901",
+      "run_id": "run_007",
+      "seed": 1901,
+      "n_rollouts": 192,
+      "batch_size": 6,
+      "position_std_scale": 1.0,
+      "disturbance_std_scale": 1.25,
+      "resample_infeasible_initials": true,
+      "directory": "artifacts/working/eval/sensitivity/disturbance_1p25x/run_007/fold_1/seed_1901",
+      "reference_summary": {
+        "metric_version": "crazyflie-paper-v1",
+        "n_episodes": 192,
+        "settled_percent": 96.875,
+        "safe_success_percent": 82.8125,
+        "median_settling_time_seconds": 3.8000000000000003,
+        "mean_drone_obstacle_violations": 0.421875,
+        "median_command_effort": 48.97602823610433
+      },
+      "reference_array_sha256": {
+        "trajectories.npy": "93f5492bfe1aeb944271649379722a9d71e81612a61808b7ba0cb9bce108245d",
+        "controls.npy": "04d866770fd40339c2dc826157eb53a1bcc4c667d873e80202960875d2f7225b",
+        "actuator_controls.npy": "8ad98cb61d856976839c0c290679a936c519209bd0f3806e80f31ba78d7ca4fa",
+        "costs.npy": "c1feb09b34d528e8fc2c8941fe6457452e9bdd3785041ab460cac113322d8506",
+        "initial_states.npy": "92bcfbd2f0250f057fb9291b00f14f947ff6b946e1d6eb7e1390115dbdd19a66",
+        "disturbances.npy": "f0046a3efbc74b8bd38c38321e606d1245efa85f99519a76ffb04e220fa053d1"
+      }
+    },
+    {
+      "id": "combined_4x_1p25x/007/1901",
+      "run_id": "run_007",
+      "seed": 1901,
+      "n_rollouts": 192,
+      "batch_size": 6,
+      "position_std_scale": 4.0,
+      "disturbance_std_scale": 1.25,
+      "resample_infeasible_initials": true,
+      "directory": "artifacts/working/eval/sensitivity/combined_4x_1p25x/run_007/fold_1/seed_1901",
+      "reference_summary": {
+        "metric_version": "crazyflie-paper-v1",
+        "n_episodes": 192,
+        "settled_percent": 96.875,
+        "safe_success_percent": 72.39583333333334,
+        "median_settling_time_seconds": 3.9125000000000005,
+        "mean_drone_obstacle_violations": 1.3645833333333333,
+        "median_command_effort": 48.79885694841303
+      },
+      "reference_array_sha256": {
+        "trajectories.npy": "32eae96883fcc4693809db5246af291b83b26c9f7170d2d0465e72a9b9146dc2",
+        "controls.npy": "6b2f65bcb62e7e4a91a41165fe77d39b6c2659db2ee26ac1d0989d51bdb0c198",
+        "actuator_controls.npy": "1fa92d64e0949e0c554b76918191cd76729756243a2b96950d7913b95b59eb0e",
+        "costs.npy": "f3a7ac814aee1f4b0da1ca22747d505bcc1d2e1d425335c6648612c57dc172f2",
+        "initial_states.npy": "699c8d4630f624bf818e906a5dbf541566086e4373e74e8c2bf5b405a201d375",
+        "disturbances.npy": "f0046a3efbc74b8bd38c38321e606d1245efa85f99519a76ffb04e220fa053d1"
+      }
+    },
+    {
+      "id": "validation/008/201",
+      "run_id": "run_008",
+      "seed": 201,
+      "n_rollouts": 80,
+      "batch_size": 12,
+      "position_std_scale": 1.0,
+      "disturbance_std_scale": 1.0,
+      "resample_infeasible_initials": false,
+      "directory": "artifacts/runs/run_008/folds/fold_1/validation_eval/seed_201",
+      "reference_summary": {
+        "metric_version": "crazyflie-paper-v1",
+        "n_episodes": 80,
+        "settled_percent": 100.0,
+        "safe_success_percent": 93.75,
+        "median_settling_time_seconds": 3.25,
+        "mean_drone_obstacle_violations": 0.0875,
+        "median_command_effort": 45.83338366123041
+      },
+      "reference_array_sha256": {
+        "trajectories.npy": "88c4d0f16a693923e77248c333ac3a94f63e300b109b28a986c8e64432086344",
+        "controls.npy": "166a70294ccc870fa053ce126edd0435d89a0b55417320c5795363b501b52a2e",
+        "actuator_controls.npy": "1b681d00bfc9f2fc6efe56572f9bf67605ee4d866e0526b9e061060769f5cb9c",
+        "costs.npy": "fe6632e811369b572298b6ca22e6f9ab4f7984d10c98b6d47d7bf6580aa55bd8",
+        "initial_states.npy": "72f03f9a7eb937502657e05ac09fb8b76e603d8143db81b4f7b5540821b4d884",
+        "disturbances.npy": "f9402eddbdbc2d10a9e3eb5bb90c4835d5ea01a3920decb26dc1f77d11fb0226"
+      }
+    },
+    {
+      "id": "validation/008/202",
+      "run_id": "run_008",
+      "seed": 202,
+      "n_rollouts": 80,
+      "batch_size": 12,
+      "position_std_scale": 1.0,
+      "disturbance_std_scale": 1.0,
+      "resample_infeasible_initials": false,
+      "directory": "artifacts/runs/run_008/folds/fold_1/validation_eval/seed_202",
+      "reference_summary": {
+        "metric_version": "crazyflie-paper-v1",
+        "n_episodes": 80,
+        "settled_percent": 100.0,
+        "safe_success_percent": 92.5,
+        "median_settling_time_seconds": 3.35,
+        "mean_drone_obstacle_violations": 0.375,
+        "median_command_effort": 45.74672171682778
+      },
+      "reference_array_sha256": {
+        "trajectories.npy": "42a97a1a84305e04cd9fe015dbd353df654d7a812fe260dfc10811314c378e15",
+        "controls.npy": "69e381381a5a4191e0cd141a882fa42b2bb498eb58836059554187c921fad0bb",
+        "actuator_controls.npy": "997b6647eb48eacf65c986e48b7f81889f7e975180c70c2c4d952d5265cda3a3",
+        "costs.npy": "602c53f7a566416259ef7a4e781e461b72bf9b245feeebde159e6dd9866e0bb3",
+        "initial_states.npy": "307d4b5c8f43afd4c40f24118bdd2392447d1792ccaf0f979e136bae2cd3ddb7",
+        "disturbances.npy": "07a19057fee5516a6abdfc7e93f474b08ee434e37e6830924112061cf4a85b80"
+      }
+    },
+    {
+      "id": "validation/008/203",
+      "run_id": "run_008",
+      "seed": 203,
+      "n_rollouts": 80,
+      "batch_size": 12,
+      "position_std_scale": 1.0,
+      "disturbance_std_scale": 1.0,
+      "resample_infeasible_initials": false,
+      "directory": "artifacts/runs/run_008/folds/fold_1/validation_eval/seed_203",
+      "reference_summary": {
+        "metric_version": "crazyflie-paper-v1",
+        "n_episodes": 80,
+        "settled_percent": 100.0,
+        "safe_success_percent": 93.75,
+        "median_settling_time_seconds": 3.325,
+        "mean_drone_obstacle_violations": 0.2375,
+        "median_command_effort": 45.96011327845406
+      },
+      "reference_array_sha256": {
+        "trajectories.npy": "22f3c0b26396219c1c0196400f793102cd25ef8cb98c9aa2dd0b95ba4c891f33",
+        "controls.npy": "9d413e3b339cde49cf2bac033abcf2d2950654493e67994e249f8d3d0f82c0b0",
+        "actuator_controls.npy": "fb854d2cadb06fa24430c8061506a6dcbdefe2a3526ff74a58d12eb470d07225",
+        "costs.npy": "d098cdb1d72088455933af382077bd16673d41bbbb79f37d3d7f0e428976eb51",
+        "initial_states.npy": "8fe9350a444d1fa6ce6d644bd8c9a8445d00720698ca35fb2fa509207e1d4cb6",
+        "disturbances.npy": "234bd5ab009de02d95fcffaabae33d9be2a6fceb5eeeb06d99e5f3f79999361f"
+      }
+    },
+    {
+      "id": "validation/009/201",
+      "run_id": "run_009",
+      "seed": 201,
+      "n_rollouts": 80,
+      "batch_size": 12,
+      "position_std_scale": 1.0,
+      "disturbance_std_scale": 1.0,
+      "resample_infeasible_initials": false,
+      "directory": "artifacts/runs/run_009/folds/fold_1/validation_eval/seed_201",
+      "reference_summary": {
+        "metric_version": "crazyflie-paper-v1",
+        "n_episodes": 80,
+        "settled_percent": 100.0,
+        "safe_success_percent": 90.0,
+        "median_settling_time_seconds": 3.325,
+        "mean_drone_obstacle_violations": 0.2125,
+        "median_command_effort": 44.433046822120026
+      },
+      "reference_array_sha256": {
+        "trajectories.npy": "819848dc2c634b4bb2d50e360840536c5eaa7ce197e24f1c7b0d78cc58bd8532",
+        "controls.npy": "bc6d3fd4d64cd90765babaa8479e5a8ad731056125bfb64ccd4b54fdf98a365b",
+        "actuator_controls.npy": "fb1aea6c8707e1313bee08bc397793f1809b150730f6109b868f4ff7c3918518",
+        "costs.npy": "40c8ed4290dd524798b7f49a348cf0aa668897401549e7d7278dddf6e64a768d",
+        "initial_states.npy": "72f03f9a7eb937502657e05ac09fb8b76e603d8143db81b4f7b5540821b4d884",
+        "disturbances.npy": "f9402eddbdbc2d10a9e3eb5bb90c4835d5ea01a3920decb26dc1f77d11fb0226"
+      }
+    },
+    {
+      "id": "validation/009/202",
+      "run_id": "run_009",
+      "seed": 202,
+      "n_rollouts": 80,
+      "batch_size": 12,
+      "position_std_scale": 1.0,
+      "disturbance_std_scale": 1.0,
+      "resample_infeasible_initials": false,
+      "directory": "artifacts/runs/run_009/folds/fold_1/validation_eval/seed_202",
+      "reference_summary": {
+        "metric_version": "crazyflie-paper-v1",
+        "n_episodes": 80,
+        "settled_percent": 100.0,
+        "safe_success_percent": 90.0,
+        "median_settling_time_seconds": 3.4250000000000003,
+        "mean_drone_obstacle_violations": 0.225,
+        "median_command_effort": 44.40204578412749
+      },
+      "reference_array_sha256": {
+        "trajectories.npy": "3126fd58219ab4e48d0ec5a2488051b2843bdc59651093b62466fbe6c41a706a",
+        "controls.npy": "60e511a57398b67ddf4101d90329e4fa4dfd43a1c483d281b7c1bf482ee17ff7",
+        "actuator_controls.npy": "df90aa51703abb0c0f34f49a364ee3b89fab8defdaa9d36f45bdfb47de02c289",
+        "costs.npy": "55113f817556bcfcb74e420e5ff33431158629175958d3f6c2fe46d29c0faff5",
+        "initial_states.npy": "307d4b5c8f43afd4c40f24118bdd2392447d1792ccaf0f979e136bae2cd3ddb7",
+        "disturbances.npy": "07a19057fee5516a6abdfc7e93f474b08ee434e37e6830924112061cf4a85b80"
+      }
+    },
+    {
+      "id": "validation/009/203",
+      "run_id": "run_009",
+      "seed": 203,
+      "n_rollouts": 80,
+      "batch_size": 12,
+      "position_std_scale": 1.0,
+      "disturbance_std_scale": 1.0,
+      "resample_infeasible_initials": false,
+      "directory": "artifacts/runs/run_009/folds/fold_1/validation_eval/seed_203",
+      "reference_summary": {
+        "metric_version": "crazyflie-paper-v1",
+        "n_episodes": 80,
+        "settled_percent": 100.0,
+        "safe_success_percent": 87.5,
+        "median_settling_time_seconds": 3.3000000000000003,
+        "mean_drone_obstacle_violations": 0.1625,
+        "median_command_effort": 44.52835728418876
+      },
+      "reference_array_sha256": {
+        "trajectories.npy": "61188ae96797ecda33dbd62c72ab76acaa2f199ecfea156b35c28893b3aaa23e",
+        "controls.npy": "d2d9fbcc1022ce1459474a066f7184d3ec8494c24f7a585cc4bd067c45038d00",
+        "actuator_controls.npy": "14aa8f97e9292df55ae3f1e4d6262eff4a20b490cbd720c7a405606035448279",
+        "costs.npy": "af9aaaec0028b95bce0b3656bafb56d2f3a1bb61f0bfa42689fc6b59563de616",
+        "initial_states.npy": "8fe9350a444d1fa6ce6d644bd8c9a8445d00720698ca35fb2fa509207e1d4cb6",
+        "disturbances.npy": "234bd5ab009de02d95fcffaabae33d9be2a6fceb5eeeb06d99e5f3f79999361f"
+      }
+    },
+    {
+      "id": "validation/010/201",
+      "run_id": "run_010",
+      "seed": 201,
+      "n_rollouts": 80,
+      "batch_size": 12,
+      "position_std_scale": 1.0,
+      "disturbance_std_scale": 1.0,
+      "resample_infeasible_initials": false,
+      "directory": "artifacts/runs/run_010/folds/fold_1/validation_eval/seed_201",
+      "reference_summary": {
+        "metric_version": "crazyflie-paper-v1",
+        "n_episodes": 80,
+        "settled_percent": 100.0,
+        "safe_success_percent": 93.75,
+        "median_settling_time_seconds": 3.3000000000000003,
+        "mean_drone_obstacle_violations": 0.25,
+        "median_command_effort": 44.822071257747595
+      },
+      "reference_array_sha256": {
+        "trajectories.npy": "49ec288da4b22495493452cf4cf8c69dbd9147ee58367e2e36842b9694a6257f",
+        "controls.npy": "b9f2f85dc17cc552a3107bd3c8ffc88e6b12f8e8e69e18b1c929800fb755fdd1",
+        "actuator_controls.npy": "6ec2337538bb10ebb064095db4ee9c3ad4be26da64f5401789146961bae10ea3",
+        "costs.npy": "c1c11021c490fb90d6e807278dcef6dde4a6eb63a19a8b72de66f20ef1b3eb8a",
+        "initial_states.npy": "72f03f9a7eb937502657e05ac09fb8b76e603d8143db81b4f7b5540821b4d884",
+        "disturbances.npy": "f9402eddbdbc2d10a9e3eb5bb90c4835d5ea01a3920decb26dc1f77d11fb0226"
+      }
+    },
+    {
+      "id": "validation/010/202",
+      "run_id": "run_010",
+      "seed": 202,
+      "n_rollouts": 80,
+      "batch_size": 12,
+      "position_std_scale": 1.0,
+      "disturbance_std_scale": 1.0,
+      "resample_infeasible_initials": false,
+      "directory": "artifacts/runs/run_010/folds/fold_1/validation_eval/seed_202",
+      "reference_summary": {
+        "metric_version": "crazyflie-paper-v1",
+        "n_episodes": 80,
+        "settled_percent": 100.0,
+        "safe_success_percent": 96.25,
+        "median_settling_time_seconds": 3.4375,
+        "mean_drone_obstacle_violations": 0.1,
+        "median_command_effort": 44.76511839966308
+      },
+      "reference_array_sha256": {
+        "trajectories.npy": "01ef433785bdbef0dddff94e4877ac18fc5e4df75dbe36c19eadd575c2cf3375",
+        "controls.npy": "9e1b95539defad040b6f0c0203641fefec8469a22c375ebcbdfc41a95b30557c",
+        "actuator_controls.npy": "2e0cbdcf61916eb511fbee85c8b4d3f66050d5995cc6c83311a2540054c0df47",
+        "costs.npy": "93511364dd119aa71bca84ee37ca273f8967d81521136367f9c76594cd49b3e8",
+        "initial_states.npy": "307d4b5c8f43afd4c40f24118bdd2392447d1792ccaf0f979e136bae2cd3ddb7",
+        "disturbances.npy": "07a19057fee5516a6abdfc7e93f474b08ee434e37e6830924112061cf4a85b80"
+      }
+    },
+    {
+      "id": "validation/010/203",
+      "run_id": "run_010",
+      "seed": 203,
+      "n_rollouts": 80,
+      "batch_size": 12,
+      "position_std_scale": 1.0,
+      "disturbance_std_scale": 1.0,
+      "resample_infeasible_initials": false,
+      "directory": "artifacts/runs/run_010/folds/fold_1/validation_eval/seed_203",
+      "reference_summary": {
+        "metric_version": "crazyflie-paper-v1",
+        "n_episodes": 80,
+        "settled_percent": 100.0,
+        "safe_success_percent": 95.0,
+        "median_settling_time_seconds": 3.35,
+        "mean_drone_obstacle_violations": 0.1625,
+        "median_command_effort": 44.87578592566235
+      },
+      "reference_array_sha256": {
+        "trajectories.npy": "4bbbe1ce0d9624ebc305d931aadd125aab90b04b0b9006c22537113b41e8a954",
+        "controls.npy": "77407e1397412f32cb22708451b49c29b1c72af84452176493aff8eedfbe85b9",
+        "actuator_controls.npy": "2251538f9f78ba5235ed3cf3676e99557cde8f300cadee8b25db7e02abafbac0",
+        "costs.npy": "0985ddcff7da3dec62f6e64549b0f00fd9d78dc0cd560598e82c7a3aae417496",
+        "initial_states.npy": "8fe9350a444d1fa6ce6d644bd8c9a8445d00720698ca35fb2fa509207e1d4cb6",
+        "disturbances.npy": "234bd5ab009de02d95fcffaabae33d9be2a6fceb5eeeb06d99e5f3f79999361f"
+      }
+    },
+    {
+      "id": "validation/011/201",
+      "run_id": "run_011",
+      "seed": 201,
+      "n_rollouts": 80,
+      "batch_size": 12,
+      "position_std_scale": 1.0,
+      "disturbance_std_scale": 1.0,
+      "resample_infeasible_initials": false,
+      "directory": "artifacts/runs/run_011/folds/fold_1/validation_eval/seed_201",
+      "reference_summary": {
+        "metric_version": "crazyflie-paper-v1",
+        "n_episodes": 80,
+        "settled_percent": 100.0,
+        "safe_success_percent": 95.0,
+        "median_settling_time_seconds": 3.35,
+        "mean_drone_obstacle_violations": 0.125,
+        "median_command_effort": 44.72930089110575
+      },
+      "reference_array_sha256": {
+        "trajectories.npy": "ccad388e20c727e7c923898675acf750e8e1ea53641e19a335d329eb3a979bd5",
+        "controls.npy": "1bfcf2aefe8417704a07b060210be35f569418bd8f4a1b197e7de7ec185af9b2",
+        "actuator_controls.npy": "b44361f4a2c5ee9728d21c8015eb7aae753499bf8d930fe7ee3c01514eeaf17a",
+        "costs.npy": "01fdfb169d24df2942dfc15e434ed85df9e06618c2d6de7ff8c2e12a2ffa3a17",
+        "initial_states.npy": "72f03f9a7eb937502657e05ac09fb8b76e603d8143db81b4f7b5540821b4d884",
+        "disturbances.npy": "f9402eddbdbc2d10a9e3eb5bb90c4835d5ea01a3920decb26dc1f77d11fb0226"
+      }
+    },
+    {
+      "id": "validation/011/202",
+      "run_id": "run_011",
+      "seed": 202,
+      "n_rollouts": 80,
+      "batch_size": 12,
+      "position_std_scale": 1.0,
+      "disturbance_std_scale": 1.0,
+      "resample_infeasible_initials": false,
+      "directory": "artifacts/runs/run_011/folds/fold_1/validation_eval/seed_202",
+      "reference_summary": {
+        "metric_version": "crazyflie-paper-v1",
+        "n_episodes": 80,
+        "settled_percent": 100.0,
+        "safe_success_percent": 95.0,
+        "median_settling_time_seconds": 3.4000000000000004,
+        "mean_drone_obstacle_violations": 0.2,
+        "median_command_effort": 44.53283037645747
+      },
+      "reference_array_sha256": {
+        "trajectories.npy": "a284c631efd45a44e622e675de203be5f0139bcf2625bb7f03eb09853aee76f2",
+        "controls.npy": "f82207c071a4b7f0d2d69bad99623a48e9be96a777609f4a6c33f743cfbeaae1",
+        "actuator_controls.npy": "aec8af763ff5b8cbfb049589b8efd3fb79a453579d615ea222dd4b211517e0eb",
+        "costs.npy": "4ea151e18bd2c669443fe2017325462cf0b2638902895009ca6e6e6754078ce2",
+        "initial_states.npy": "307d4b5c8f43afd4c40f24118bdd2392447d1792ccaf0f979e136bae2cd3ddb7",
+        "disturbances.npy": "07a19057fee5516a6abdfc7e93f474b08ee434e37e6830924112061cf4a85b80"
+      }
+    },
+    {
+      "id": "validation/011/203",
+      "run_id": "run_011",
+      "seed": 203,
+      "n_rollouts": 80,
+      "batch_size": 12,
+      "position_std_scale": 1.0,
+      "disturbance_std_scale": 1.0,
+      "resample_infeasible_initials": false,
+      "directory": "artifacts/runs/run_011/folds/fold_1/validation_eval/seed_203",
+      "reference_summary": {
+        "metric_version": "crazyflie-paper-v1",
+        "n_episodes": 80,
+        "settled_percent": 100.0,
+        "safe_success_percent": 93.75,
+        "median_settling_time_seconds": 3.4625000000000004,
+        "mean_drone_obstacle_violations": 0.25,
+        "median_command_effort": 44.71228559278684
+      },
+      "reference_array_sha256": {
+        "trajectories.npy": "30199b73f039676e7e795237c196bfa2ba0a00a0c46f824dfa7eb9d4d257b2a5",
+        "controls.npy": "78ffe172e5ccac483e6c4011144c43b7aa91d5d03ed07e3a4dc15501a688cfc0",
+        "actuator_controls.npy": "d3eb35ac78d58d7ebb33919ee0a98fa224099f3c308314853ba94dd7713abee4",
+        "costs.npy": "3e9fee1ccdc756721fb7331ce17135aaf8f239a94a77f3e32e49dd9858ee743d",
+        "initial_states.npy": "8fe9350a444d1fa6ce6d644bd8c9a8445d00720698ca35fb2fa509207e1d4cb6",
+        "disturbances.npy": "234bd5ab009de02d95fcffaabae33d9be2a6fceb5eeeb06d99e5f3f79999361f"
+      }
+    },
+    {
+      "id": "validation/012/201",
+      "run_id": "run_012",
+      "seed": 201,
+      "n_rollouts": 80,
+      "batch_size": 12,
+      "position_std_scale": 1.0,
+      "disturbance_std_scale": 1.0,
+      "resample_infeasible_initials": false,
+      "directory": "artifacts/runs/run_012/folds/fold_1/validation_eval/seed_201",
+      "reference_summary": {
+        "metric_version": "crazyflie-paper-v1",
+        "n_episodes": 80,
+        "settled_percent": 100.0,
+        "safe_success_percent": 95.0,
+        "median_settling_time_seconds": 3.5,
+        "mean_drone_obstacle_violations": 0.1375,
+        "median_command_effort": 28.94715414168064
+      },
+      "reference_array_sha256": {
+        "trajectories.npy": "5acb40d063446d249cfe4637db38b4a9298d70d5a0f2499808772bf245395c6d",
+        "controls.npy": "4ee3f08a237f420f3ef61fc73b502af43d1c696a3237d69a476dcc1a92599d6f",
+        "actuator_controls.npy": "5c769a4f6593bd0d10e85a1708bc9bd0271e63f6058718925510ac20dca848cf",
+        "costs.npy": "1dd4cd2c40226a09fa96d1bad8001edaf3d409be7ce1d7df33a5273523eaa626",
+        "initial_states.npy": "72f03f9a7eb937502657e05ac09fb8b76e603d8143db81b4f7b5540821b4d884",
+        "disturbances.npy": "f9402eddbdbc2d10a9e3eb5bb90c4835d5ea01a3920decb26dc1f77d11fb0226"
+      }
+    },
+    {
+      "id": "validation/012/202",
+      "run_id": "run_012",
+      "seed": 202,
+      "n_rollouts": 80,
+      "batch_size": 12,
+      "position_std_scale": 1.0,
+      "disturbance_std_scale": 1.0,
+      "resample_infeasible_initials": false,
+      "directory": "artifacts/runs/run_012/folds/fold_1/validation_eval/seed_202",
+      "reference_summary": {
+        "metric_version": "crazyflie-paper-v1",
+        "n_episodes": 80,
+        "settled_percent": 100.0,
+        "safe_success_percent": 96.25,
+        "median_settling_time_seconds": 3.4375,
+        "mean_drone_obstacle_violations": 0.125,
+        "median_command_effort": 28.816582426753172
+      },
+      "reference_array_sha256": {
+        "trajectories.npy": "29217ba346dd8de244d59fce2e5e9eac729a00d7937e9551f3aa6fadc8869486",
+        "controls.npy": "badc557a9c187d4b007886c346a3b6e49b5fe444c304bf5179b7e97811549d5d",
+        "actuator_controls.npy": "b95947630f349c1695871c49228346cd8037cdcde709564ac65f909151e08590",
+        "costs.npy": "86af399034be7ca519f705e8d576c87d2dbb229a8885486f9912b8d24093cd3c",
+        "initial_states.npy": "307d4b5c8f43afd4c40f24118bdd2392447d1792ccaf0f979e136bae2cd3ddb7",
+        "disturbances.npy": "07a19057fee5516a6abdfc7e93f474b08ee434e37e6830924112061cf4a85b80"
+      }
+    },
+    {
+      "id": "validation/012/203",
+      "run_id": "run_012",
+      "seed": 203,
+      "n_rollouts": 80,
+      "batch_size": 12,
+      "position_std_scale": 1.0,
+      "disturbance_std_scale": 1.0,
+      "resample_infeasible_initials": false,
+      "directory": "artifacts/runs/run_012/folds/fold_1/validation_eval/seed_203",
+      "reference_summary": {
+        "metric_version": "crazyflie-paper-v1",
+        "n_episodes": 80,
+        "settled_percent": 100.0,
+        "safe_success_percent": 95.0,
+        "median_settling_time_seconds": 3.4375,
+        "mean_drone_obstacle_violations": 0.1125,
+        "median_command_effort": 28.771089022639565
+      },
+      "reference_array_sha256": {
+        "trajectories.npy": "d3628a5a6db1f1d31d27465ecab20671f0bc2671b2dee33cc07bc04683b6c250",
+        "controls.npy": "ddd2aa6834c99b47a7b26e120097819af3e46eb20e81fcec9981e63901a5b234",
+        "actuator_controls.npy": "078db0bb68900d71b08e0484e4ad088f7228092dc0d12c36b59cfbe28c4edba5",
+        "costs.npy": "756303546654c63d67c0c1108e257dca89cc20c555d75e68c28e920a54640c67",
+        "initial_states.npy": "8fe9350a444d1fa6ce6d644bd8c9a8445d00720698ca35fb2fa509207e1d4cb6",
+        "disturbances.npy": "234bd5ab009de02d95fcffaabae33d9be2a6fceb5eeeb06d99e5f3f79999361f"
+      }
+    },
+    {
+      "id": "heldout/012/1901",
+      "run_id": "run_012",
+      "seed": 1901,
+      "n_rollouts": 192,
+      "batch_size": 6,
+      "position_std_scale": 1.0,
+      "disturbance_std_scale": 1.0,
+      "resample_infeasible_initials": false,
+      "directory": "artifacts/working/eval/test/specific_run_run_012/fold_1/seed_1901",
+      "reference_summary": {
+        "metric_version": "crazyflie-paper-v1",
+        "n_episodes": 192,
+        "settled_percent": 100.0,
+        "safe_success_percent": 95.3125,
+        "median_settling_time_seconds": 3.5,
+        "mean_drone_obstacle_violations": 0.2708333333333333,
+        "median_command_effort": 28.74054051953276
+      },
+      "reference_array_sha256": {
+        "trajectories.npy": "786884d04b20696a8478a521cde668fc3ac70528653e620921a202aaa11cacf6",
+        "controls.npy": "e6ca708f67e19b82e6ba47b9f80ef67ac4557fd5eaaa92a2fc944860a2444583",
+        "actuator_controls.npy": "6a372f094e80e31d3af6f8fa433fda27042f982aa3444ba9af494232c0e72ac0",
+        "costs.npy": "0c52f08458301f3a8d309d91f07e4f42ddb0ea755b48438f298932367e8ec2af",
+        "initial_states.npy": "92bcfbd2f0250f057fb9291b00f14f947ff6b946e1d6eb7e1390115dbdd19a66",
+        "disturbances.npy": "ec006cd304bc6ef954d5921c86dabfdf076c89ca538434ebc54f95a04ac5441d"
+      }
+    },
+    {
+      "id": "position_4x/012/1901",
+      "run_id": "run_012",
+      "seed": 1901,
+      "n_rollouts": 192,
+      "batch_size": 6,
+      "position_std_scale": 4.0,
+      "disturbance_std_scale": 1.0,
+      "resample_infeasible_initials": true,
+      "directory": "artifacts/working/eval/sensitivity/position_4x/run_012/fold_1/seed_1901",
+      "reference_summary": {
+        "metric_version": "crazyflie-paper-v1",
+        "n_episodes": 192,
+        "settled_percent": 100.0,
+        "safe_success_percent": 86.45833333333334,
+        "median_settling_time_seconds": 3.5500000000000003,
+        "mean_drone_obstacle_violations": 0.625,
+        "median_command_effort": 28.514371048425055
+      },
+      "reference_array_sha256": {
+        "trajectories.npy": "f3b3c05f2240093cf9272a471e30f3ca389d47bef5adc460be30298c932b4c48",
+        "controls.npy": "0a51329d20337c41e857637e58add97c4ead09e31894a375e15ffa208298aa71",
+        "actuator_controls.npy": "14aa2b42f956eded17b4e790f0155cd0a4179c2c5b56adeed6f82224c3e30148",
+        "costs.npy": "3d73fb99a2cf065266eec0724294d230999e0d214c4a1c72215b9551b8826b36",
+        "initial_states.npy": "699c8d4630f624bf818e906a5dbf541566086e4373e74e8c2bf5b405a201d375",
+        "disturbances.npy": "ec006cd304bc6ef954d5921c86dabfdf076c89ca538434ebc54f95a04ac5441d"
+      }
+    },
+    {
+      "id": "disturbance_1p25x/012/1901",
+      "run_id": "run_012",
+      "seed": 1901,
+      "n_rollouts": 192,
+      "batch_size": 6,
+      "position_std_scale": 1.0,
+      "disturbance_std_scale": 1.25,
+      "resample_infeasible_initials": true,
+      "directory": "artifacts/working/eval/sensitivity/disturbance_1p25x/run_012/fold_1/seed_1901",
+      "reference_summary": {
+        "metric_version": "crazyflie-paper-v1",
+        "n_episodes": 192,
+        "settled_percent": 97.39583333333334,
+        "safe_success_percent": 86.45833333333334,
+        "median_settling_time_seconds": 3.8000000000000003,
+        "mean_drone_obstacle_violations": 0.5729166666666666,
+        "median_command_effort": 29.921119068146872
+      },
+      "reference_array_sha256": {
+        "trajectories.npy": "60e159521c9d5f605e640eddd95cfcdd9d2595743dd23bc344170d8888623f6e",
+        "controls.npy": "0ab767c7a56eafa70ca60aed60325cf08b9f0d306dc418c8ae6de0bc59cc3d6e",
+        "actuator_controls.npy": "0bfbc6f5716fadc34583f80014287be0f83117967c9417e551cab4ff330296fb",
+        "costs.npy": "de91aacb143c553d411d2eaa1873ee9226cb8518d75b80c233d606a9a01c8dee",
+        "initial_states.npy": "92bcfbd2f0250f057fb9291b00f14f947ff6b946e1d6eb7e1390115dbdd19a66",
+        "disturbances.npy": "f0046a3efbc74b8bd38c38321e606d1245efa85f99519a76ffb04e220fa053d1"
+      }
+    },
+    {
+      "id": "combined_4x_1p25x/012/1901",
+      "run_id": "run_012",
+      "seed": 1901,
+      "n_rollouts": 192,
+      "batch_size": 6,
+      "position_std_scale": 4.0,
+      "disturbance_std_scale": 1.25,
+      "resample_infeasible_initials": true,
+      "directory": "artifacts/working/eval/sensitivity/combined_4x_1p25x/run_012/fold_1/seed_1901",
+      "reference_summary": {
+        "metric_version": "crazyflie-paper-v1",
+        "n_episodes": 192,
+        "settled_percent": 97.39583333333334,
+        "safe_success_percent": 74.47916666666666,
+        "median_settling_time_seconds": 3.875,
+        "mean_drone_obstacle_violations": 1.1614583333333333,
+        "median_command_effort": 29.67199740397814
+      },
+      "reference_array_sha256": {
+        "trajectories.npy": "3e824e8ad99e67086c98704413a8d254ba927ac581fcbc99d761192677e4cb97",
+        "controls.npy": "1c367e4cff0fb436d30f7762eb3848f6d9bf9b5eb565fe51fe6d2359e89cc507",
+        "actuator_controls.npy": "9731183083ac48db84bc505a05790ac86d2b41b93c2ddd2ceb57cd922ceea5da",
+        "costs.npy": "60bb0b588ab2a3f0e809447ab34de17b4d9c78ecf5985631e47f6ce4023a5052",
+        "initial_states.npy": "699c8d4630f624bf818e906a5dbf541566086e4373e74e8c2bf5b405a201d375",
+        "disturbances.npy": "f0046a3efbc74b8bd38c38321e606d1245efa85f99519a76ffb04e220fa053d1"
+      }
+    }
+  ],
+  "sensitivity": {
+    "seed": 1901,
+    "episodes_per_cell": 192,
+    "steps": 360,
+    "dt_seconds": 0.025,
+    "resample_infeasible_initial_positions": true,
+    "conditions": [
+      {
+        "name": "position_4x",
+        "position_std_scale": 4.0,
+        "disturbance_std_scale": 1.0
+      },
+      {
+        "name": "disturbance_1p25x",
+        "position_std_scale": 1.0,
+        "disturbance_std_scale": 1.25
+      },
+      {
+        "name": "combined_4x_1p25x",
+        "position_std_scale": 4.0,
+        "disturbance_std_scale": 1.25
+      }
+    ],
+    "controllers": {
+      "run_000": {
+        "checkpoint": "../artifacts/runs/run_000/folds/fold_1/controller.eqx",
+        "checkpoint_sha256": "a89f29f0badf93c698b0524b07bb664aca9168175c2828944dc2e22759a69596"
+      },
+      "run_007": {
+        "checkpoint": "../artifacts/runs/run_007/folds/fold_1/controller.eqx",
+        "checkpoint_sha256": "3922f662d30cd8c64be4db1d855c499acf99075b1519c2ecef32abdae698304c"
+      },
+      "run_012": {
+        "checkpoint": "../artifacts/runs/run_012/folds/fold_1/controller.eqx",
+        "checkpoint_sha256": "8526bd70acc980561a39f5e3debe8d655b2541dbfe77571db17620fdc0ba656e"
+      }
+    },
+    "sampling": "Whole 192-sample draws before batching. Joint position rejection with fold_in(key_x0,retry); preserve initial attitude, velocity and disturbance draws."
+  },
+  "seed_replicates": {
+    "train_seeds": [
+      102,
+      103
+    ],
+    "controllers": {
+      "run_000/train_seed_102": {
+        "checkpoint": "../artifacts/seed_replicates/run_000/train_seed_102/controller.eqx",
+        "checkpoint_sha256": "e3278f327836190b6937fdb0afc70c1fa4c5f03b6095afb4534f462ca827e1a8"
+      },
+      "run_000/train_seed_103": {
+        "checkpoint": "../artifacts/seed_replicates/run_000/train_seed_103/controller.eqx",
+        "checkpoint_sha256": "ffa7af0235fd6b4a3ac89b6ffe6caee9ea03f4b855fa29f15b6063ac0c217aa9"
+      },
+      "run_007/train_seed_102": {
+        "checkpoint": "../artifacts/seed_replicates/run_007/train_seed_102/controller.eqx",
+        "checkpoint_sha256": "8782361089d23a547d36b580f27837a6c74c660512a23663a9001a3ca6b13641"
+      },
+      "run_007/train_seed_103": {
+        "checkpoint": "../artifacts/seed_replicates/run_007/train_seed_103/controller.eqx",
+        "checkpoint_sha256": "8e1ae0b74d2dfca508db79b31f1344bc6af9753f7edcff4eb5eed3617b1e1edf"
+      },
+      "run_012/train_seed_102": {
+        "checkpoint": "../artifacts/seed_replicates/run_012/train_seed_102/controller.eqx",
+        "checkpoint_sha256": "29b49538c947d43c17976b835baed7f3670f10a82000b80623a59ca04c1b38bc"
+      },
+      "run_012/train_seed_103": {
+        "checkpoint": "../artifacts/seed_replicates/run_012/train_seed_103/controller.eqx",
+        "checkpoint_sha256": "24bfbb43f59ff7b1dad44b29de49e4e1a6fb61e2a2f76b71764d924598ee490e"
+      }
+    },
+    "jobs": [
+      {
+        "id": "validation/000/102/201",
+        "run_id": "run_000/train_seed_102",
+        "seed": 201,
+        "n_rollouts": 80,
+        "batch_size": 12,
+        "position_std_scale": 1.0,
+        "disturbance_std_scale": 1.0,
+        "resample_infeasible_initials": false,
+        "directory": "artifacts/seed_replicates/run_000/train_seed_102/validation_eval/seed_201",
+        "reference_summary": {
+          "metric_version": "crazyflie-paper-v1",
+          "n_episodes": 80,
+          "settled_percent": 20.0,
+          "safe_success_percent": 0.0,
+          "median_settling_time_seconds": 9.0,
+          "mean_drone_obstacle_violations": 5.475,
+          "median_command_effort": 47.95676067123157
+        },
+        "reference_array_sha256": {
+          "trajectories.npy": "6c6bb1d2e41449f4a41a4fb6a1efd41f84d81ef4752b4684e9d3ca9c49cd811c",
+          "controls.npy": "55837101fffbbfb7262524e257f0c59e8b3ad0c2c4549303ca8c43029b794347",
+          "actuator_controls.npy": "6b36cf8b95a59a7dd359b3add16d5ee14e8b534326e03e2819bcbde01cb57652",
+          "costs.npy": "21156bcc789c10eeea1e87b8e6414104ed9ccdeee6028180b74fb8b25a73b58c",
+          "initial_states.npy": "72f03f9a7eb937502657e05ac09fb8b76e603d8143db81b4f7b5540821b4d884",
+          "disturbances.npy": "f9402eddbdbc2d10a9e3eb5bb90c4835d5ea01a3920decb26dc1f77d11fb0226"
+        }
+      },
+      {
+        "id": "validation/000/102/202",
+        "run_id": "run_000/train_seed_102",
+        "seed": 202,
+        "n_rollouts": 80,
+        "batch_size": 12,
+        "position_std_scale": 1.0,
+        "disturbance_std_scale": 1.0,
+        "resample_infeasible_initials": false,
+        "directory": "artifacts/seed_replicates/run_000/train_seed_102/validation_eval/seed_202",
+        "reference_summary": {
+          "metric_version": "crazyflie-paper-v1",
+          "n_episodes": 80,
+          "settled_percent": 16.25,
+          "safe_success_percent": 2.5,
+          "median_settling_time_seconds": 9.0,
+          "mean_drone_obstacle_violations": 6.2625,
+          "median_command_effort": 47.95532997978577
+        },
+        "reference_array_sha256": {
+          "trajectories.npy": "4d7b6fa4e3b90bfdb6b79507c6e42503574dcfb6399fc52be44cac635bf3715a",
+          "controls.npy": "0db830e6704904c7a959724ab2354ea61df65e0f7a5f6aad762127f0b938e7f0",
+          "actuator_controls.npy": "bdb6a1e71f32bde7c846e0eda0a62a844fdec298e098ba71a17fda29db02043e",
+          "costs.npy": "6c7133c4ae1c281b3ffdb5b068c8760adf82e30c40204d5f05cbff88b3793356",
+          "initial_states.npy": "307d4b5c8f43afd4c40f24118bdd2392447d1792ccaf0f979e136bae2cd3ddb7",
+          "disturbances.npy": "07a19057fee5516a6abdfc7e93f474b08ee434e37e6830924112061cf4a85b80"
+        }
+      },
+      {
+        "id": "validation/000/102/203",
+        "run_id": "run_000/train_seed_102",
+        "seed": 203,
+        "n_rollouts": 80,
+        "batch_size": 12,
+        "position_std_scale": 1.0,
+        "disturbance_std_scale": 1.0,
+        "resample_infeasible_initials": false,
+        "directory": "artifacts/seed_replicates/run_000/train_seed_102/validation_eval/seed_203",
+        "reference_summary": {
+          "metric_version": "crazyflie-paper-v1",
+          "n_episodes": 80,
+          "settled_percent": 12.5,
+          "safe_success_percent": 2.5,
+          "median_settling_time_seconds": 9.0,
+          "mean_drone_obstacle_violations": 5.6,
+          "median_command_effort": 47.795575460221386
+        },
+        "reference_array_sha256": {
+          "trajectories.npy": "46db4360da8896d0e19fa7468ca33ec7b1d9cdd54d8d77b30b19eb62eefd1931",
+          "controls.npy": "b8b26521e7d999e751e536d74c0ab5ee3153d44d10ee253ca79113fdfddc6c87",
+          "actuator_controls.npy": "d6b8c0a1d1a49de82af54089566aca5760e896a14e50ab20c67ebc2748b162e5",
+          "costs.npy": "ec3264d9263d39be81ce6358319e62c7c716e60827d6b6341e601d3fcb004518",
+          "initial_states.npy": "8fe9350a444d1fa6ce6d644bd8c9a8445d00720698ca35fb2fa509207e1d4cb6",
+          "disturbances.npy": "234bd5ab009de02d95fcffaabae33d9be2a6fceb5eeeb06d99e5f3f79999361f"
+        }
+      },
+      {
+        "id": "heldout/000/102/1901",
+        "run_id": "run_000/train_seed_102",
+        "seed": 1901,
+        "n_rollouts": 192,
+        "batch_size": 6,
+        "position_std_scale": 1.0,
+        "disturbance_std_scale": 1.0,
+        "resample_infeasible_initials": false,
+        "directory": "artifacts/working/eval/test/seed_replicates/run_000/train_seed_102/seed_1901",
+        "reference_summary": {
+          "metric_version": "crazyflie-paper-v1",
+          "n_episodes": 192,
+          "settled_percent": 13.541666666666666,
+          "safe_success_percent": 0.0,
+          "median_settling_time_seconds": 9.0,
+          "mean_drone_obstacle_violations": 7.041666666666667,
+          "median_command_effort": 48.07271668137021
+        },
+        "reference_array_sha256": {
+          "trajectories.npy": "67ce4b7826994cc5f711552e1568ad6a918024325c941bae4f6042c5e046942b",
+          "controls.npy": "26b30e4ebece79c987f3491eb35ee48e756b3535a6c97ed913e5a7583545407d",
+          "actuator_controls.npy": "cb508b5ed077f3290b9c1faff4ad60aea7820fbbc51b26744b8edbf50d711566",
+          "costs.npy": "b36d97e4cb88191e02015a9dcfec82fd9dccf5824fb67f6c75e7ca93b97d99bd",
+          "initial_states.npy": "92bcfbd2f0250f057fb9291b00f14f947ff6b946e1d6eb7e1390115dbdd19a66",
+          "disturbances.npy": "ec006cd304bc6ef954d5921c86dabfdf076c89ca538434ebc54f95a04ac5441d"
+        }
+      },
+      {
+        "id": "position_4x/000/102/1901",
+        "run_id": "run_000/train_seed_102",
+        "seed": 1901,
+        "n_rollouts": 192,
+        "batch_size": 6,
+        "position_std_scale": 4.0,
+        "disturbance_std_scale": 1.0,
+        "resample_infeasible_initials": true,
+        "directory": "artifacts/working/eval/sensitivity/position_4x/seed_replicates/run_000/train_seed_102/seed_1901",
+        "reference_summary": {
+          "metric_version": "crazyflie-paper-v1",
+          "n_episodes": 192,
+          "settled_percent": 13.541666666666666,
+          "safe_success_percent": 1.5625,
+          "median_settling_time_seconds": 9.0,
+          "mean_drone_obstacle_violations": 7.927083333333333,
+          "median_command_effort": 48.090286661214975
+        },
+        "reference_array_sha256": {
+          "trajectories.npy": "b37e750dbb62b1b77f41d8971ea28ddda010e8c16bbb1b8d4e1b9a16e23d1e8a",
+          "controls.npy": "6ab4f5cf2ca25fd0a94d88ed6b3a109696da3bc45a446265b85f1b5a5c19e1db",
+          "actuator_controls.npy": "c060e569b1aae091c2761d6f9195f6fcaed5f39a786910e4a3d84cdb5e8d15a6",
+          "costs.npy": "531c645bbd5c9f77f30ec99f4c7b6551ce950b2951e82de4b4e2d40a85b48c48",
+          "initial_states.npy": "699c8d4630f624bf818e906a5dbf541566086e4373e74e8c2bf5b405a201d375",
+          "disturbances.npy": "ec006cd304bc6ef954d5921c86dabfdf076c89ca538434ebc54f95a04ac5441d"
+        }
+      },
+      {
+        "id": "disturbance_1p25x/000/102/1901",
+        "run_id": "run_000/train_seed_102",
+        "seed": 1901,
+        "n_rollouts": 192,
+        "batch_size": 6,
+        "position_std_scale": 1.0,
+        "disturbance_std_scale": 1.25,
+        "resample_infeasible_initials": true,
+        "directory": "artifacts/working/eval/sensitivity/disturbance_1p25x/seed_replicates/run_000/train_seed_102/seed_1901",
+        "reference_summary": {
+          "metric_version": "crazyflie-paper-v1",
+          "n_episodes": 192,
+          "settled_percent": 3.125,
+          "safe_success_percent": 0.0,
+          "median_settling_time_seconds": 9.0,
+          "mean_drone_obstacle_violations": 9.322916666666666,
+          "median_command_effort": 48.575877535709836
+        },
+        "reference_array_sha256": {
+          "trajectories.npy": "10dc710b39239db3bea96f3f87ecfe58e01408568fdef2d740dc7d91dfd14647",
+          "controls.npy": "03b7dcbdbd2b701487610740ef52779602fc1a5fec4471883074c1bbd316368d",
+          "actuator_controls.npy": "860e2b0bc505f7a08c102d5482b6832830012446444b625ad8eeec51c442ec6e",
+          "costs.npy": "084fba10a5c6af9953043d37001b5f4834dba16eb369cd8561cec24273f33c89",
+          "initial_states.npy": "92bcfbd2f0250f057fb9291b00f14f947ff6b946e1d6eb7e1390115dbdd19a66",
+          "disturbances.npy": "f0046a3efbc74b8bd38c38321e606d1245efa85f99519a76ffb04e220fa053d1"
+        }
+      },
+      {
+        "id": "combined_4x_1p25x/000/102/1901",
+        "run_id": "run_000/train_seed_102",
+        "seed": 1901,
+        "n_rollouts": 192,
+        "batch_size": 6,
+        "position_std_scale": 4.0,
+        "disturbance_std_scale": 1.25,
+        "resample_infeasible_initials": true,
+        "directory": "artifacts/working/eval/sensitivity/combined_4x_1p25x/seed_replicates/run_000/train_seed_102/seed_1901",
+        "reference_summary": {
+          "metric_version": "crazyflie-paper-v1",
+          "n_episodes": 192,
+          "settled_percent": 2.604166666666667,
+          "safe_success_percent": 0.0,
+          "median_settling_time_seconds": 9.0,
+          "mean_drone_obstacle_violations": 10.078125,
+          "median_command_effort": 48.57237312545074
+        },
+        "reference_array_sha256": {
+          "trajectories.npy": "a037e3c7f99b3a5b789e1dea35a5a2383053a75cc67cb2dcd8d78031bc197ffc",
+          "controls.npy": "cbd211df1e73c15128b4622cc856e7255e2c3ce6b8bb135d4ec720793b8b7dd3",
+          "actuator_controls.npy": "779eebc523acf3e9b8db9b80402cc8410fc359e9658853c385d2bc6b66b0ae7f",
+          "costs.npy": "ecc81c1be4c884d7dfe7d6095a44fe4367dde87e60a56d255eb976e5afd4d882",
+          "initial_states.npy": "699c8d4630f624bf818e906a5dbf541566086e4373e74e8c2bf5b405a201d375",
+          "disturbances.npy": "f0046a3efbc74b8bd38c38321e606d1245efa85f99519a76ffb04e220fa053d1"
+        }
+      },
+      {
+        "id": "validation/000/103/201",
+        "run_id": "run_000/train_seed_103",
+        "seed": 201,
+        "n_rollouts": 80,
+        "batch_size": 12,
+        "position_std_scale": 1.0,
+        "disturbance_std_scale": 1.0,
+        "resample_infeasible_initials": false,
+        "directory": "artifacts/seed_replicates/run_000/train_seed_103/validation_eval/seed_201",
+        "reference_summary": {
+          "metric_version": "crazyflie-paper-v1",
+          "n_episodes": 80,
+          "settled_percent": 15.0,
+          "safe_success_percent": 0.0,
+          "median_settling_time_seconds": 9.0,
+          "mean_drone_obstacle_violations": 5.15,
+          "median_command_effort": 37.311273946610264
+        },
+        "reference_array_sha256": {
+          "trajectories.npy": "991d33bdfe5231dfad792acf625fbeb7136db994a10fd7cd6188e846aafccb88",
+          "controls.npy": "312136774fc07a2b6944f33b6a4c52f5e4e85abe1584b4af2548f40829bbc801",
+          "actuator_controls.npy": "122ff603095110d10097874bb012fd7d0ddb61691a99105ced21794e3b5cca3f",
+          "costs.npy": "4bd4bba39e954f30504c6c8f7641cbe8af52deb8c4281a23290ac69bb72e5ca4",
+          "initial_states.npy": "72f03f9a7eb937502657e05ac09fb8b76e603d8143db81b4f7b5540821b4d884",
+          "disturbances.npy": "f9402eddbdbc2d10a9e3eb5bb90c4835d5ea01a3920decb26dc1f77d11fb0226"
+        }
+      },
+      {
+        "id": "validation/000/103/202",
+        "run_id": "run_000/train_seed_103",
+        "seed": 202,
+        "n_rollouts": 80,
+        "batch_size": 12,
+        "position_std_scale": 1.0,
+        "disturbance_std_scale": 1.0,
+        "resample_infeasible_initials": false,
+        "directory": "artifacts/seed_replicates/run_000/train_seed_103/validation_eval/seed_202",
+        "reference_summary": {
+          "metric_version": "crazyflie-paper-v1",
+          "n_episodes": 80,
+          "settled_percent": 20.0,
+          "safe_success_percent": 1.25,
+          "median_settling_time_seconds": 9.0,
+          "mean_drone_obstacle_violations": 6.8,
+          "median_command_effort": 37.24921186683028
+        },
+        "reference_array_sha256": {
+          "trajectories.npy": "eb40252e826b8ad68cc1c0ec370865f1139e03cf48dd21b1bee8502ff3cef3b1",
+          "controls.npy": "5a6333f9cb03d4a0553e1e6416a5a7cd1d8302335b0b7e8008fe2140ec733b21",
+          "actuator_controls.npy": "a653d47c0069085d1062b3938498c040381805169476e65283ea9e5aa6c9f185",
+          "costs.npy": "f4ce4e6851a716f5b5dee498ec04fe1863c1a676098c18046bf1ef295e219977",
+          "initial_states.npy": "307d4b5c8f43afd4c40f24118bdd2392447d1792ccaf0f979e136bae2cd3ddb7",
+          "disturbances.npy": "07a19057fee5516a6abdfc7e93f474b08ee434e37e6830924112061cf4a85b80"
+        }
+      },
+      {
+        "id": "validation/000/103/203",
+        "run_id": "run_000/train_seed_103",
+        "seed": 203,
+        "n_rollouts": 80,
+        "batch_size": 12,
+        "position_std_scale": 1.0,
+        "disturbance_std_scale": 1.0,
+        "resample_infeasible_initials": false,
+        "directory": "artifacts/seed_replicates/run_000/train_seed_103/validation_eval/seed_203",
+        "reference_summary": {
+          "metric_version": "crazyflie-paper-v1",
+          "n_episodes": 80,
+          "settled_percent": 13.750000000000002,
+          "safe_success_percent": 0.0,
+          "median_settling_time_seconds": 9.0,
+          "mean_drone_obstacle_violations": 4.8125,
+          "median_command_effort": 37.28400761448799
+        },
+        "reference_array_sha256": {
+          "trajectories.npy": "f2c6f70911e2bc278826d03dbacc6dafb79f8c656fcc4d1c0af2a5a613306df1",
+          "controls.npy": "b51e8c9a03afa1e8c01c780c7034f235b0b0ee8d45afb52d97d899804cee8a86",
+          "actuator_controls.npy": "3467f82082bcb3667ca7f572b3b041cf1e8a622e98096bb80b2f92994521840a",
+          "costs.npy": "bbee75d6a0d9d4c307dbc131621e34cab9682e32e1dd78e6d41d457d001a3831",
+          "initial_states.npy": "8fe9350a444d1fa6ce6d644bd8c9a8445d00720698ca35fb2fa509207e1d4cb6",
+          "disturbances.npy": "234bd5ab009de02d95fcffaabae33d9be2a6fceb5eeeb06d99e5f3f79999361f"
+        }
+      },
+      {
+        "id": "heldout/000/103/1901",
+        "run_id": "run_000/train_seed_103",
+        "seed": 1901,
+        "n_rollouts": 192,
+        "batch_size": 6,
+        "position_std_scale": 1.0,
+        "disturbance_std_scale": 1.0,
+        "resample_infeasible_initials": false,
+        "directory": "artifacts/working/eval/test/seed_replicates/run_000/train_seed_103/seed_1901",
+        "reference_summary": {
+          "metric_version": "crazyflie-paper-v1",
+          "n_episodes": 192,
+          "settled_percent": 21.875,
+          "safe_success_percent": 2.604166666666667,
+          "median_settling_time_seconds": 9.0,
+          "mean_drone_obstacle_violations": 5.083333333333333,
+          "median_command_effort": 37.36897477819626
+        },
+        "reference_array_sha256": {
+          "trajectories.npy": "cc99f9acc7e692d1f1429c6ec8ee61ab8e4179125b385fa58f152bd58fb8315f",
+          "controls.npy": "65f8cd17588afa4164a26eca9b96e7016845b7d584dde39e699eb03dd185a178",
+          "actuator_controls.npy": "716a4c346127881aff89bdb64e89c6a200c8a42c110e5f461304a2d518a0d42d",
+          "costs.npy": "85c34cc11e4c224a1a10a6a179430e92b938ce6bc90ce9b1dc26f5361cd66a45",
+          "initial_states.npy": "92bcfbd2f0250f057fb9291b00f14f947ff6b946e1d6eb7e1390115dbdd19a66",
+          "disturbances.npy": "ec006cd304bc6ef954d5921c86dabfdf076c89ca538434ebc54f95a04ac5441d"
+        }
+      },
+      {
+        "id": "position_4x/000/103/1901",
+        "run_id": "run_000/train_seed_103",
+        "seed": 1901,
+        "n_rollouts": 192,
+        "batch_size": 6,
+        "position_std_scale": 4.0,
+        "disturbance_std_scale": 1.0,
+        "resample_infeasible_initials": true,
+        "directory": "artifacts/working/eval/sensitivity/position_4x/seed_replicates/run_000/train_seed_103/seed_1901",
+        "reference_summary": {
+          "metric_version": "crazyflie-paper-v1",
+          "n_episodes": 192,
+          "settled_percent": 21.354166666666664,
+          "safe_success_percent": 4.166666666666666,
+          "median_settling_time_seconds": 9.0,
+          "mean_drone_obstacle_violations": 5.817708333333333,
+          "median_command_effort": 37.38546441502867
+        },
+        "reference_array_sha256": {
+          "trajectories.npy": "0a10f342412987f3af2ea16e53428748985e2c01a7186eb281b6ca68fb6284a8",
+          "controls.npy": "48fd883e3a805e4a6a93383767814ab33ba77d845edff41340590d55c066060c",
+          "actuator_controls.npy": "808c73fbe1fb9b49907a034f987a1d9c323cf241220f1eb8c986ed84c6107e3c",
+          "costs.npy": "339693497ce706dfa2f9b901938185946b470c1d93f52294e136666a1e2ea86e",
+          "initial_states.npy": "699c8d4630f624bf818e906a5dbf541566086e4373e74e8c2bf5b405a201d375",
+          "disturbances.npy": "ec006cd304bc6ef954d5921c86dabfdf076c89ca538434ebc54f95a04ac5441d"
+        }
+      },
+      {
+        "id": "disturbance_1p25x/000/103/1901",
+        "run_id": "run_000/train_seed_103",
+        "seed": 1901,
+        "n_rollouts": 192,
+        "batch_size": 6,
+        "position_std_scale": 1.0,
+        "disturbance_std_scale": 1.25,
+        "resample_infeasible_initials": true,
+        "directory": "artifacts/working/eval/sensitivity/disturbance_1p25x/seed_replicates/run_000/train_seed_103/seed_1901",
+        "reference_summary": {
+          "metric_version": "crazyflie-paper-v1",
+          "n_episodes": 192,
+          "settled_percent": 4.166666666666666,
+          "safe_success_percent": 0.0,
+          "median_settling_time_seconds": 9.0,
+          "mean_drone_obstacle_violations": 6.963541666666667,
+          "median_command_effort": 38.04272589837775
+        },
+        "reference_array_sha256": {
+          "trajectories.npy": "98f3c5da973cbcaddfe8e7a79c6986eabc78afbaa1e795a0f90d3fd0dd77f148",
+          "controls.npy": "d67a5cf5c3c373af88dfe5bde8263a8b90a331f95f8f1ccd4a6a9c84d9d9aed4",
+          "actuator_controls.npy": "2fb20a709c7a3e4ccf7909fff53f9c37b7b4512f8e37b1d67ccf46c81b09f690",
+          "costs.npy": "add150c14d84b9a665ebe60786867ef05e5a81f7a09b4b1515f6695a6197ff4b",
+          "initial_states.npy": "92bcfbd2f0250f057fb9291b00f14f947ff6b946e1d6eb7e1390115dbdd19a66",
+          "disturbances.npy": "f0046a3efbc74b8bd38c38321e606d1245efa85f99519a76ffb04e220fa053d1"
+        }
+      },
+      {
+        "id": "combined_4x_1p25x/000/103/1901",
+        "run_id": "run_000/train_seed_103",
+        "seed": 1901,
+        "n_rollouts": 192,
+        "batch_size": 6,
+        "position_std_scale": 4.0,
+        "disturbance_std_scale": 1.25,
+        "resample_infeasible_initials": true,
+        "directory": "artifacts/working/eval/sensitivity/combined_4x_1p25x/seed_replicates/run_000/train_seed_103/seed_1901",
+        "reference_summary": {
+          "metric_version": "crazyflie-paper-v1",
+          "n_episodes": 192,
+          "settled_percent": 4.166666666666666,
+          "safe_success_percent": 0.0,
+          "median_settling_time_seconds": 9.0,
+          "mean_drone_obstacle_violations": 7.875,
+          "median_command_effort": 38.036468754209366
+        },
+        "reference_array_sha256": {
+          "trajectories.npy": "72cf6e7e8c924cd4585418e84ab3598eed3fbd9b8079ef4de9b1b812e3287596",
+          "controls.npy": "630d4106b1e7f78b1b13b3550c5c20011752f358d98abfdcd2a05662f640c4fb",
+          "actuator_controls.npy": "589cec4363eea47c1d0a1408330aa0525b41e8eb8529f1ef2aa800d0c5161aa0",
+          "costs.npy": "c93e0d5e8234792c943cc4ba6e6c29ad3d2ff3f0332276371c54e08aec94eb6f",
+          "initial_states.npy": "699c8d4630f624bf818e906a5dbf541566086e4373e74e8c2bf5b405a201d375",
+          "disturbances.npy": "f0046a3efbc74b8bd38c38321e606d1245efa85f99519a76ffb04e220fa053d1"
+        }
+      },
+      {
+        "id": "validation/007/102/201",
+        "run_id": "run_007/train_seed_102",
+        "seed": 201,
+        "n_rollouts": 80,
+        "batch_size": 12,
+        "position_std_scale": 1.0,
+        "disturbance_std_scale": 1.0,
+        "resample_infeasible_initials": false,
+        "directory": "artifacts/seed_replicates/run_007/train_seed_102/validation_eval/seed_201",
+        "reference_summary": {
+          "metric_version": "crazyflie-paper-v1",
+          "n_episodes": 80,
+          "settled_percent": 100.0,
+          "safe_success_percent": 91.25,
+          "median_settling_time_seconds": 3.3875,
+          "mean_drone_obstacle_violations": 0.15,
+          "median_command_effort": 46.09528855250804
+        },
+        "reference_array_sha256": {
+          "trajectories.npy": "4be62913a47a4046c19f812ad2ed6bd3de5c34c589329fc33d77397c6163a662",
+          "controls.npy": "1c830e7a455787289d0b20e875e5367c42c95c8a0c39f88525fcfbf77d5fbdf2",
+          "actuator_controls.npy": "f2e7f3e2d11965fc5cbf866dee69ddad1d4c5533dcae8c849236f522e87b4193",
+          "costs.npy": "9f44ca93bb2c3050a221b09f70db803e6ab9d1f2016fb4a064ed3d1e26dd1881",
+          "initial_states.npy": "72f03f9a7eb937502657e05ac09fb8b76e603d8143db81b4f7b5540821b4d884",
+          "disturbances.npy": "f9402eddbdbc2d10a9e3eb5bb90c4835d5ea01a3920decb26dc1f77d11fb0226"
+        }
+      },
+      {
+        "id": "validation/007/102/202",
+        "run_id": "run_007/train_seed_102",
+        "seed": 202,
+        "n_rollouts": 80,
+        "batch_size": 12,
+        "position_std_scale": 1.0,
+        "disturbance_std_scale": 1.0,
+        "resample_infeasible_initials": false,
+        "directory": "artifacts/seed_replicates/run_007/train_seed_102/validation_eval/seed_202",
+        "reference_summary": {
+          "metric_version": "crazyflie-paper-v1",
+          "n_episodes": 80,
+          "settled_percent": 100.0,
+          "safe_success_percent": 91.25,
+          "median_settling_time_seconds": 3.45,
+          "mean_drone_obstacle_violations": 0.425,
+          "median_command_effort": 45.96989456022351
+        },
+        "reference_array_sha256": {
+          "trajectories.npy": "9b68ab8da4b75b11c413caf73221c1ec444b2c5ce4f25a69c4c4f92fbd5aee19",
+          "controls.npy": "69c301402ac99dc8f451d31cd222b4e8bb11133ee5a30bc2d340620e2640094f",
+          "actuator_controls.npy": "b865c9b29ebabed7ac272957818c7b63f3168af5345e90dbf8d64d2455a560f7",
+          "costs.npy": "ad51ebcff7a92fda05aa2ba6a5165c94e270c3c80a968cfa2dcacfaaa6dec91a",
+          "initial_states.npy": "307d4b5c8f43afd4c40f24118bdd2392447d1792ccaf0f979e136bae2cd3ddb7",
+          "disturbances.npy": "07a19057fee5516a6abdfc7e93f474b08ee434e37e6830924112061cf4a85b80"
+        }
+      },
+      {
+        "id": "validation/007/102/203",
+        "run_id": "run_007/train_seed_102",
+        "seed": 203,
+        "n_rollouts": 80,
+        "batch_size": 12,
+        "position_std_scale": 1.0,
+        "disturbance_std_scale": 1.0,
+        "resample_infeasible_initials": false,
+        "directory": "artifacts/seed_replicates/run_007/train_seed_102/validation_eval/seed_203",
+        "reference_summary": {
+          "metric_version": "crazyflie-paper-v1",
+          "n_episodes": 80,
+          "settled_percent": 100.0,
+          "safe_success_percent": 83.75,
+          "median_settling_time_seconds": 3.3875,
+          "mean_drone_obstacle_violations": 0.5625,
+          "median_command_effort": 46.082145120721066
+        },
+        "reference_array_sha256": {
+          "trajectories.npy": "c9415f0066ace27c08f3a2b80e39d9f3c462d398c1a6bba582e4295b88fbae1f",
+          "controls.npy": "19bed48151584329c36089b7549c9b2b43556da5a05032fe57f711e816d8afd6",
+          "actuator_controls.npy": "58b4c72eb300b0ef756a99e237020b0de16a4f9b96e78102a0097b82eb053175",
+          "costs.npy": "ad6310ecb8cb7b5c133ca33e567adb77cc91fdb78db71e2583884d7188dced03",
+          "initial_states.npy": "8fe9350a444d1fa6ce6d644bd8c9a8445d00720698ca35fb2fa509207e1d4cb6",
+          "disturbances.npy": "234bd5ab009de02d95fcffaabae33d9be2a6fceb5eeeb06d99e5f3f79999361f"
+        }
+      },
+      {
+        "id": "heldout/007/102/1901",
+        "run_id": "run_007/train_seed_102",
+        "seed": 1901,
+        "n_rollouts": 192,
+        "batch_size": 6,
+        "position_std_scale": 1.0,
+        "disturbance_std_scale": 1.0,
+        "resample_infeasible_initials": false,
+        "directory": "artifacts/working/eval/test/seed_replicates/run_007/train_seed_102/seed_1901",
+        "reference_summary": {
+          "metric_version": "crazyflie-paper-v1",
+          "n_episodes": 192,
+          "settled_percent": 100.0,
+          "safe_success_percent": 89.0625,
+          "median_settling_time_seconds": 3.4000000000000004,
+          "mean_drone_obstacle_violations": 0.3020833333333333,
+          "median_command_effort": 46.012341836544195
+        },
+        "reference_array_sha256": {
+          "trajectories.npy": "04aab8da07e0dd3411825197c8691aadc701a623202d14ca318c38c46dd3dfbd",
+          "controls.npy": "0dd957b4d8d0f7f7085158e146f138acd6b235dbdb3f16b709fe5331a10d27e4",
+          "actuator_controls.npy": "39455cff69f469c1ec46801d82a0b53231bf647b2170d0f677126b2a65b71f2f",
+          "costs.npy": "eb9b29f39d6457763f36aa3c76b69666fad9e5e1af60c921b4029fcff6f98b87",
+          "initial_states.npy": "92bcfbd2f0250f057fb9291b00f14f947ff6b946e1d6eb7e1390115dbdd19a66",
+          "disturbances.npy": "ec006cd304bc6ef954d5921c86dabfdf076c89ca538434ebc54f95a04ac5441d"
+        }
+      },
+      {
+        "id": "position_4x/007/102/1901",
+        "run_id": "run_007/train_seed_102",
+        "seed": 1901,
+        "n_rollouts": 192,
+        "batch_size": 6,
+        "position_std_scale": 4.0,
+        "disturbance_std_scale": 1.0,
+        "resample_infeasible_initials": true,
+        "directory": "artifacts/working/eval/sensitivity/position_4x/seed_replicates/run_007/train_seed_102/seed_1901",
+        "reference_summary": {
+          "metric_version": "crazyflie-paper-v1",
+          "n_episodes": 192,
+          "settled_percent": 100.0,
+          "safe_success_percent": 76.5625,
+          "median_settling_time_seconds": 3.475,
+          "mean_drone_obstacle_violations": 1.0677083333333333,
+          "median_command_effort": 45.88365265982672
+        },
+        "reference_array_sha256": {
+          "trajectories.npy": "f9dcb51e8693cb9b2c6e019368aa7bb0c00a3771118f2b89ed4299e1ada18970",
+          "controls.npy": "525ddafa8d49752e2f93932482dc17d7f510dc5e69821aa608ddcfd6d680f8b2",
+          "actuator_controls.npy": "e0796d1d71cbe361d17e5e0efa11e3dc82250bd5f395bbdcf65d1f2c31206f32",
+          "costs.npy": "99da281671e5b186d0b0ad1aa9df8a6a88f684f8b2dda2f382410ad36874370d",
+          "initial_states.npy": "699c8d4630f624bf818e906a5dbf541566086e4373e74e8c2bf5b405a201d375",
+          "disturbances.npy": "ec006cd304bc6ef954d5921c86dabfdf076c89ca538434ebc54f95a04ac5441d"
+        }
+      },
+      {
+        "id": "disturbance_1p25x/007/102/1901",
+        "run_id": "run_007/train_seed_102",
+        "seed": 1901,
+        "n_rollouts": 192,
+        "batch_size": 6,
+        "position_std_scale": 1.0,
+        "disturbance_std_scale": 1.25,
+        "resample_infeasible_initials": true,
+        "directory": "artifacts/working/eval/sensitivity/disturbance_1p25x/seed_replicates/run_007/train_seed_102/seed_1901",
+        "reference_summary": {
+          "metric_version": "crazyflie-paper-v1",
+          "n_episodes": 192,
+          "settled_percent": 97.91666666666666,
+          "safe_success_percent": 77.08333333333334,
+          "median_settling_time_seconds": 3.7375,
+          "mean_drone_obstacle_violations": 0.5989583333333334,
+          "median_command_effort": 47.427483826464325
+        },
+        "reference_array_sha256": {
+          "trajectories.npy": "652592ee4313e391e40de8b2a32b98393d8ec4233c17359c06aa5349fc403cc0",
+          "controls.npy": "0cf043e69fd9ff9682faee22213dd50d2f695394af9e2dd5234fb49b68cdf201",
+          "actuator_controls.npy": "88809737516eb476d34c2f309db83d0965c763fcacfc3b82d88d4fee34a61a11",
+          "costs.npy": "492031312cee81391ea2b918b26855d1fc8a5004b9571b92422d2ba37c9f9c09",
+          "initial_states.npy": "92bcfbd2f0250f057fb9291b00f14f947ff6b946e1d6eb7e1390115dbdd19a66",
+          "disturbances.npy": "f0046a3efbc74b8bd38c38321e606d1245efa85f99519a76ffb04e220fa053d1"
+        }
+      },
+      {
+        "id": "combined_4x_1p25x/007/102/1901",
+        "run_id": "run_007/train_seed_102",
+        "seed": 1901,
+        "n_rollouts": 192,
+        "batch_size": 6,
+        "position_std_scale": 4.0,
+        "disturbance_std_scale": 1.25,
+        "resample_infeasible_initials": true,
+        "directory": "artifacts/working/eval/sensitivity/combined_4x_1p25x/seed_replicates/run_007/train_seed_102/seed_1901",
+        "reference_summary": {
+          "metric_version": "crazyflie-paper-v1",
+          "n_episodes": 192,
+          "settled_percent": 97.91666666666666,
+          "safe_success_percent": 63.541666666666664,
+          "median_settling_time_seconds": 3.7625,
+          "mean_drone_obstacle_violations": 1.6614583333333333,
+          "median_command_effort": 47.29424455450076
+        },
+        "reference_array_sha256": {
+          "trajectories.npy": "cebd6997a0b6240055085402bea0932f84bd5497770afc35026d686b99fdd8b3",
+          "controls.npy": "b738dd982ceb1c16a3302ed44f704389212da1a2361cdea0b925027cdc10b534",
+          "actuator_controls.npy": "b807057a6cebb0fd213a541341b9aa58b45c2cbd394299b5711d310233f53850",
+          "costs.npy": "0d95ad3db4821dbaac8a9480d610ac460a844ce9772f61364edcbd1092cced55",
+          "initial_states.npy": "699c8d4630f624bf818e906a5dbf541566086e4373e74e8c2bf5b405a201d375",
+          "disturbances.npy": "f0046a3efbc74b8bd38c38321e606d1245efa85f99519a76ffb04e220fa053d1"
+        }
+      },
+      {
+        "id": "validation/007/103/201",
+        "run_id": "run_007/train_seed_103",
+        "seed": 201,
+        "n_rollouts": 80,
+        "batch_size": 12,
+        "position_std_scale": 1.0,
+        "disturbance_std_scale": 1.0,
+        "resample_infeasible_initials": false,
+        "directory": "artifacts/seed_replicates/run_007/train_seed_103/validation_eval/seed_201",
+        "reference_summary": {
+          "metric_version": "crazyflie-paper-v1",
+          "n_episodes": 80,
+          "settled_percent": 100.0,
+          "safe_success_percent": 95.0,
+          "median_settling_time_seconds": 3.375,
+          "mean_drone_obstacle_violations": 0.075,
+          "median_command_effort": 43.470775242280084
+        },
+        "reference_array_sha256": {
+          "trajectories.npy": "2b5d6aee2039ffd4b9c450913732b3932a1cc3f39845c9d425206fd3f5ded8e7",
+          "controls.npy": "a38c207a858599a2853e4b60534478627363e0818cbac5fe18a6c3d215a527e2",
+          "actuator_controls.npy": "398e5ee01f37f413ad31f0a0df65a7bca7d313ad88fd4c4753d3574c5393c394",
+          "costs.npy": "a1086659c9d3928facfdfa97a679631d8996e7b2d37e6747aa228a654042634a",
+          "initial_states.npy": "72f03f9a7eb937502657e05ac09fb8b76e603d8143db81b4f7b5540821b4d884",
+          "disturbances.npy": "f9402eddbdbc2d10a9e3eb5bb90c4835d5ea01a3920decb26dc1f77d11fb0226"
+        }
+      },
+      {
+        "id": "validation/007/103/202",
+        "run_id": "run_007/train_seed_103",
+        "seed": 202,
+        "n_rollouts": 80,
+        "batch_size": 12,
+        "position_std_scale": 1.0,
+        "disturbance_std_scale": 1.0,
+        "resample_infeasible_initials": false,
+        "directory": "artifacts/seed_replicates/run_007/train_seed_103/validation_eval/seed_202",
+        "reference_summary": {
+          "metric_version": "crazyflie-paper-v1",
+          "n_episodes": 80,
+          "settled_percent": 100.0,
+          "safe_success_percent": 97.5,
+          "median_settling_time_seconds": 3.4625000000000004,
+          "mean_drone_obstacle_violations": 0.1125,
+          "median_command_effort": 43.38768933086175
+        },
+        "reference_array_sha256": {
+          "trajectories.npy": "9619c3080745205deecbc8d1a584a7708e813bff3fa15b77cb3f31635fbf7909",
+          "controls.npy": "f06b840c705ee4af91aac310b183aab2ffb38e892ad57837e424fcff091f37a5",
+          "actuator_controls.npy": "059056d7be97d2db55ca050de6b86344989972a645806758672bb04576de03c5",
+          "costs.npy": "b2f70859b19e71353b4ec0752b1f689472c7ee3f8eb3c61a6abe61d1c1edb8cc",
+          "initial_states.npy": "307d4b5c8f43afd4c40f24118bdd2392447d1792ccaf0f979e136bae2cd3ddb7",
+          "disturbances.npy": "07a19057fee5516a6abdfc7e93f474b08ee434e37e6830924112061cf4a85b80"
+        }
+      },
+      {
+        "id": "validation/007/103/203",
+        "run_id": "run_007/train_seed_103",
+        "seed": 203,
+        "n_rollouts": 80,
+        "batch_size": 12,
+        "position_std_scale": 1.0,
+        "disturbance_std_scale": 1.0,
+        "resample_infeasible_initials": false,
+        "directory": "artifacts/seed_replicates/run_007/train_seed_103/validation_eval/seed_203",
+        "reference_summary": {
+          "metric_version": "crazyflie-paper-v1",
+          "n_episodes": 80,
+          "settled_percent": 100.0,
+          "safe_success_percent": 96.25,
+          "median_settling_time_seconds": 3.4000000000000004,
+          "mean_drone_obstacle_violations": 0.05,
+          "median_command_effort": 43.597997983284884
+        },
+        "reference_array_sha256": {
+          "trajectories.npy": "ca5174b26fb2fb0d7e21f608e9bb9e3284c7d069e4294812596e91fcf33def56",
+          "controls.npy": "7284f32e7f39f24b8495bd24c18a60a03a8f653c7b4c87354e1569afdc8c8c6b",
+          "actuator_controls.npy": "c37b94881da9bf7c91364b58c4ac8e83979931f0f4e90cbeac0bee2258f39344",
+          "costs.npy": "3dd841a41c2caefa0548194391dd8a2b8fc2284310ea932bf4db55d23b73fb9e",
+          "initial_states.npy": "8fe9350a444d1fa6ce6d644bd8c9a8445d00720698ca35fb2fa509207e1d4cb6",
+          "disturbances.npy": "234bd5ab009de02d95fcffaabae33d9be2a6fceb5eeeb06d99e5f3f79999361f"
+        }
+      },
+      {
+        "id": "heldout/007/103/1901",
+        "run_id": "run_007/train_seed_103",
+        "seed": 1901,
+        "n_rollouts": 192,
+        "batch_size": 6,
+        "position_std_scale": 1.0,
+        "disturbance_std_scale": 1.0,
+        "resample_infeasible_initials": false,
+        "directory": "artifacts/working/eval/test/seed_replicates/run_007/train_seed_103/seed_1901",
+        "reference_summary": {
+          "metric_version": "crazyflie-paper-v1",
+          "n_episodes": 192,
+          "settled_percent": 100.0,
+          "safe_success_percent": 94.27083333333334,
+          "median_settling_time_seconds": 3.4375,
+          "mean_drone_obstacle_violations": 0.19270833333333334,
+          "median_command_effort": 43.48064784498809
+        },
+        "reference_array_sha256": {
+          "trajectories.npy": "7af291a9d92723d4d9388cb44917fd22ac48b899912f588b5a0bfca172e4449e",
+          "controls.npy": "96a52d1b39b364c5bfc558124d92fd5d18b87edf0bb25fab05956a108e276fb7",
+          "actuator_controls.npy": "bb352822ff1432fc954da3f7c1c5f6939f7dd2a099e51d335ac6e608492e094c",
+          "costs.npy": "37f63138d0ec46e2040a6a6855a5f96023749dc8183e95095d78f9fe6f575ec6",
+          "initial_states.npy": "92bcfbd2f0250f057fb9291b00f14f947ff6b946e1d6eb7e1390115dbdd19a66",
+          "disturbances.npy": "ec006cd304bc6ef954d5921c86dabfdf076c89ca538434ebc54f95a04ac5441d"
+        }
+      },
+      {
+        "id": "position_4x/007/103/1901",
+        "run_id": "run_007/train_seed_103",
+        "seed": 1901,
+        "n_rollouts": 192,
+        "batch_size": 6,
+        "position_std_scale": 4.0,
+        "disturbance_std_scale": 1.0,
+        "resample_infeasible_initials": true,
+        "directory": "artifacts/working/eval/sensitivity/position_4x/seed_replicates/run_007/train_seed_103/seed_1901",
+        "reference_summary": {
+          "metric_version": "crazyflie-paper-v1",
+          "n_episodes": 192,
+          "settled_percent": 100.0,
+          "safe_success_percent": 82.29166666666666,
+          "median_settling_time_seconds": 3.475,
+          "mean_drone_obstacle_violations": 0.8385416666666666,
+          "median_command_effort": 43.359733863152194
+        },
+        "reference_array_sha256": {
+          "trajectories.npy": "199bb7bb3fbd4dd6680ee1502d075307cd20ebb4e88b854dbb3d5c91271cfea1",
+          "controls.npy": "5c34ab97fee34b2dde721fc92248bb6e280b2a46b57806944b055d47da8fda29",
+          "actuator_controls.npy": "6833021415e1a37da463b6c49c608e30a92baca17d03f42c0f2a89795e4d7aed",
+          "costs.npy": "fa3cd93529c36e3e99a939e35a169eaf09fc6d9e4c26846cbcad8d81c5c980cc",
+          "initial_states.npy": "699c8d4630f624bf818e906a5dbf541566086e4373e74e8c2bf5b405a201d375",
+          "disturbances.npy": "ec006cd304bc6ef954d5921c86dabfdf076c89ca538434ebc54f95a04ac5441d"
+        }
+      },
+      {
+        "id": "disturbance_1p25x/007/103/1901",
+        "run_id": "run_007/train_seed_103",
+        "seed": 1901,
+        "n_rollouts": 192,
+        "batch_size": 6,
+        "position_std_scale": 1.0,
+        "disturbance_std_scale": 1.25,
+        "resample_infeasible_initials": true,
+        "directory": "artifacts/working/eval/sensitivity/disturbance_1p25x/seed_replicates/run_007/train_seed_103/seed_1901",
+        "reference_summary": {
+          "metric_version": "crazyflie-paper-v1",
+          "n_episodes": 192,
+          "settled_percent": 98.4375,
+          "safe_success_percent": 83.85416666666666,
+          "median_settling_time_seconds": 3.8000000000000003,
+          "mean_drone_obstacle_violations": 0.5625,
+          "median_command_effort": 45.01496081239929
+        },
+        "reference_array_sha256": {
+          "trajectories.npy": "40b1eb434f5ef9fc56a37787b574775568a1a080887d97b6c2f3748d76a5ea3c",
+          "controls.npy": "3599f7d831bb3bab57b143c746c6767d74ea6562e2a4e19d40ec674e15a49998",
+          "actuator_controls.npy": "c958fc960136e743f2f981604bbd4bf04c321c18e1f878c711ccabe6bf973fd5",
+          "costs.npy": "34469823221ee0912e320313a0d61e4093e5301c3b7d1f27e87a0378e44ed4cf",
+          "initial_states.npy": "92bcfbd2f0250f057fb9291b00f14f947ff6b946e1d6eb7e1390115dbdd19a66",
+          "disturbances.npy": "f0046a3efbc74b8bd38c38321e606d1245efa85f99519a76ffb04e220fa053d1"
+        }
+      },
+      {
+        "id": "combined_4x_1p25x/007/103/1901",
+        "run_id": "run_007/train_seed_103",
+        "seed": 1901,
+        "n_rollouts": 192,
+        "batch_size": 6,
+        "position_std_scale": 4.0,
+        "disturbance_std_scale": 1.25,
+        "resample_infeasible_initials": true,
+        "directory": "artifacts/working/eval/sensitivity/combined_4x_1p25x/seed_replicates/run_007/train_seed_103/seed_1901",
+        "reference_summary": {
+          "metric_version": "crazyflie-paper-v1",
+          "n_episodes": 192,
+          "settled_percent": 98.4375,
+          "safe_success_percent": 73.4375,
+          "median_settling_time_seconds": 3.8625,
+          "mean_drone_obstacle_violations": 1.4947916666666667,
+          "median_command_effort": 44.898057843959364
+        },
+        "reference_array_sha256": {
+          "trajectories.npy": "cc0185ab88c8269b8212f39e5267b910c7423f4ff6ab547103ddc11c8599fb0a",
+          "controls.npy": "2fb427a5a87c20cc051e0fef8feee8e975f72423795c7fefce1fb6d4cab943f5",
+          "actuator_controls.npy": "83f7811ba449a051bdb49decb39545e1477a84752fef20b4be597008093c355c",
+          "costs.npy": "ddbbb36e4aa2ca22800ac11fd589bbc9603ee8a753d6b4a70c26fd6e5f5fc004",
+          "initial_states.npy": "699c8d4630f624bf818e906a5dbf541566086e4373e74e8c2bf5b405a201d375",
+          "disturbances.npy": "f0046a3efbc74b8bd38c38321e606d1245efa85f99519a76ffb04e220fa053d1"
+        }
+      },
+      {
+        "id": "validation/012/102/201",
+        "run_id": "run_012/train_seed_102",
+        "seed": 201,
+        "n_rollouts": 80,
+        "batch_size": 12,
+        "position_std_scale": 1.0,
+        "disturbance_std_scale": 1.0,
+        "resample_infeasible_initials": false,
+        "directory": "artifacts/seed_replicates/run_012/train_seed_102/validation_eval/seed_201",
+        "reference_summary": {
+          "metric_version": "crazyflie-paper-v1",
+          "n_episodes": 80,
+          "settled_percent": 98.75,
+          "safe_success_percent": 88.75,
+          "median_settling_time_seconds": 3.4375,
+          "mean_drone_obstacle_violations": 0.1625,
+          "median_command_effort": 30.274395555568724
+        },
+        "reference_array_sha256": {
+          "trajectories.npy": "d2a0ae99732c25da86f9d8112ba2b77cd5dc6c3ea3e89885d660de9a15038e3d",
+          "controls.npy": "e33bca2406d774208b12811f7ae5dceb7ca756ac129370b35aafc696fc8f57c8",
+          "actuator_controls.npy": "e87fbd8483435229752b70417324db601e11b6089fecd4460ed477a0d4654f49",
+          "costs.npy": "9ceb1c5aae4edf9ad5b10c61fc6429c7b2cd180cbf85356bb704995ab2a5e273",
+          "initial_states.npy": "72f03f9a7eb937502657e05ac09fb8b76e603d8143db81b4f7b5540821b4d884",
+          "disturbances.npy": "f9402eddbdbc2d10a9e3eb5bb90c4835d5ea01a3920decb26dc1f77d11fb0226"
+        }
+      },
+      {
+        "id": "validation/012/102/202",
+        "run_id": "run_012/train_seed_102",
+        "seed": 202,
+        "n_rollouts": 80,
+        "batch_size": 12,
+        "position_std_scale": 1.0,
+        "disturbance_std_scale": 1.0,
+        "resample_infeasible_initials": false,
+        "directory": "artifacts/seed_replicates/run_012/train_seed_102/validation_eval/seed_202",
+        "reference_summary": {
+          "metric_version": "crazyflie-paper-v1",
+          "n_episodes": 80,
+          "settled_percent": 100.0,
+          "safe_success_percent": 97.5,
+          "median_settling_time_seconds": 3.45,
+          "mean_drone_obstacle_violations": 0.0125,
+          "median_command_effort": 30.241338999591093
+        },
+        "reference_array_sha256": {
+          "trajectories.npy": "38d2ca485a800357221c07882bed9d3fddd70233926d82194fcf772f3cb31f09",
+          "controls.npy": "dbd4ce9095e99170e172475b963a1903c227804dff4f35a6feb902a2e8b98da3",
+          "actuator_controls.npy": "7af2375f9c2bf1704cf82bfd246609d1020a58b22fae577ef6ebc4279f7f0086",
+          "costs.npy": "fddf2f67f461a24b7a5010b0a5e4a9f129f959e0e1f4e154ffb10812137a212a",
+          "initial_states.npy": "307d4b5c8f43afd4c40f24118bdd2392447d1792ccaf0f979e136bae2cd3ddb7",
+          "disturbances.npy": "07a19057fee5516a6abdfc7e93f474b08ee434e37e6830924112061cf4a85b80"
+        }
+      },
+      {
+        "id": "validation/012/102/203",
+        "run_id": "run_012/train_seed_102",
+        "seed": 203,
+        "n_rollouts": 80,
+        "batch_size": 12,
+        "position_std_scale": 1.0,
+        "disturbance_std_scale": 1.0,
+        "resample_infeasible_initials": false,
+        "directory": "artifacts/seed_replicates/run_012/train_seed_102/validation_eval/seed_203",
+        "reference_summary": {
+          "metric_version": "crazyflie-paper-v1",
+          "n_episodes": 80,
+          "settled_percent": 98.75,
+          "safe_success_percent": 95.0,
+          "median_settling_time_seconds": 3.5625,
+          "mean_drone_obstacle_violations": 0.05,
+          "median_command_effort": 30.161778189964878
+        },
+        "reference_array_sha256": {
+          "trajectories.npy": "836832cdd6782884760aa7bd2b9ce95aefcac686e34180f010a4d9cc2e95c351",
+          "controls.npy": "a5e08727be2be6146fc74577d992a3a879a3cd4d55ab47fbf83f5c4310c8718c",
+          "actuator_controls.npy": "c15bc0b8da3220b5c20b7bd9ec3286c090a89c0c0d387151344cee39b712014f",
+          "costs.npy": "8b21f7f15d35069915d9bac2fd443252a76c203b387274550bcdc8c9f591f3dc",
+          "initial_states.npy": "8fe9350a444d1fa6ce6d644bd8c9a8445d00720698ca35fb2fa509207e1d4cb6",
+          "disturbances.npy": "234bd5ab009de02d95fcffaabae33d9be2a6fceb5eeeb06d99e5f3f79999361f"
+        }
+      },
+      {
+        "id": "heldout/012/102/1901",
+        "run_id": "run_012/train_seed_102",
+        "seed": 1901,
+        "n_rollouts": 192,
+        "batch_size": 6,
+        "position_std_scale": 1.0,
+        "disturbance_std_scale": 1.0,
+        "resample_infeasible_initials": false,
+        "directory": "artifacts/working/eval/test/seed_replicates/run_012/train_seed_102/seed_1901",
+        "reference_summary": {
+          "metric_version": "crazyflie-paper-v1",
+          "n_episodes": 192,
+          "settled_percent": 99.47916666666666,
+          "safe_success_percent": 93.75,
+          "median_settling_time_seconds": 3.5250000000000004,
+          "mean_drone_obstacle_violations": 0.19791666666666666,
+          "median_command_effort": 30.14401750033919
+        },
+        "reference_array_sha256": {
+          "trajectories.npy": "7dcdcce60b26e8df31db52b6542be411fc02eb67198fc6aede391e5dfad551c1",
+          "controls.npy": "eb6b668782134cbde55c6d18b202b8a670e6e2f4593720ebfccdf6b3df0f3303",
+          "actuator_controls.npy": "2236f70066b6a6107c1884f5f15c4753b16437ffcce321a57f69a7ffd995481c",
+          "costs.npy": "907651bfbbc3f1072876f031fdef6987a8c8828d28a0e6405af8f235a7343db9",
+          "initial_states.npy": "92bcfbd2f0250f057fb9291b00f14f947ff6b946e1d6eb7e1390115dbdd19a66",
+          "disturbances.npy": "ec006cd304bc6ef954d5921c86dabfdf076c89ca538434ebc54f95a04ac5441d"
+        }
+      },
+      {
+        "id": "position_4x/012/102/1901",
+        "run_id": "run_012/train_seed_102",
+        "seed": 1901,
+        "n_rollouts": 192,
+        "batch_size": 6,
+        "position_std_scale": 4.0,
+        "disturbance_std_scale": 1.0,
+        "resample_infeasible_initials": true,
+        "directory": "artifacts/working/eval/sensitivity/position_4x/seed_replicates/run_012/train_seed_102/seed_1901",
+        "reference_summary": {
+          "metric_version": "crazyflie-paper-v1",
+          "n_episodes": 192,
+          "settled_percent": 99.47916666666666,
+          "safe_success_percent": 88.54166666666666,
+          "median_settling_time_seconds": 3.575,
+          "mean_drone_obstacle_violations": 0.4635416666666667,
+          "median_command_effort": 29.87235343845295
+        },
+        "reference_array_sha256": {
+          "trajectories.npy": "b4111b00984e28741f41b6237679d9a0047ed670a307aed791d2a74765aa1713",
+          "controls.npy": "9dcd43dec762c141b9dbaa58aa894b083c9eeda73be588ebd09cd3194d287efe",
+          "actuator_controls.npy": "5ba74e9ca75b9e13a8bd96e28c0d2ed59e37f104e7774ddac7121a007fe4a0de",
+          "costs.npy": "d02e264a55ddef1fd743092638b9a88b85b03efabd2b686bb16e498b832fa051",
+          "initial_states.npy": "699c8d4630f624bf818e906a5dbf541566086e4373e74e8c2bf5b405a201d375",
+          "disturbances.npy": "ec006cd304bc6ef954d5921c86dabfdf076c89ca538434ebc54f95a04ac5441d"
+        }
+      },
+      {
+        "id": "disturbance_1p25x/012/102/1901",
+        "run_id": "run_012/train_seed_102",
+        "seed": 1901,
+        "n_rollouts": 192,
+        "batch_size": 6,
+        "position_std_scale": 1.0,
+        "disturbance_std_scale": 1.25,
+        "resample_infeasible_initials": true,
+        "directory": "artifacts/working/eval/sensitivity/disturbance_1p25x/seed_replicates/run_012/train_seed_102/seed_1901",
+        "reference_summary": {
+          "metric_version": "crazyflie-paper-v1",
+          "n_episodes": 192,
+          "settled_percent": 95.3125,
+          "safe_success_percent": 80.20833333333334,
+          "median_settling_time_seconds": 3.975,
+          "mean_drone_obstacle_violations": 0.375,
+          "median_command_effort": 31.109906477008916
+        },
+        "reference_array_sha256": {
+          "trajectories.npy": "1902a0b375c9d4859c81112b7d9bd2df0d44e3bdfa33cb3e9f1dfd6c1632aff9",
+          "controls.npy": "90e48650cde27ba77cf0d9d1156639b09772a76453b49d5d1738fc373b915641",
+          "actuator_controls.npy": "cf0d354f382b233db1bf69f70bf67d2b24f12b8d17c87193756f2d4f272c9308",
+          "costs.npy": "a60f44a8a3b3b251539faebeeec3a71b81e325c67261d1607f426fc8ef8c3916",
+          "initial_states.npy": "92bcfbd2f0250f057fb9291b00f14f947ff6b946e1d6eb7e1390115dbdd19a66",
+          "disturbances.npy": "f0046a3efbc74b8bd38c38321e606d1245efa85f99519a76ffb04e220fa053d1"
+        }
+      },
+      {
+        "id": "combined_4x_1p25x/012/102/1901",
+        "run_id": "run_012/train_seed_102",
+        "seed": 1901,
+        "n_rollouts": 192,
+        "batch_size": 6,
+        "position_std_scale": 4.0,
+        "disturbance_std_scale": 1.25,
+        "resample_infeasible_initials": true,
+        "directory": "artifacts/working/eval/sensitivity/combined_4x_1p25x/seed_replicates/run_012/train_seed_102/seed_1901",
+        "reference_summary": {
+          "metric_version": "crazyflie-paper-v1",
+          "n_episodes": 192,
+          "settled_percent": 95.3125,
+          "safe_success_percent": 73.95833333333334,
+          "median_settling_time_seconds": 4.0125,
+          "mean_drone_obstacle_violations": 0.8125,
+          "median_command_effort": 30.851542246886567
+        },
+        "reference_array_sha256": {
+          "trajectories.npy": "bebbcd09b8d158a5b0e7c736c29966bcfde13a3bef84474f7e0206df4bab18a5",
+          "controls.npy": "42c95710a0f86d86123b644435e5fb85faa3b4a4afcda13fd50cfbe7bcde7d88",
+          "actuator_controls.npy": "e07245b4dab4927d5e1a95585926a51e6a5b7a018699ba3491ecc045586ed39d",
+          "costs.npy": "27ddd4e47d903b650a8dbf2e9c1fa0f46cc6aff933f218ceec8a7b6308301ccd",
+          "initial_states.npy": "699c8d4630f624bf818e906a5dbf541566086e4373e74e8c2bf5b405a201d375",
+          "disturbances.npy": "f0046a3efbc74b8bd38c38321e606d1245efa85f99519a76ffb04e220fa053d1"
+        }
+      },
+      {
+        "id": "validation/012/103/201",
+        "run_id": "run_012/train_seed_103",
+        "seed": 201,
+        "n_rollouts": 80,
+        "batch_size": 12,
+        "position_std_scale": 1.0,
+        "disturbance_std_scale": 1.0,
+        "resample_infeasible_initials": false,
+        "directory": "artifacts/seed_replicates/run_012/train_seed_103/validation_eval/seed_201",
+        "reference_summary": {
+          "metric_version": "crazyflie-paper-v1",
+          "n_episodes": 80,
+          "settled_percent": 98.75,
+          "safe_success_percent": 95.0,
+          "median_settling_time_seconds": 3.625,
+          "mean_drone_obstacle_violations": 0.0875,
+          "median_command_effort": 33.552727543823146
+        },
+        "reference_array_sha256": {
+          "trajectories.npy": "c9bd360d1ec320bd975c0d61542075f3e767cb24beb8f2e7cc866a6406cf6100",
+          "controls.npy": "96a74954dd2bb118a0c571bdd14927c527e1ba857b6609b7c912976c3cd20289",
+          "actuator_controls.npy": "6266a647e252fd629df49fa6140e96caa69110be9f8aa1135d2cc4c25d71c4b2",
+          "costs.npy": "ad6aa820fc9a18cf7c3175ac0cd7c7d9d1bf0feeaaa41275fd2f9c8165e22e1f",
+          "initial_states.npy": "72f03f9a7eb937502657e05ac09fb8b76e603d8143db81b4f7b5540821b4d884",
+          "disturbances.npy": "f9402eddbdbc2d10a9e3eb5bb90c4835d5ea01a3920decb26dc1f77d11fb0226"
+        }
+      },
+      {
+        "id": "validation/012/103/202",
+        "run_id": "run_012/train_seed_103",
+        "seed": 202,
+        "n_rollouts": 80,
+        "batch_size": 12,
+        "position_std_scale": 1.0,
+        "disturbance_std_scale": 1.0,
+        "resample_infeasible_initials": false,
+        "directory": "artifacts/seed_replicates/run_012/train_seed_103/validation_eval/seed_202",
+        "reference_summary": {
+          "metric_version": "crazyflie-paper-v1",
+          "n_episodes": 80,
+          "settled_percent": 100.0,
+          "safe_success_percent": 97.5,
+          "median_settling_time_seconds": 3.575,
+          "mean_drone_obstacle_violations": 0.1625,
+          "median_command_effort": 33.55734592161802
+        },
+        "reference_array_sha256": {
+          "trajectories.npy": "843f4ce6258ccb52684f8ac3e99e9db2f60cd1ef17fcfc230c9c7c0bb27adb97",
+          "controls.npy": "c6bc351a3e3b49ab09c44374281010b786079b4aba64f6058cc4d054c6ccad3f",
+          "actuator_controls.npy": "c68482a314fb8d69051416820d1301c95b4c78df29d0cc4223766114419ecdeb",
+          "costs.npy": "6957d88aa69b88fd03b347edff6a91947fe59210377b0dd4b360d71ab4a32483",
+          "initial_states.npy": "307d4b5c8f43afd4c40f24118bdd2392447d1792ccaf0f979e136bae2cd3ddb7",
+          "disturbances.npy": "07a19057fee5516a6abdfc7e93f474b08ee434e37e6830924112061cf4a85b80"
+        }
+      },
+      {
+        "id": "validation/012/103/203",
+        "run_id": "run_012/train_seed_103",
+        "seed": 203,
+        "n_rollouts": 80,
+        "batch_size": 12,
+        "position_std_scale": 1.0,
+        "disturbance_std_scale": 1.0,
+        "resample_infeasible_initials": false,
+        "directory": "artifacts/seed_replicates/run_012/train_seed_103/validation_eval/seed_203",
+        "reference_summary": {
+          "metric_version": "crazyflie-paper-v1",
+          "n_episodes": 80,
+          "settled_percent": 98.75,
+          "safe_success_percent": 98.75,
+          "median_settling_time_seconds": 3.625,
+          "mean_drone_obstacle_violations": 0.0,
+          "median_command_effort": 33.72312167226935
+        },
+        "reference_array_sha256": {
+          "trajectories.npy": "8367c4503d747cb08750f3226c10e5530dbfe074900002015041fb9329c0398b",
+          "controls.npy": "cae3253451100e5c282fc3db4f83be77ca5445ab102a94529c8710c7a2110888",
+          "actuator_controls.npy": "6951ecf259ac94d2ba2515d7b1ce615f2d60ea9c68ac271c8bcfbd2b84fecf32",
+          "costs.npy": "268641dbde9432428ee33dc54316f7c6b800a5a7481e5c5feed0a47dddf30e6b",
+          "initial_states.npy": "8fe9350a444d1fa6ce6d644bd8c9a8445d00720698ca35fb2fa509207e1d4cb6",
+          "disturbances.npy": "234bd5ab009de02d95fcffaabae33d9be2a6fceb5eeeb06d99e5f3f79999361f"
+        }
+      },
+      {
+        "id": "heldout/012/103/1901",
+        "run_id": "run_012/train_seed_103",
+        "seed": 1901,
+        "n_rollouts": 192,
+        "batch_size": 6,
+        "position_std_scale": 1.0,
+        "disturbance_std_scale": 1.0,
+        "resample_infeasible_initials": false,
+        "directory": "artifacts/working/eval/test/seed_replicates/run_012/train_seed_103/seed_1901",
+        "reference_summary": {
+          "metric_version": "crazyflie-paper-v1",
+          "n_episodes": 192,
+          "settled_percent": 100.0,
+          "safe_success_percent": 96.35416666666666,
+          "median_settling_time_seconds": 3.6,
+          "mean_drone_obstacle_violations": 0.19791666666666666,
+          "median_command_effort": 33.447718582405884
+        },
+        "reference_array_sha256": {
+          "trajectories.npy": "151f6674222a9225240090999fd0aa8854cd729e0a6ec1fc75e634d15770b031",
+          "controls.npy": "0e10a28dfc92d12ccd41b5464a624dbf5f14e3502606501c2c9aaa82420a9598",
+          "actuator_controls.npy": "559dc79bd6e9d47ab5c1f4f64623c9d95736e053efaacbe2eb786c0e1b5670cd",
+          "costs.npy": "cb5851e5ed89c5a4672a551f20502073ab88811f7234443a5e24ace1bda2a895",
+          "initial_states.npy": "92bcfbd2f0250f057fb9291b00f14f947ff6b946e1d6eb7e1390115dbdd19a66",
+          "disturbances.npy": "ec006cd304bc6ef954d5921c86dabfdf076c89ca538434ebc54f95a04ac5441d"
+        }
+      },
+      {
+        "id": "position_4x/012/103/1901",
+        "run_id": "run_012/train_seed_103",
+        "seed": 1901,
+        "n_rollouts": 192,
+        "batch_size": 6,
+        "position_std_scale": 4.0,
+        "disturbance_std_scale": 1.0,
+        "resample_infeasible_initials": true,
+        "directory": "artifacts/working/eval/sensitivity/position_4x/seed_replicates/run_012/train_seed_103/seed_1901",
+        "reference_summary": {
+          "metric_version": "crazyflie-paper-v1",
+          "n_episodes": 192,
+          "settled_percent": 100.0,
+          "safe_success_percent": 89.0625,
+          "median_settling_time_seconds": 3.6750000000000003,
+          "mean_drone_obstacle_violations": 0.5572916666666666,
+          "median_command_effort": 33.20274929078952
+        },
+        "reference_array_sha256": {
+          "trajectories.npy": "26ca324573810cc8c7cbc643920405e68f4f36f52ca19679a643d97391c2a0b1",
+          "controls.npy": "cb80d47afa40355f825b8f8163e2d26dec0af5e8849ea90caa5e9f62ca2bcc7a",
+          "actuator_controls.npy": "2c0458dcab63c075e6acc5b9f361a1e4cada0956416f487113dcc072ec20928b",
+          "costs.npy": "75e915d6a5078299eaed1578b90bf09afc452bdf86a472cd18b8ae197120e5b9",
+          "initial_states.npy": "699c8d4630f624bf818e906a5dbf541566086e4373e74e8c2bf5b405a201d375",
+          "disturbances.npy": "ec006cd304bc6ef954d5921c86dabfdf076c89ca538434ebc54f95a04ac5441d"
+        }
+      },
+      {
+        "id": "disturbance_1p25x/012/103/1901",
+        "run_id": "run_012/train_seed_103",
+        "seed": 1901,
+        "n_rollouts": 192,
+        "batch_size": 6,
+        "position_std_scale": 1.0,
+        "disturbance_std_scale": 1.25,
+        "resample_infeasible_initials": true,
+        "directory": "artifacts/working/eval/sensitivity/disturbance_1p25x/seed_replicates/run_012/train_seed_103/seed_1901",
+        "reference_summary": {
+          "metric_version": "crazyflie-paper-v1",
+          "n_episodes": 192,
+          "settled_percent": 96.875,
+          "safe_success_percent": 86.45833333333334,
+          "median_settling_time_seconds": 4.1375,
+          "mean_drone_obstacle_violations": 0.3489583333333333,
+          "median_command_effort": 34.28653820386023
+        },
+        "reference_array_sha256": {
+          "trajectories.npy": "0c6f777c7bd5223d1632bfd62dd7eb2747d992d049ddae54613e236f8ba346f0",
+          "controls.npy": "b07e5f83351d56d3614e52ab8773be7b480b79ae4dfe83fcc547407333eefb70",
+          "actuator_controls.npy": "4d54501840c03d24b340911fa22c5c273a0cbdfc0f6e86b96809c862550a1065",
+          "costs.npy": "a70c8bed488a0640b17c38697f6728d29929b022c152a41193e21d86b772ed29",
+          "initial_states.npy": "92bcfbd2f0250f057fb9291b00f14f947ff6b946e1d6eb7e1390115dbdd19a66",
+          "disturbances.npy": "f0046a3efbc74b8bd38c38321e606d1245efa85f99519a76ffb04e220fa053d1"
+        }
+      },
+      {
+        "id": "combined_4x_1p25x/012/103/1901",
+        "run_id": "run_012/train_seed_103",
+        "seed": 1901,
+        "n_rollouts": 192,
+        "batch_size": 6,
+        "position_std_scale": 4.0,
+        "disturbance_std_scale": 1.25,
+        "resample_infeasible_initials": true,
+        "directory": "artifacts/working/eval/sensitivity/combined_4x_1p25x/seed_replicates/run_012/train_seed_103/seed_1901",
+        "reference_summary": {
+          "metric_version": "crazyflie-paper-v1",
+          "n_episodes": 192,
+          "settled_percent": 96.875,
+          "safe_success_percent": 77.60416666666666,
+          "median_settling_time_seconds": 4.15,
+          "mean_drone_obstacle_violations": 0.84375,
+          "median_command_effort": 34.04122118841468
+        },
+        "reference_array_sha256": {
+          "trajectories.npy": "9379fd3b73ea985c73b70dee435fe1f12336c6971598a2a6859572b947ecc525",
+          "controls.npy": "e15d7a92eed672473bb62af864b194e3b164a52a74cc8a626ed03bd4a951e2ad",
+          "actuator_controls.npy": "1e4926ec695bd9ca1158ffd11f3c074832c4f96407a0de4e6f78d964ed7f42a2",
+          "costs.npy": "a1abf1330d18919df9fefbd45afb205dd8aa89c4e0bee79af5cf59b211b90a5c",
+          "initial_states.npy": "699c8d4630f624bf818e906a5dbf541566086e4373e74e8c2bf5b405a201d375",
+          "disturbances.npy": "f0046a3efbc74b8bd38c38321e606d1245efa85f99519a76ffb04e220fa053d1"
+        }
+      }
+    ]
+  }
+}
