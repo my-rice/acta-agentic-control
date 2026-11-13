@@ -1,0 +1,1097 @@
+% AutoCalibrator -- user manual
+% Build:  pdflatex manual.tex   (run it twice so the table of contents is filled in)
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage[a4paper,margin=2.3cm,headheight=14pt]{geometry}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,calc}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{listings}
+\usepackage{tcolorbox}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{pifont}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+
+% ---------------------------------------------------------------- colours
+\definecolor{accent}{HTML}{3C3489}
+\definecolor{accentfill}{HTML}{EEEDFE}
+\definecolor{accentmid}{HTML}{7F77DD}
+\definecolor{grayfill}{HTML}{F1EFE8}
+\definecolor{grayline}{HTML}{888780}
+\definecolor{codebg}{HTML}{F6F6F3}
+\definecolor{tipfill}{HTML}{E6F1FB}
+\definecolor{tipline}{HTML}{185FA5}
+\definecolor{warnfill}{HTML}{FAEEDA}
+\definecolor{warnline}{HTML}{BA7517}
+\definecolor{gitfill}{HTML}{E1F5EE}
+\definecolor{gitline}{HTML}{0F6E56}
+\definecolor{callout}{HTML}{D85A30}
+\definecolor{okgreen}{HTML}{3B6D11}
+\definecolor{nored}{HTML}{A32D2D}
+
+\usepackage[colorlinks=true,linkcolor=accent,urlcolor=tipline,citecolor=accent]{hyperref}
+
+% ---------------------------------------------------------------- layout
+% Typewriter text must show "--" as two hyphens (command-line options), not a dash.
+\DisableLigatures[-]{encoding = *, family = tt*}
+\frenchspacing
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.55em}
+\setlist{itemsep=2pt,topsep=3pt,parsep=0pt}
+\emergencystretch=2em
+
+\titleformat{\part}[display]{\centering\sffamily\bfseries\Huge\color{accent}}{\partname\ \thepart}{10pt}{}
+\titlespacing*{\part}{0pt}{0pt}{24pt}
+\titleformat{\section}{\sffamily\bfseries\Large\color{accent}}{\thesection}{0.6em}{}
+\titleformat{\subsection}{\sffamily\bfseries\large}{\thesubsection}{0.6em}{}
+\titleformat{\subsubsection}{\sffamily\bfseries\normalsize}{\thesubsubsection}{0.6em}{}
+
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{\small\sffamily AutoCalibrator --- user manual}
+\rhead{\small\sffamily\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+% ---------------------------------------------------------------- macros
+\newcommand{\code}[1]{\texttt{\detokenize{#1}}}
+\newcommand{\card}[1]{\textsf{\textbf{#1}}}
+\newcommand{\btn}[1]{\tikz[baseline=(b.base)]\node[fill=accentfill,draw=accentmid,rounded corners=2pt,inner xsep=3pt,inner ysep=1.2pt,font=\sffamily\small\bfseries,text=accent](b){\strut #1};}
+\newcommand{\btnt}[1]{\textcolor{accent}{\textsf{\textbf{#1}}}}% button label inside TikZ drawings
+\newcommand{\kbd}[1]{\tikz[baseline=(k.base)]\node[draw=black!55,fill=black!3,rounded corners=1.5pt,inner xsep=2.5pt,inner ysep=1pt,font=\sffamily\footnotesize](k){\strut #1};}
+\newcommand{\num}[1]{\tikz[baseline=(n.base)]\node[circle,fill=callout,text=white,inner sep=0pt,minimum size=1.3em,font=\sffamily\footnotesize\bfseries](n){#1};}
+\newcommand{\yes}{\textcolor{okgreen}{\ding{51}}}
+\newcommand{\no}{\textcolor{nored}{\ding{55}}}
+\newcommand{\then}{\,$\rightarrow$\,}
+
+\newtcolorbox{tipbox}[1][Tip]{colback=tipfill,colframe=tipline,coltitle=white,
+  fonttitle=\sffamily\bfseries\small,title={#1},boxrule=0.5pt,arc=2pt,left=6pt,right=6pt,top=4pt,bottom=4pt}
+\newtcolorbox{warnbox}[1][Important]{colback=warnfill,colframe=warnline,coltitle=white,
+  fonttitle=\sffamily\bfseries\small,title={#1},boxrule=0.5pt,arc=2pt,left=6pt,right=6pt,top=4pt,bottom=4pt}
+\newtcolorbox{gitbox}[1][What git does here]{colback=gitfill,colframe=gitline,coltitle=white,
+  fonttitle=\sffamily\bfseries\small,title={#1},boxrule=0.5pt,arc=2pt,left=6pt,right=6pt,top=4pt,bottom=4pt}
+
+\lstdefinestyle{shell}{basicstyle=\ttfamily\small,backgroundcolor=\color{codebg},frame=single,
+  rulecolor=\color{black!12},framesep=3pt,xleftmargin=4pt,xrightmargin=4pt,columns=fullflexible,
+  keepspaces=true,breaklines=true,showstringspaces=false,upquote=true,aboveskip=6pt,belowskip=6pt,
+  commentstyle=\color{black!50}\itshape,morecomment=[l]{\#\ }}
+\lstnewenvironment{cmd}{\lstset{style=shell}}{}
+
+\begin{document}
+
+% ================================================================ title page
+\begin{titlepage}
+\vspace*{2.5cm}
+{\sffamily\color{accent}\fontsize{34}{40}\selectfont\bfseries AutoCalibrator\par}
+\vspace{6pt}
+{\sffamily\Huge User manual\par}
+\vspace{14pt}
+{\color{accent}\rule{\textwidth}{1.2pt}}
+\vspace{10pt}
+
+{\Large Human-in-the-loop tuning of an MPC controller and path planner in CARLA\\[2pt]
+--- with the browser app or the command line, and git\par}
+
+\vspace{1.5cm}
+\begin{tcolorbox}[colback=accentfill,colframe=accentmid,boxrule=0.5pt,arc=2pt,left=8pt,right=8pt]
+\textbf{In one sentence.} You watch the car drive in CARLA and say in plain English how
+you would like it to drive; an AI agent turns your sentence into new values for the
+controller's settings; CARLA tests them; the new values are kept only if the car finishes
+without touching another car; and every step is saved with git.
+\end{tcolorbox}
+
+\vspace{1cm}
+\begin{tabular}{@{}ll@{}}
+\textbf{Repository} & \url{https://github.com/manasdm/autocalibrator}\\[2pt]
+\textbf{You need} & Windows PC with CARLA 0.9.16, Cursor (or any terminal), git, uv,\\
+ & an Anthropic API key; optionally a GitHub account\\[2pt]
+\textbf{Version} & \today
+\end{tabular}
+
+\vfill
+{\small\color{black!60} Part~I explains the browser app, Part~II the command line.
+Sections~\ref{sec:overview} and~\ref{sec:setup} are needed for both.}
+\end{titlepage}
+
+\tableofcontents
+\clearpage
+
+% ================================================================ overview
+\section{Overview}\label{sec:overview}
+
+\subsection{What the tool does}
+The car you control (the \emph{ego} car) drives a fixed route of about 352\,m in CARLA's
+Town01. It starts behind two slower cars, overtakes them and drives to the finish. A fixed
+\emph{path planner} decides where to drive and how fast; a fixed \emph{MPC controller}
+turns that plan into steering and acceleration. \emph{How} the car drives --- fast,
+cautious, smooth --- depends on 21 numbers, the \emph{parameters}.
+
+Instead of tuning these numbers by hand, you describe the driving you want. One
+\emph{round} looks like this:
+\begin{enumerate}
+  \item You watch the car drive and read the numbers (race time, gaps, smoothness, \dots).
+  \item You type what you want as a driver, e.g.\ ``overtake sooner'' or ``drive more smoothly''.
+  \item An AI agent (Claude) proposes new values for some of the 21 parameters, always inside fixed limits.
+  \item CARLA drives the route again with the new values.
+  \item The new values are \textbf{kept} if the car reached the finish without contact;
+        otherwise they are \textbf{reverted} (the previous values come back automatically).
+  \item Everything is recorded and saved with git. Then the next round starts at step~1.
+\end{enumerate}
+The agent never changes program code, safety limits or the route; see
+Section~\ref{sec:agent} for exactly what it can and cannot change.
+
+\subsection{Words used in this manual}
+\begin{description}[style=nextline,leftmargin=1.6em,font=\normalfont\bfseries]
+  \item[Terminal] A window where you type commands. In Cursor: \textsf{Terminal \then New Terminal}.
+    On Windows it runs \emph{PowerShell}. ``Bash'' is another kind of terminal; for this
+    project both work the same. All commands in this manual are typed in a terminal
+    whose current folder is the project folder.
+  \item[Environment (\code{.venv})] A private box inside the project folder with the right
+    Python version (3.10) and all libraries, including the CARLA client. \code{uv sync}
+    creates it and every \code{uv run ...} command uses it. \textbf{You do not need conda.}
+  \item[CARLA] The driving simulator. Its server (\code{CarlaUE4.exe}) must be running;
+    the tool connects to it on port 2000.
+  \item[Agent] The AI model (Claude, reached through the Anthropic API) that turns your
+    sentence into parameter values. It needs an \emph{API key}, a personal password for the API.
+  \item[Baseline] The first run with the original, untuned parameters. Every tuning starts from it.
+  \item[Round (iteration)] One sentence \then one proposal \then one CARLA episode \then keep or revert.
+  \item[Git] A tool that keeps a history of the project folder as a series of saved snapshots.
+  \item[Commit] One saved snapshot. The tool makes one commit per round \emph{automatically}.
+  \item[Branch] A separate line of snapshots. \code{main} holds the original controller and the
+    baseline. Every driving preference (fast, cautious, smooth, \dots) gets its own branch,
+    for example \code{pref/fast-gen01}.
+  \item[Push, GitHub] \code{git push} uploads your commits to the online copy of the
+    project on GitHub, as a backup and for sharing. You always push by hand.
+\end{description}
+
+\subsection{Two ways to use it}
+\begin{itemize}
+  \item \textbf{Part~I --- the browser app}: live plots of the car, buttons for every step.
+  \item \textbf{Part~II --- the command line}: you type short commands in the terminal.
+\end{itemize}
+Both run exactly the same code and write the same files and the same git commits, so you
+can even switch between them from one round to the next. Never run both \emph{at the same
+time}: CARLA accepts only one client.
+
+\subsection{Git in one picture}
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[scale=0.93,transform shape,
+  every node/.style={font=\sffamily\scriptsize},
+  cm/.style={circle,draw=#1,fill=#1!20,line width=0.8pt,minimum size=8pt,inner sep=0pt},
+  cm/.default=grayline,
+  >={Stealth[length=4pt]}]
+  \draw[line width=1.2pt,grayline] (0,0) -- (3.0,0);
+  \node[cm] (m1) at (0,0) {};
+  \node[cm] (m2) at (1.5,0) {};
+  \node[cm] (m3) at (3.0,0) {};
+  \node[font=\sffamily\bfseries\small,anchor=east] at (-0.3,0) {main};
+  \node[below=3pt of m1,align=center] {controller code +\\baseline parameters};
+  \node[below=3pt of m3,align=center] {baseline run\\(iteration 0)};
+  \draw[line width=1.2pt,accentmid] (m3) .. controls (3.7,0) and (3.6,1.4) .. (4.3,1.4) -- (9.0,1.4);
+  \foreach \x/\l [count=\i] in {4.5/{round 1\\keep},5.9/{round 2\\keep},7.3/{round 3\\revert},8.7/{final\\test}} {
+     \node[cm=accentmid] (f\i) at (\x,1.4) {};
+     \node[above=3pt of f\i,align=center] {\l};
+  }
+  \node[anchor=west,font=\sffamily\bfseries\small,text=accent] (fl) at (9.2,1.4) {pref/fast-gen01};
+  \draw[line width=1.2pt,gitline] (m3) .. controls (3.7,0) and (3.6,-1.4) .. (4.3,-1.4) -- (7.6,-1.4);
+  \foreach \x/\l [count=\i] in {4.5/{round 1\\keep},5.9/{round 2\\revert},7.3/{round 3\\keep}} {
+     \node[cm=gitline] (c\i) at (\x,-1.4) {};
+     \node[below=3pt of c\i,align=center] {\l};
+  }
+  \node[anchor=west,font=\sffamily\bfseries\small,text=gitline] (cl) at (7.8,-1.4) {pref/cautious-gen01};
+  \node[draw=black!50,rounded corners=3pt,fill=black!3,align=center,minimum width=2.4cm,
+        minimum height=1.1cm,font=\sffamily\small] (gh) at (14.0,0) {GitHub\\(origin)};
+  \draw[->,dashed,black!55,thick] (fl.east) to[bend left=12] (gh.north);
+  \draw[->,dashed,black!55,thick] (cl.east) to[bend right=12] (gh.south);
+  \node[align=center,font=\sffamily\scriptsize,text=black!70] at (14.0,-1.25) {\texttt{git push}\\(by you)};
+\end{tikzpicture}
+\caption{How the project uses git. \code{main} holds the controller code, the baseline
+parameters and the baseline run. Every driving preference is a branch created from
+\code{main}; each round (kept or reverted) and each final test is one commit.
+\code{git push} copies the branches to GitHub.}
+\label{fig:git}
+\end{figure}
+
+% ================================================================ setup
+\section{One-time setup}\label{sec:setup}
+Do this once per computer. It is needed for both the app and the command line.
+
+\subsection{Open the project in Cursor}
+\begin{enumerate}
+  \item In Cursor choose \textsf{File \then Open Folder\dots} and select the project folder
+        (the folder that contains \code{train.py}).
+  \item Choose \textsf{Terminal \then New Terminal} (or press \kbd{Ctrl}+\kbd{\textasciigrave}).
+        The line where you type should end with the folder name, for example
+        \code{PS C:/dev/autocalibrator>}.
+\end{enumerate}
+
+\begin{tipbox}[If you do not have the project on this PC yet]
+Download (``clone'') it from GitHub into a normal local folder:
+\begin{cmd}
+git clone https://github.com/manasdm/autocalibrator.git C:/dev/autocalibrator
+\end{cmd}
+Prefer a normal local folder over a cloud-synced one (SWITCHdrive, OneDrive, \dots):
+syncing the hidden \code{.git} folder and the large \code{.venv} folder is slow and can
+damage them. GitHub is your backup.
+\end{tipbox}
+
+\subsection{Install git and uv}
+Install \textbf{git} from \url{https://git-scm.com} (Git for Windows) and \textbf{uv} with
+\begin{cmd}
+powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
+\end{cmd}
+(\code{pip install uv} works too). Check both with \code{git --version} and \code{uv --version}.
+
+\subsection{Create the Python environment}
+\begin{cmd}
+uv sync
+\end{cmd}
+This creates \code{.venv} with Python~3.10 and all libraries (\code{numpy}, \code{scipy},
+\code{matplotlib}, \code{rich}, \code{anthropic}, \code{carla==0.9.16}). It takes a minute
+the first time. If your terminal line starts with \code{(base)}, conda is active; that is
+harmless, because \code{uv run} always uses the project's own \code{.venv}.
+
+\begin{warnbox}[If uv sync fails]
+With the message \emph{``Missing expected target directory for Python minor version link''}
+run \code{uv sync --python 3.10.21} once instead.
+\end{warnbox}
+
+\subsection{Tell git who you are}
+Git writes a name and an e-mail address on every commit, like signing a page in a lab
+notebook. It is not a login and is not checked. Set it once per computer:
+\begin{cmd}
+git config --global user.name "Your Name"
+git config --global user.email "you@example.com"
+\end{cmd}
+Without it, the automatic commit at the end of every round fails.
+
+\subsection{Set the Anthropic API key}\label{sec:apikey}
+Create a key at \url{https://console.anthropic.com} (\textsf{API Keys}). Then use
+\emph{one} of these ways:
+\begin{enumerate}[label=\Alph*.]
+  \item \textbf{Windows settings (recommended).} Press Start, type \emph{environment} and open
+        \textsf{Edit environment variables for your account}. Under \textsf{User variables}
+        click \textsf{New\dots}, enter the name \code{ANTHROPIC_API_KEY} and paste the key as
+        the value; click \textsf{OK} twice.
+  \item \textbf{Typed, permanent.} Exactly two pieces after \code{setx}; no \code{=} sign:
+\begin{cmd}
+setx ANTHROPIC_API_KEY "sk-ant-api03-PASTE-YOUR-KEY-HERE"
+\end{cmd}
+  \item \textbf{This terminal only} (forgotten when the terminal closes):
+\begin{cmd}
+$env:ANTHROPIC_API_KEY = "sk-ant-api03-PASTE-YOUR-KEY-HERE"
+\end{cmd}
+  \item \textbf{App only:} paste it into the app's \card{Agent} card (Section~\ref{sec:left}).
+\end{enumerate}
+
+\begin{warnbox}[After A or B: restart Cursor]
+Choose \textsf{File \then Exit}, open Cursor again, delete the old terminals (trash-can
+icon) and open a new one. A terminal that was started before the key was saved cannot see
+it; the agent then fails with \emph{``Could not resolve authentication method''}.
+\end{warnbox}
+
+Check that the terminal sees the key, and that the key works (one small request to Anthropic):
+\begin{cmd}
+if ($env:ANTHROPIC_API_KEY) { "API key is set" } else { "API key missing" }
+uv run python -c "import anthropic; anthropic.Anthropic().models.list(); print('key works')"
+\end{cmd}
+Never paste the key into a code file and never commit it.
+
+\subsection{Start CARLA and check everything}
+Start the CARLA~0.9.16 server (\code{CarlaUE4.exe}), then:
+\begin{cmd}
+uv run prepare.py --check-carla
+\end{cmd}
+All lines should say \code{[ok]}, including
+\code{[ok] CARLA server 0.9.16 at localhost:2000}. Whichever map CARLA shows is fine: the
+tool loads Town01 by itself when an episode starts.
+
+\subsection{Connect to GitHub (optional, once)}
+\begin{cmd}
+git remote -v
+\end{cmd}
+should show \code{origin https://github.com/manasdm/autocalibrator}. If it shows nothing:
+\begin{cmd}
+git remote add origin https://github.com/manasdm/autocalibrator.git
+git push -u origin main
+\end{cmd}
+The first push opens a browser window to sign in to GitHub.
+
+% ================================================================ PART I
+\clearpage
+\part{The browser app}
+
+\section{Starting and stopping the app}
+\begin{enumerate}
+  \item Start CARLA.
+  \item In Cursor's terminal, in the project folder, type
+\begin{cmd}
+uv run gui/app.py
+\end{cmd}
+        Your browser opens \url{http://127.0.0.1:8000} (open it by hand if it does not).
+  \item \textbf{Leave this terminal open} --- it is the app's engine. To stop the app, click
+        into the terminal and press \kbd{Ctrl}+\kbd{C}.
+\end{enumerate}
+
+\begin{tipbox}[Good to know]
+\begin{itemize}[leftmargin=1.2em]
+  \item The app does one job at a time; while an episode or an agent call is running,
+        other buttons answer ``a job is already running''.
+  \item Do not run \code{train.py} while the app is running an episode (one CARLA client only).
+  \item After using \code{train.py}, restart the app so that its history is up to date.
+  \item Another port: type \code{$env:CAROVERTAKE_GUI_PORT = "8077"} before starting the app.
+\end{itemize}
+\end{tipbox}
+
+\section{A tour of the interface}
+The page has a top bar and three columns: \textbf{set-up} on the left, the \textbf{live
+view} in the centre and \textbf{the tuning loop} on the right
+(Figure~\ref{fig:layout}). Figure~\ref{fig:screenshot} shows a real screenshot of the
+centre and right columns.
+
+\begin{figure}[!htbp]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm,scale=0.84,transform shape,
+  bx/.style={draw=grayline,fill=#1,rounded corners=2pt,font=\sffamily\scriptsize,align=center,inner sep=2pt,anchor=north west},
+  bx/.default=white]
+  \draw[black!40,rounded corners=3pt] (0,0) rectangle (16,10);
+  \node[bx=black!8,minimum width=15.8cm,minimum height=0.55cm] at (0.1,9.9)
+     {\textbf{Top bar:} connection dot \textbullet{} phase (idle / running / done / error) \textbullet{} status message};
+  % left column
+  \node[bx=accentfill,minimum width=3.6cm,minimum height=1.9cm] at (0.1,9.2) {\textbf{Experiment branch}\\switch / create a branch\\Export summary};
+  \node[bx=accentfill,minimum width=3.6cm,minimum height=2.5cm] at (0.1,7.2) {\textbf{Scenario}\\Town, route, other cars,\\seed, CARLA window\\(leave at the defaults)};
+  \node[bx=accentfill,minimum width=3.6cm,minimum height=1.5cm] at (0.1,4.6) {\textbf{Agent}\\model, API key};
+  \node[bx=accentfill,minimum width=3.6cm,minimum height=2.8cm] at (0.1,3.0) {\textbf{Parameters}\\planner / MPC tabs\\current values and ranges\\(manual edits only)};
+  % centre column
+  \node[bx=tipfill,minimum width=8.0cm,minimum height=0.5cm] at (3.9,9.2) {step bar: 1 baseline \then 2 watch \then 3 feedback \then 4 apply};
+  \node[bx=tipfill,minimum width=8.0cm,minimum height=2.0cm] at (3.9,8.6) {\textbf{Track}\\route, your car, the other cars, planner state};
+  \node[bx=tipfill,minimum width=3.95cm,minimum height=1.1cm] at (3.9,6.5) {\textbf{Speed}};
+  \node[bx=tipfill,minimum width=3.95cm,minimum height=1.1cm] at (7.95,6.5) {\textbf{Steering}};
+  \node[bx=tipfill,minimum width=3.95cm,minimum height=1.1cm] at (3.9,5.3) {\textbf{Acceleration}};
+  \node[bx=tipfill,minimum width=3.95cm,minimum height=1.1cm] at (7.95,5.3) {\textbf{MPC solve time}};
+  \node[bx=tipfill,minimum width=8.0cm,minimum height=3.9cm] at (3.9,4.1) {\textbf{Run}\\[3pt]\btnt{[Run baseline]}\quad\btnt{[Final test run]}\\[6pt]metrics tiles: overtakes, race time, outcome,\\collisions, gaps, speeds, smoothness, solver};
+  % right column
+  \node[bx=gitfill,minimum width=3.8cm,minimum height=2.9cm] at (12.1,9.2) {\textbf{Your feedback}\\text box, phrase chips,\\feedback script\\[4pt]\btnt{[Ask the agent]}};
+  \node[bx=gitfill,minimum width=3.8cm,minimum height=3.2cm] at (12.1,6.2) {\textbf{Agent proposal}\\reasoning, hypothesis,\\parameter changes,\\confidence, warnings\\[4pt]\btnt{[Apply \& run}\\\btnt{next iteration]}};
+  \node[bx=gitfill,minimum width=3.8cm,minimum height=2.7cm] at (12.1,2.9) {\textbf{History}\\one row per run:\\KEPT / REVERTED,\\test PASS / FAIL};
+  % area shown in the screenshot
+  \draw[dashed,callout,line width=1.1pt] (3.8,0.1) -- (3.8,6.95) -- (12.0,6.95) -- (12.0,9.3) -- (15.95,9.3)
+        -- (15.95,3.0) -- (12.0,3.0) -- (12.0,0.1) -- cycle;
+  \node[font=\sffamily\small\bfseries,text=accent] at (1.9,-0.35) {set-up};
+  \node[font=\sffamily\small\bfseries,text=tipline] at (7.9,-0.35) {live view};
+  \node[font=\sffamily\small\bfseries,text=gitline] at (14.0,-0.35) {the tuning loop};
+\end{tikzpicture}
+\caption{Layout of the app. The orange dashed outline marks the part shown in the
+screenshot of Figure~\ref{fig:screenshot}.}
+\label{fig:layout}
+\end{figure}
+
+\begin{figure}[!htbp]
+\centering
+\begin{tikzpicture}
+  \node[anchor=south west,inner sep=0] (img) at (0,0) {\includegraphics[width=\textwidth]{figures/gui_main.png}};
+  \begin{scope}[x={(img.south east)},y={(img.north west)},
+     co/.style={circle,fill=callout,draw=white,line width=0.8pt,text=white,inner sep=0pt,
+                minimum size=1.35em,font=\sffamily\footnotesize\bfseries}]
+    \node[co] at (0.125,0.934) {1};
+    \node[co] at (0.068,0.802) {2};
+    \node[co] at (0.466,0.802) {3};
+    \node[co] at (0.103,0.533) {4};
+    \node[co] at (0.496,0.533) {5};
+    \node[co] at (0.484,0.255) {6};
+    \node[co] at (0.015,0.222) {7};
+    \node[co] at (0.886,0.955) {8};
+    \node[co] at (0.972,0.790) {9};
+    \node[co] at (0.766,0.715) {10};
+    \node[co] at (0.766,0.664) {11};
+    \node[co] at (0.891,0.535) {12};
+  \end{scope}
+\end{tikzpicture}
+
+\vspace{6pt}
+\small
+\begin{tabularx}{\textwidth}{@{}c>{\raggedright\arraybackslash}X c>{\raggedright\arraybackslash}X@{}}
+\num{1} & \card{Track}: route and cars (here: the end of the route) &
+\num{7} & metrics tiles of the last run (Table~\ref{tab:tiles})\\
+\num{2} & \card{Speed}: actual (blue) and reference (dashed) &
+\num{8} & \card{Your feedback}: type what you want as a driver\\
+\num{3} & \card{Steering} angle &
+\num{9} & phrase chips: click to add a phrase\\
+\num{4} & \card{Acceleration} command &
+\num{10} & feedback script: fixed persona sentences, \btn{Next line}\\
+\num{5} & \card{MPC solve time} per step &
+\num{11} & \btn{Ask the agent}\\
+\num{6} & run buttons (now \btn{Run baseline} and \btn{Final test run}) &
+\num{12} & \card{Agent proposal}: reasoning, hypothesis, changes, confidence, warnings\\
+\end{tabularx}
+\normalsize
+\caption{The centre and right columns during tuning. The screenshot was taken with an
+earlier version: the button \emph{Validate current parameters} with the ``$\times$1'' box is now
+called \card{Final test run} and always makes one run. The \card{Apply \& run next iteration}
+button and the \card{History} card are below the proposal (scroll down).}
+\label{fig:screenshot}
+\end{figure}
+
+\subsection{Top bar}
+The dot shows whether the page is connected to the app (reload the page if it is not). Next
+to it: the phase --- \emph{idle}, \emph{running}, \emph{done} or \emph{error} --- and a status
+message telling you what the app is doing. Errors are shown here too.
+
+\subsection{Left column: set-up}\label{sec:left}
+\paragraph{\card{Experiment branch}.} Where you choose the git branch you work on
+(Section~\ref{sec:gui-steps}).
+\begin{itemize}
+  \item Text box + \btn{Switch / create}: type a short name such as \code{fast-gen01} and press
+        the button. The app switches to \code{pref/fast-gen01}, creating it from \code{main}
+        if it does not exist yet.
+  \item Drop-down list: switch to an existing branch (e.g.\ to continue an earlier loop).
+  \item Status lines: the active branch, and whether a baseline / kept result exists on it.
+  \item \btn{Export summary}: writes \code{runs/summary.md}, a table that compares all branches.
+\end{itemize}
+
+\paragraph{\card{Scenario}.} Town, CARLA host and port, start and finish spawn points,
+number and spacing of the slow cars, their speeds, the ego's start speed, episode length,
+time step, fleet seed, and whether the CARLA window and follow camera are used. The default
+values are the \emph{tuning scenario} (Town01, spawn point 20 \then 30, two slow cars,
+seed~0). \textbf{Leave them unchanged while tuning}, so that every round is judged on the
+same route. \btn{Save scenario} applies changes.
+
+\paragraph{\card{Agent}.} Choose the model (Claude Opus~5 by default) and, if you did not set
+the key in Windows, paste the API key; then press \btn{Save agent settings}. The key is kept
+in the app's memory only and never written to disk; the label next to it changes to
+\emph{set}.
+
+\paragraph{\card{Parameters}.} Two tabs, \emph{planner} and \emph{MPC}, list the 21 parameters
+with their current values and allowed ranges (a value turns red when it is outside its
+range). \btn{Apply parameters} is a \emph{manual} change; it is committed as
+``\code{manual: ...}''. Avoid it during a preference loop --- the point is that the agent
+makes the changes.
+
+\subsection{Centre: live view}
+\begin{itemize}
+  \item \textbf{Step bar} --- 1~Run baseline, 2~Watch \& read metrics, 3~Give feedback,
+        4~Apply proposal --- highlights where you are in the loop.
+  \item \card{Track} --- the route (grey), your car and its trail (blue) and the other cars.
+        The tag in the corner shows what the planner is doing: \code{FOLLOW} (behind a car),
+        \code{LC_LEFT} (moving out), \code{PASS} (passing), \code{LC_RIGHT} (moving back),
+        \code{SETTLE}.
+  \item Four live plots: \card{Speed} (actual speed and, dashed, the planner's reference speed),
+        \card{Steering}, \card{Acceleration} and \card{MPC solve time} (computing time the
+        controller needs per step). The current value is shown in the top-right corner of each.
+  \item \card{Run} --- \btn{Run baseline}, \btn{Final test run} and, after each run, the
+        \emph{metrics tiles} (Table~\ref{tab:tiles}).
+\end{itemize}
+
+\subsection{Right column: the tuning loop}
+\begin{itemize}
+  \item \card{Your feedback} --- a box for your sentence. The \emph{phrase chips} add
+        ready-made phrases (``drive more smoothly'', ``overtake sooner'', \dots). The
+        \emph{script} selector with \btn{Next line} and the restart button (\emph{line k~/~5})
+        inserts fixed persona sentences from \code{feedback_scripts.json} (fast, comfort,
+        cautious) for reproducible experiments. \btn{Ask the agent} sends the sentence.
+  \item \card{Agent proposal} --- the agent's one-sentence reasoning, its hypothesis (the effect
+        it expects), the list of parameter changes (name and new value), its confidence (0--1)
+        and any warnings. \btn{Apply \& run next iteration} applies exactly these values and
+        drives the episode. If you do not like the proposal, simply do not apply it: rephrase
+        your sentence and ask again.
+  \item \card{History} --- one row per run: \emph{iter N $\cdot$ KEPT} (green) or \emph{iter N
+        $\cdot$ REVERTED} (red, with the reason), and \emph{test \#k $\cdot$ PASS / FAIL}. Click a
+        row to show its metrics again; \emph{open plot} opens its full result plot.
+\end{itemize}
+
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\textwidth}{@{}l>{\raggedright\arraybackslash}X@{}}
+\toprule
+Tile & Meaning\\
+\midrule
+Overtakes & cars passed / cars in the scenario\\
+Race time & time from start to finish (DNF if not finished)\\
+Ended & why the episode ended: \code{finished}, \code{collision}, \code{far_off_path}, \code{overtake_stalled}, \dots\\
+Outcome & \emph{KEPT} (new values stay) or \emph{REVERTED} (previous values restored)\\
+Collisions & collision events reported by CARLA\\
+Min body gap & smallest distance between the car bodies (m)\\
+Min TTC & smallest time-to-collision with a car in the same lane (s); larger = safer\\
+Mean / Max speed & average and highest speed of your car (m/s)\\
+Speed error & how far the speed was from the planner's reference (RMS)\\
+Jerk (RMS) & how abruptly the acceleration changes (m/s$^3$); lower = smoother\\
+Steer rate & how fast the steering wheel moves (rad/s); lower = calmer\\
+Cross-track & sideways distance from the reference path (RMS, m)\\
+ax tracking & how well the achieved acceleration follows the commanded one\\
+Feasibility, Max violation & whether the MPC solver met all its constraints\\
+Solve avg / peak & MPC computing time per step; it does not change the result, because CARLA waits for each solve\\
+\bottomrule
+\end{tabularx}
+\caption{The metrics tiles in the \card{Run} card.}
+\label{tab:tiles}
+\end{table}
+
+\section{Tuning with the app, step by step}\label{sec:gui-steps}
+
+\subsection{Record the baseline (once, on \texttt{main})}
+The \card{Experiment branch} card must show \code{main}. If it says that no baseline is
+recorded yet, press \btn{Run baseline} and watch the car. The metrics appear, the
+\card{History} shows \emph{iter 0}, and the run is committed on \code{main}. If a baseline
+already exists, skip this step --- pressing the button again only records a re-run as a test.
+
+\subsection{Start a preference loop}
+In the \card{Experiment branch} card type a name, e.g.\ \code{fast-gen01}, and press
+\btn{Switch / create}. The card now shows the active branch \code{pref/fast-gen01}.
+Use one branch per driving preference and a new name for a new attempt
+(\code{fast-gen02}, \code{cautious-gen01}, \dots). To continue a loop later, pick its branch
+in the drop-down list.
+
+\subsection{Set up the agent}
+In the \card{Agent} card choose the model, paste the API key if needed, and press
+\btn{Save agent settings}.
+
+\subsection{One round}
+\begin{enumerate}
+  \item Type what you want as a driver in \card{Your feedback}, e.g.\ ``I want to drive faster
+        and get past these cars sooner''. Describe the driving, not the parameters.
+  \item Press \btn{Ask the agent}. After a few seconds the \card{Agent proposal} appears.
+  \item Read the reasoning, the hypothesis and the parameter changes.
+  \item Press \btn{Apply \& run next iteration} and watch the car in the CARLA window and in
+        the live plots.
+  \item Read the result: the new row in \card{History} and the metrics tiles. \emph{KEPT} means
+        the new values stay; \emph{REVERTED} means the previous values were restored, and the
+        reason is shown.
+\end{enumerate}
+
+\subsection{More rounds}
+Repeat the round with your next sentence. After a revert you can give the same sentence
+again: the agent's memory now contains the failed attempt and its reason. Stop whenever you
+like the driving.
+
+\subsection{Final test and finishing}
+\begin{itemize}
+  \item Optional: \btn{Final test run} drives the current values once more, with no agent and
+        no change, and records the result in \code{test_results.tsv}.
+  \item Optional: \btn{Export summary} writes \code{runs/summary.md}.
+  \item Stop the app with \kbd{Ctrl}+\kbd{C} in its terminal, then upload your work
+        (Section~\ref{sec:git}):
+\begin{cmd}
+git push --all origin
+\end{cmd}
+\end{itemize}
+
+\begin{gitbox}[What the app does with git]
+\begin{itemize}[leftmargin=1.2em]
+  \item \btn{Switch / create} runs \code{git switch pref/NAME} or, for a new name,
+        \code{git switch -c pref/NAME main}. Branches are created only by this button.
+  \item Every baseline, round and final test is \textbf{one commit, made automatically} on the
+        active branch; you never type \code{git commit}.
+  \item \btn{Apply parameters} is committed as ``\code{manual: ...}''.
+  \item The app refuses to ask the agent while you are on \code{main}, and refuses to switch
+        branches while there are unsaved changes.
+  \item The app \textbf{never pushes}. Uploading to GitHub is always done by you:
+        \code{git push --all origin}.
+\end{itemize}
+\end{gitbox}
+
+% ================================================================ PART II
+\clearpage
+\part{The command line}
+
+\section{Before you start}
+Complete Section~\ref{sec:setup} first. Every command below is typed in Cursor's terminal,
+in the project folder, with CARLA running. A quick check:
+\begin{cmd}
+git status                       # "nothing to commit, working tree clean"
+git branch --show-current        # which branch you are on
+uv run prepare.py --check-carla  # packages and CARLA connection
+\end{cmd}
+
+\section{The baseline run (once, on \texttt{main})}\label{sec:baseline}
+\begin{cmd}
+git switch main
+uv run train.py --baseline
+git push
+\end{cmd}
+What happens:
+\begin{enumerate}
+  \item CARLA loads Town01 (if another map is open) and places your car and two slower cars.
+  \item The car drives the route once with the frozen baseline parameters --- \textbf{no agent,
+        no change}. You can watch it in the CARLA window.
+  \item The metrics are printed as a table, and the plot of Figure~\ref{fig:baseline} is saved as
+        \code{iteration_000.png} in the folder \code{runs/main/plots/}.
+  \item \code{results.tsv} gets its first line (status \code{baseline}); \code{retained.json},
+        \code{records/iter_000.json} and \code{journal.md} are written; and everything is
+        committed on \code{main} as ``\code{iter 000 baseline: ...}''.
+\end{enumerate}
+On the frozen baseline the car finishes after about 39.6\,s with both overtakes completed and
+no contact. If the baseline does not finish or makes contact, nothing is committed: fix that
+before tuning.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/baseline_iteration_000.png}
+\caption{The plot saved after the baseline run. Top row: the route seen from above (blue:
+your car; green and cyan: the cars the controller is watching; green dot: start; red cross:
+finish), speed with the planner's reference (dashed), and the distance to the nearest cars.
+Bottom row: completed overtakes over time, steering angle, and MPC computing time per step.}
+\label{fig:baseline}
+\end{figure}
+
+Options: \code{--headless} (no CARLA window or follow camera) and \code{--force} (record the
+baseline again; only before any preference branch exists).
+
+\section{Tuning iterations}\label{sec:iterations}
+
+\subsection{Create the branch for one preference}
+\begin{cmd}
+git switch -c pref/fast-gen01 main
+\end{cmd}
+\code{-c} creates the branch, \code{main} is its starting point (the baseline). Use one
+branch per driving preference and a new name for a new attempt.
+
+\subsection{Interactive mode (recommended)}
+\begin{cmd}
+uv run train.py --interactive
+\end{cmd}
+The program asks for a sentence, runs one full round, commits it, and asks again. Type the
+sentence without quotes; type \code{done} to stop. A shortened example:
+\begin{cmd}
+Your feedback ('done' to stop): drive faster
+----------------------- Iteration 1  (pref/fast-gen01) -----------------------
+Agent proposal:  Reasoning: ...   Hypothesis: ...
+Applying: planner: cruise_speed 16->18, a_lat_max 3->3.8
+   ... CARLA drives the route, then the metrics table is printed ...
+Committed 5992e6f on pref/fast-gen01: iter 001 keep: drive faster
+
+Your feedback ('done' to stop): done
+\end{cmd}
+
+\subsection{One round per command}
+\begin{cmd}
+uv run train.py --feedback "drive faster"
+\end{cmd}
+does exactly one round. This is handy for scripts, or together with \code{--review}.
+
+\subsection{A real example}
+Table~\ref{tab:example} shows the first two rounds of the branch \code{pref/fast-gen01}.
+Both were kept: the race time fell from 39.6\,s to 30.4\,s, and the smallest time-to-collision
+even grew. Figure~\ref{fig:round1} shows the plot of round~1.
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\textwidth}{@{}c l >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X r r r@{}}
+\toprule
+Round & Status & Your sentence & Changes & Race time & Mean speed & Min TTC\\
+\midrule
+0 & baseline & --- & --- & 39.6\,s & 8.89\,m/s & 2.34\,s\\
+1 & keep & drive faster & \code{cruise_speed} 16\then18, \code{a_lat_max} 3\then3.8 & 31.0\,s & 11.33\,m/s & 3.46\,s\\
+2 & keep & you may increase the cruise speed on straight road & \code{cruise_speed} 18\then22 & 30.4\,s & 11.59\,m/s & 3.48\,s\\
+\bottomrule
+\end{tabularx}
+\caption{Rounds 0--2 of \code{pref/fast-gen01}, taken from its \code{results.tsv}.}
+\label{tab:example}
+\end{table}
+
+The matching entry in \code{journal.md} reads (shortened):
+\begin{tcolorbox}[colback=codebg,colframe=black!15,boxrule=0.5pt,arc=2pt,left=6pt,right=6pt,fontupper=\small]
+\textbf{Iteration 2 --- keep} (claude-opus-5)\\
+\textbf{Feedback:} ``you may increase the cruise speed on straight road''\\
+\textbf{Agent reasoning:} Human explicitly asked for higher straight-road speed, so I raised
+only \code{cruise_speed} from 18 to 22\,m/s.\\
+\textbf{Hypothesis:} Higher peak speed on straights lowers race time and raises mean speed;
+corner speeds and comfort should stay near current levels.\\
+\textbf{Outcome:} retained. race 30.4\,s ($-0.6$), mean v 11.59\,m/s ($+0.26$),
+jerk 3.10\,m/s$^3$ ($+0.28$), min TTC 3.48\,s, overtakes 2/2.
+\end{tcolorbox}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/example_iteration_001.png}
+\caption{Round~1 of \code{pref/fast-gen01} (``drive faster''): the first overtake happens after
+about 11\,s instead of 27\,s, and the car finishes after 31.0\,s instead of 39.6\,s.}
+\label{fig:round1}
+\end{figure}
+
+\subsection{Options of \texttt{train.py}}
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\textwidth}{@{}l>{\raggedright\arraybackslash}X@{}}
+\toprule
+Option & What it does\\
+\midrule
+\code{--baseline} & record iteration 0 with the current parameters (on \code{main})\\
+\code{--interactive} & ask for a sentence, run a round, repeat until you type \code{done}\\
+\code{--feedback "..."} & one round with this sentence\\
+\code{--review} & show the proposal and ask \code{y/N} before driving it (a ``no'' is recorded as \code{declined})\\
+\code{--dry-run} & only show what the agent would change; nothing is driven or saved\\
+\code{--model NAME} & choose the model (default \code{claude-opus-5})\\
+\code{--headless} & no CARLA window or follow camera\\
+\code{--no-commit} & save the results but do not commit\\
+\code{--script NAME} & use the fixed persona sentences in \code{feedback_scripts.json} (\code{fast}, \code{comfort}, \code{cautious}); add \code{--all} for all lines or \code{--line K} for one\\
+\code{--auto} & feedback generated from the metrics (no human), for comparison\\
+\code{--allow-main} & allow rounds on \code{main} (not recommended)\\
+\code{--force} & ignore hand-edited \code{params/}; with \code{--baseline}: record the baseline again\\
+\bottomrule
+\end{tabularx}
+\caption{Command-line options of \code{train.py} (\code{uv run train.py --help} lists them too).}
+\end{table}
+
+\subsection{Outcomes of a round}
+Every round appears as one line in \code{results.tsv} with one of these statuses:
+\begin{description}[leftmargin=2.6cm,style=sameline,font=\ttfamily]
+  \item[baseline] the first run, on \code{main}.
+  \item[keep] finished without contact: the new values stay.
+  \item[revert] contact or finish not reached: the previous values were restored.
+  \item[no\_change] the proposal changed nothing, so nothing was driven.
+  \item[agent\_failed] the agent could not be reached (e.g.\ API key missing); nothing changed.
+  \item[episode\_failed] CARLA or the simulator stopped with an error; values restored.
+  \item[declined] you answered ``no'' with \code{--review}.
+  \item[invalid] too many changes (only with the \code{CAROVERTAKE_MAX_CHANGES} experiment setting).
+\end{description}
+
+\subsection{Final test (optional)}
+When you are happy with the driving:
+\begin{cmd}
+uv run test.py
+\end{cmd}
+drives the current values once more, with no agent and no change, and commits the result
+to \code{test_results.tsv} and \code{records/test_NN.json}. Options: \code{--headless},
+\code{--label NAME}, \code{--no-commit}.
+
+% ---------------------------------------------------------------- which file calls which
+\section{Which file calls which}\label{sec:calls}
+
+\subsection{What you run, in order}
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[node distance=4.5mm,
+  st/.style={draw=#1,fill=#1!12,rounded corners=3pt,text width=11.2cm,align=left,inner sep=5pt,font=\small},
+  >={Stealth[length=5pt]}]
+\node[st=grayline] (s1) {\textbf{1.}\ \texttt{uv sync}\hfill\textit{once}\\
+   creates the Python environment (\texttt{.venv})};
+\node[st=grayline,below=of s1] (s2) {\textbf{2.}\ \texttt{uv run prepare.py --check-carla}\hfill\textit{once}\\
+   checks the packages and the CARLA connection};
+\node[st=grayline,below=of s2] (s3) {\textbf{3.}\ \texttt{uv run train.py --baseline}\hfill\textit{once, on main}\\
+   drives the route with the untuned controller and commits it};
+\node[st=accentmid,below=of s3] (s4) {\textbf{4.}\ \texttt{git switch -c pref/NAME main}\hfill\textit{once per preference}\\
+   app: \textsf{Experiment branch} \then \textsf{Switch / create}};
+\node[st=accentmid,below=of s4] (s5) {\textbf{5.}\ \texttt{uv run train.py --interactive}\hfill\textit{repeat}\\
+   app: \textsf{Ask the agent} \then \textsf{Apply \& run}; one sentence = one round, committed automatically};
+\node[st=accentmid,below=of s5] (s6) {\textbf{6.}\ \texttt{uv run test.py}\hfill\textit{optional}\\
+   app: \textsf{Final test run}; one last check of the tuned values};
+\node[st=accentmid,below=of s6] (s7) {\textbf{7.}\ \texttt{git push --all origin}\hfill\textit{end of a session}\\
+   uploads all branches to GitHub};
+\foreach \a/\b in {s1/s2,s2/s3,s3/s4,s4/s5,s5/s6,s6/s7} \draw[->,thick,grayline] (\a) -- (\b);
+\end{tikzpicture}
+\caption{The order in which you run things. Grey: done once per computer (or once for the
+project); purple: done for every preference. Step~5 is where you spend your time;
+Figure~\ref{fig:round} zooms into it.}
+\label{fig:order}
+\end{figure}
+
+\subsection{Inside one round}
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  st/.style={draw=accentmid,fill=accentfill,rounded corners=3pt,text width=5.6cm,align=left,inner sep=5pt,font=\small,minimum height=1.05cm},
+  sd/.style={draw=grayline,fill=grayfill,rounded corners=3pt,text width=4.6cm,align=left,inner sep=5pt,font=\small,minimum height=1.05cm},
+  >={Stealth[length=5pt]}]
+\node[st] (r1) at (0,0)      {\textbf{1. train.py}\\ you start it: one feedback round};
+\node[st] (r2) at (0,-1.55)  {\textbf{2. prepare.py}\\ tuning scenario and checks};
+\node[st] (r3) at (0,-3.1)   {\textbf{3. agent.py}\\ the agent proposes new values};
+\node[st] (r4) at (0,-4.65)  {\textbf{4. model.py}\\ checks the ranges, writes \texttt{params/}};
+\node[st] (r5) at (0,-6.2)   {\textbf{5. stack/simulator.py}\\ drives one CARLA episode};
+\node[st] (r6) at (0,-7.75)  {\textbf{6. prepare.py}\\ keep or revert?};
+\node[st] (r7) at (0,-9.3)   {\textbf{7. train.py}\\ records the round, git commit};
+\node[sd] (d1) at (7.3,0)     {\textbf{or gui/app.py}\\ the app's buttons call the same steps};
+\node[sd] (d3) at (7.3,-3.1)  {\textbf{Claude API}\\ your sentence, values, metrics, memory};
+\node[sd] (d4) at (7.3,-4.65) {\textbf{params/*.json}\\ the 21 tuned values};
+\node[sd] (d5) at (7.3,-6.2)  {\textbf{planner + MPC + CARLA}\\ every 0.1\,s control step};
+\node[sd] (d6) at (7.3,-7.75) {\textbf{if reverted: model.py}\\ restores the previous values};
+\node[sd] (d7) at (7.3,-9.3)  {\textbf{results.tsv, journal.md,}\\ \textbf{memory.md, records/}};
+\foreach \a/\b in {r1/r2,r2/r3,r3/r4,r4/r5,r5/r6,r6/r7} \draw[->,thick,accentmid] (\a) -- (\b);
+\draw[->,thick,grayline] (d1) -- (r1);
+\foreach \a/\b in {r3/d3,r4/d4,r5/d5,r6/d6,r7/d7} \draw[->,thick,grayline] (\a) -- (\b);
+\draw[->,thick,accentmid,dashed] (r7.west) -- ++(-0.7,0) |- (r1.west);
+\node[rotate=90,font=\sffamily\footnotesize,text=accent] at (-3.95,-4.65) {next sentence};
+\end{tikzpicture}
+\caption{What happens inside one round (step~5 of Figure~\ref{fig:order}). The baseline
+(\code{--baseline}) and \code{test.py} skip steps~3 and~4: no agent and no change.}
+\label{fig:round}
+\end{figure}
+
+\begin{enumerate}
+  \item \code{train.py} --- you start it (or the app calls the same functions). It checks that
+        you are on a preference branch and that \code{params/} has no hand edits.
+  \item \code{prepare.py} --- provides the fixed tuning scenario (Town01, spawn 20\then30, about
+        352\,m, two slow cars) and checks the code fingerprints in \code{manifest.json}.
+  \item \code{agent.py} --- sends your sentence, the current values with their ranges, the
+        metrics of the last kept round and \code{memory.md} to the Claude API, and receives a
+        proposal in a fixed JSON format.
+  \item \code{model.py} --- clips the proposal to the allowed ranges and writes the two
+        parameter files in \code{params/}.
+  \item \code{stack/simulator.py} --- drives one episode in CARLA. Every 0.1\,s
+        \code{path_planner.py} builds the reference, \code{mpc_controller.py} computes
+        steering and acceleration, and \code{carla_interface.py} applies them in CARLA.
+  \item \code{prepare.py} --- the keep/revert rule: the collision sensor worked, no collision,
+        no overlap of car bodies, finish reached. On revert, \code{model.py} restores the
+        previous values.
+  \item \code{train.py} --- writes \code{results.tsv}, \code{journal.md}, \code{memory.md},
+        \code{retained.json} (if kept) and \code{records/iter_NNN.json}, saves the plot in
+        \code{runs/}, and makes the git commit.
+\end{enumerate}
+
+\subsection{The files in one sentence each}
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\textwidth}{@{}l>{\raggedright\arraybackslash}X l@{}}
+\toprule
+File & What it is & You run it?\\
+\midrule
+\code{prepare.py} & fixed settings: scenario, keep/revert rule, set-up check & once (\code{--check-carla})\\
+\code{model.py} & reads, checks and writes the 21 parameters & no\\
+\code{train.py} & the baseline, and one feedback round per call (many with \code{--interactive}) & yes\\
+\code{test.py} & one final test run & optional\\
+\code{summarize.py} & compares all branches in one report & optional\\
+\code{gui/app.py} & the browser app (Part~I) & yes, for the app\\
+\code{agent.py} & talks to the Claude API & no\\
+\code{agent_prompt.md} & the agent's fixed instructions & no\\
+\code{feedback_scripts.json} & fixed persona sentences (fast, comfort, cautious) & no\\
+\code{stack/} & the controller and simulator: \code{path_planner.py}, \code{mpc_controller.py}, \code{simulator.py}, \code{carla_interface.py}, \code{config.py}, \dots & no\\
+\bottomrule
+\end{tabularx}
+\caption{The project files.}
+\end{table}
+
+% ---------------------------------------------------------------- agent permissions
+\section{What the agent can and cannot change}\label{sec:agent}
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}X c >{\raggedright\arraybackslash}X@{}}
+\toprule
+What & Agent can change it? & Where it lives / how it is protected\\
+\midrule
+The 12 planner parameters (speed, gaps, lane-change lengths, \dots) & \yes\ values only &
+  \code{params/planner_params.json}; every value is clipped to its range, and
+  \code{trigger_dist} $\geq 1.5\times$ \code{acc_safe_d} is enforced\\
+The 9 MPC parameters (horizon and weights) & \yes\ values only &
+  \code{params/mpc_params.json}; clipped to its range; \code{N} is a whole number\\
+\midrule
+Which parameters exist, and their allowed ranges & \no & \code{stack/path_planner.py}, \code{stack/mpc_params.py}\\
+Any program code (planner, MPC, simulator, CARLA interface, \code{train.py}, \dots) & \no &
+  the agent can only return numbers in a fixed JSON format; code is never accepted\\
+Its own instructions & \no & \code{agent_prompt.md}, fixed text\\
+Steering, acceleration and rate limits & \no & fixed in the MPC and in the runtime safety filter\\
+Emergency braking (runtime safety filter) & \no & \code{stack/config.py} (\code{safety_*} values)\\
+The keep/revert rule & \no & \code{prepare.py} (\code{candidate_acceptable})\\
+The scenario: Town, route, other cars, seed & \no & \code{prepare.py} (\code{TUNING_SCENARIO})\\
+Metrics and collision detection & \no & \code{stack/simulator.py} and CARLA's collision sensor\\
+Its memory table & \no\ (reads it only) & \code{memory.md}; \code{train.py} adds one row after each driven round\\
+Results, commits, branches, pushes & \no & done by \code{train.py}, \code{test.py}, the app --- and you\\
+\bottomrule
+\end{tabularx}
+\caption{What the agent can and cannot change. The complete list of the 21 parameters with
+their ranges is in Appendix~\ref{app:params}.}
+\label{tab:agent}
+\end{table}
+
+Why this is safe: the agent can only move numbers inside ranges that were chosen by people;
+it never touches code, limits or the safety filter; and a new set of values survives only if
+the car actually finished without contact in CARLA. The agent's confidence and reasoning are
+recorded but never decide anything.
+
+% ---------------------------------------------------------------- results
+\section{Where the results are saved}
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\textwidth}{@{}l c >{\raggedright\arraybackslash}X@{}}
+\toprule
+File or folder & In git? & Contents\\
+\midrule
+\code{params/planner_params.json}, \code{params/mpc_params.json} & yes & the current values of the 21 parameters\\
+\code{results.tsv} & yes & one line per round: status, key metrics, changes, your sentence\\
+\code{journal.md} & yes & readable story of each round: sentence, reasoning, changes, outcome\\
+\code{memory.md} & yes & the agent's own table of earlier rounds (what it reads next time)\\
+\code{retained.json} & yes & metrics of the currently kept values (the agent's starting point)\\
+\code{records/iter_NNN.json} & yes & everything about round NNN: all metrics, proposal, parameters\\
+\code{test_results.tsv}, \code{records/test_NN.json} & yes & final test runs\\
+\code{manifest.json} & yes & fingerprints of the fixed code, and the scenario\\
+\code{runs/BRANCH/plots/} & no & result plots (\code{iteration_NNN.png}) and raw traces\\
+\code{runs/BRANCH/agent_logs/} & no & the exact text sent to and received from the agent\\
+\code{runs/summary.md} & no & output of \btn{Export summary} or \code{summarize.py}\\
+\bottomrule
+\end{tabularx}
+\caption{Where things are saved. ``In git'' files are committed and pushed; \code{runs/}
+stays on the computer where the episode ran.}
+\end{table}
+
+% ---------------------------------------------------------------- git workflow
+\section{Git workflow for experiments}\label{sec:git}
+
+\subsection{The rules}
+\begin{itemize}
+  \item \textbf{Never tune on \code{main}.} It holds the baseline controller and the baseline
+        run. \code{train.py} and the app refuse to tune there.
+  \item \textbf{One branch per preference, always created from \code{main}}:
+        \code{git switch -c pref/NAME main}.
+  \item \textbf{Commits are automatic.} Never type \code{git commit} for rounds.
+  \item \textbf{Pushing is manual}: \code{git push --all origin}, at the end of each session.
+  \item \textbf{A new attempt is a new branch} (\code{pref/fast-gen02}). Never rewrite old branches
+        and never use \code{--force}.
+  \item \textbf{Do not edit \code{params/} by hand} on a preference branch.
+  \item \textbf{Change code or baseline parameters only on \code{main}}, before creating new
+        branches: edit, then \code{uv run prepare.py --refresh-manifest}, commit
+        (\code{git add -A}, \code{git commit -m "..."}), record the baseline again with
+        \code{uv run train.py --baseline --force}, and push.
+\end{itemize}
+
+\subsection{Uploading to GitHub}
+\begin{cmd}
+git push --all origin     # uploads every branch, including new ones
+\end{cmd}
+Each push only uploads the new commits, so pushing often is fine. The first push may open a
+browser window to sign in.
+
+\subsection{Looking at the results with git}
+\begin{cmd}
+git log --oneline main..pref/fast-gen01              # the rounds of this branch
+git diff main pref/fast-gen01 -- params/             # what this loop changed
+git diff pref/fast-gen01 pref/cautious-gen01 -- params/   # two preferences
+uv run summarize.py                                  # compare all branches
+\end{cmd}
+Cursor's \textsf{Source Control} panel (\kbd{Ctrl}+\kbd{Shift}+\kbd{G}) shows the same history
+with the mouse.
+
+\subsection{Continuing on another computer}
+\begin{cmd}
+git fetch
+git switch pref/fast-gen01
+git pull
+\end{cmd}
+Then continue with \code{uv run train.py --interactive}. Work on one branch from one
+computer at a time, and push before you change computers.
+
+\subsection{Marking a finished result}
+\begin{cmd}
+git tag fast-final pref/fast-gen01
+git push origin fast-final
+\end{cmd}
+
+% ================================================================ appendices
+\clearpage
+\appendix
+\section{The 21 parameters}\label{app:params}
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\textwidth}{@{}l r l >{\raggedright\arraybackslash}X@{}}
+\toprule
+Parameter & Baseline & Allowed range & What it does\\
+\midrule
+\multicolumn{4}{@{}l}{\textit{Path planner --- \code{params/planner_params.json}}}\\
+\code{cruise_speed} & 16 & 1 -- 25 m/s & target speed on straight road\\
+\code{trigger_dist} & 18 & 11 -- 120 m & gap to the car ahead at which a pass may start (larger = earlier)\\
+\code{acc_safe_d} & 10 & 5 -- 15 m & following gap kept behind a slower car before passing\\
+\code{acc_gain} & 0.4 & 0.05 -- 1.5 & how quickly the gap is closed while following\\
+\code{lc_length} & 32 & 8 -- 32 m & length of the lane change out (lengthens itself at high speed)\\
+\code{return_lc_length} & 32 & 8 -- 32 m & length of the lane change back\\
+\code{pass_clear_dist} & 10 & 5 -- 15 m & distance past the overtaken car before moving back\\
+\code{return_front_gap} & 15 & 12 -- 30 m & free gap needed to the next car before moving back\\
+\code{a_lat_max} & 3 & 2.43 -- 5 m/s$^2$ & sideways acceleration allowed in corners and lane changes\\
+\code{a_long_max} & 2.5 & 0.2 -- 2.5 m/s$^2$ & acceleration and braking used in the speed plan\\
+\code{overtake_enabled} & 1 & 0 or 1 & 0 = never overtake, just follow\\
+\code{overtake_zone_factor} & 1 & 0.7 -- 1.5 & how much straight road the planner wants before starting a pass (smaller = passes on shorter straights)\\
+\midrule
+\multicolumn{4}{@{}l}{\textit{MPC controller --- \code{params/mpc_params.json}}}\\
+\code{N} & 7 & 6 -- 20 & prediction horizon, in steps of 0.1\,s\\
+\code{Q_cte} & 60 & 5 -- 500 & weight on staying on the reference path\\
+\code{Q_psi} & 30 & 5 -- 300 & weight on following the reference heading\\
+\code{Q_v} & 2000 & 100 -- 5000 & weight on following the reference speed\\
+\code{R_steer} & 8 & 0.1 -- 100 & penalty on large steering angles\\
+\code{R_acc} & 1 & 0.01 -- 20 & penalty on strong acceleration and braking\\
+\code{dR_steer} & 6000 & 100 -- 20000 & penalty on fast steering changes (smoothness)\\
+\code{dR_acc} & 30 & 0.1 -- 200 & penalty on jerk (smoothness)\\
+\code{obstacle_W} & 2500 & 500 -- 20000 & penalty for getting close to other cars\\
+\bottomrule
+\end{tabularx}
+\caption{The parameters the agent may change, with their baseline values and allowed ranges.
+One rule is enforced automatically: \code{trigger_dist} $\geq 1.5\times$ \code{acc_safe_d}.}
+\end{table}
+
+\section{Troubleshooting}\label{app:trouble}
+\begin{description}[style=nextline,leftmargin=1.2em,font=\normalfont\bfseries]
+  \item[``Could not resolve authentication method \dots'' (agent error)]
+    The terminal does not see the API key. Check it with the \code{if ($env:...)} line of
+    Section~\ref{sec:apikey}. If it is missing, restart Cursor (\textsf{File \then Exit}),
+    delete the old terminals and open a new one --- or set the key for the current terminal
+    with \code{$env:ANTHROPIC_API_KEY = "..."}.
+  \item[setx: ``ERROR: Invalid syntax. Default option is not allowed more than '2' time(s).'']
+    There are more than two pieces after \code{setx}: usually an \code{=} sign, a space inside
+    the key, or curly quotes. Use the Windows settings dialog instead (Section~\ref{sec:apikey}, option~A).
+  \item[``Please tell me who you are'' / ``unable to auto-detect email address'']
+    Git has no identity (Section~\ref{sec:setup}). If this happened at the end of a round, the
+    results are saved but not committed; after setting the identity run
+    \code{git add -A} and \code{git commit -m "iter NNN (recovered)"}.
+  \item[``You are on 'main', which holds the frozen baseline'']
+    Create or switch to a preference branch with \code{git switch -c pref/NAME main},
+    or in the app with the \card{Switch / create} button.
+  \item[``params/ has uncommitted edits'']
+    Someone changed \code{params/} by hand. Discard it with \code{git restore params}, or keep
+    it with \code{git commit -m "manual: ..." -- params}.
+  \item[``No retained.json'']
+    The branch was created before the baseline was recorded. Record the baseline on \code{main},
+    then create the branch again from \code{main}.
+  \item[``Missing expected target directory for Python minor version link'' (uv)]
+    Run \code{uv sync --python 3.10.21} once.
+  \item[``Baseline requires an empty traffic scene'']
+    Another program spawned cars in CARLA. Stop it, or restart CARLA.
+  \item[Push rejected (``fetch first'')]
+    GitHub has commits you do not have yet (e.g.\ pushed from another computer): run
+    \code{git pull}, then push again.
+  \item[The app says ``a job is already running'']
+    Wait until the current episode or agent call has finished.
+  \item[The app's History does not show rounds made with \code{train.py}]
+    Restart the app.
+  \item[Warning ``fixed code differs from manifest.json'']
+    A fixed file was changed after the baseline. Undo the change --- or, on \code{main} and on
+    purpose, run \code{uv run prepare.py --refresh-manifest} and record the baseline again.
+\end{description}
+
+\section{Command reference}
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}X l@{}}
+\toprule
+Task & Command\\
+\midrule
+Create or update the Python environment & \code{uv sync}\\
+Check packages and CARLA & \code{uv run prepare.py --check-carla}\\
+Start the app & \code{uv run gui/app.py}\\
+Record the baseline (on \code{main}) & \code{uv run train.py --baseline}\\
+Start a preference loop & \code{git switch -c pref/NAME main}\\
+Tune, sentence by sentence & \code{uv run train.py --interactive}\\
+One round & \code{uv run train.py --feedback "SENTENCE"}\\
+Final test & \code{uv run test.py}\\
+Compare all branches & \code{uv run summarize.py}\\
+Which branch am I on? & \code{git branch --show-current}\\
+List the branches & \code{git branch}\\
+Switch to a branch & \code{git switch pref/NAME}\\
+The rounds of a branch & \code{git log --oneline main..pref/NAME}\\
+What a loop changed & \code{git diff main pref/NAME -- params/}\\
+Upload to GitHub & \code{git push --all origin}\\
+Download from GitHub & \code{git pull}\\
+Mark a final result & \code{git tag NAME-final pref/NAME}\\
+\bottomrule
+\end{tabularx}
+\caption{The commands in this manual.}
+\end{table}
+
+\end{document}
