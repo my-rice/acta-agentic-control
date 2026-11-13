@@ -155,3 +155,9 @@ Compact research log for qualitative controller search. Entries use bold Changed
 - **Feedback:** feedback_0012; observations=Reliable settling is preserved.; Eliminating both drone contacts and floating-obstacle violations is a good improvement.; The lower command effort is welcome.; Pillar clearance still needs attention.; Next: focus on the remaining safety failures while preserving these gains; a modest increase in effort remains acceptable.; The controller is basically already acceptable; the human would like to see a final improvement on overall safety.; axes=settling: none (medium); inter_drone_contacts: candidate (strong); floating_obstacle_clearance: candidate (strong); control_effort: candidate (weak); structured=artifacts/runs/run_012/feedback.json, raw=artifacts/runs/run_012/feedback_raw.md.
 - **Decision:** accept; goal_changed=False; agent_interpretations=["Overall judgment candidate_better from 'Nice' and the listed eliminations of contacts and floating-obstacle violations; run_012 becomes the incumbent and parent.", "The human signals one final improvement attempt focused on remaining safety failures, mainly pillar clearance."]; goal_updates=[].
 - **Next:** run_012 is the incumbent parent for the next candidate unless the campaign is stopped.
+
+<!-- event:campaign_end -->
+
+## Campaign end
+
+- **Note (2026-10-25):** The campaign reported here ends at run_012, the final human-selected incumbent. One further candidate (run_013) was trained afterwards; it is not part of the reported campaign and is not included in this repository.
