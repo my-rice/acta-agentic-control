@@ -1,0 +1,32 @@
+{
+  "fast": {
+    "label": "Fast / assertive driver",
+    "lines": [
+      "I want to drive faster and get past these cars sooner.",
+      "Still too slow behind the car ahead - commit to the overtake earlier.",
+      "Good, but you waited for a long straight; I'm happy to overtake on shorter straights too.",
+      "Faster on the straights please; I don't mind a firmer ride.",
+      "That's the pace I want. Keep it, just don't get any rougher."
+    ]
+  },
+  "comfort": {
+    "label": "Comfort / smooth driver",
+    "lines": [
+      "Drive more smoothly - the speed keeps surging and dropping.",
+      "Less jerky braking and acceleration; I don't mind if it takes longer.",
+      "The lane changes feel abrupt, make them gentler.",
+      "Better. Now keep the speed steady on the straights.",
+      "That's comfortable now. Keep it like this."
+    ]
+  },
+  "cautious": {
+    "label": "Cautious / large margins",
+    "lines": [
+      "Keep a bigger gap to the car in front before you decide to pass.",
+      "Only overtake when there is plenty of room; otherwise just follow.",
+      "Return to my lane only when you are well clear of the car you passed.",
+      "That's safer. You can be a little quicker on empty straights.",
+      "Good - keep these margins."
+    ]
+  }
+}

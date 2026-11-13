@@ -1,0 +1,19 @@
+# uv / Python
+.venv/
+__pycache__/
+*.pyc
+
+# Bulky or machine-specific run artefacts (plots, traces, raw agent logs).
+# The small, citable results (params/, records/, *.tsv, journal.md,
+# memory.md, retained.json) ARE tracked.
+runs/
+*.tmp
+*.gui-backup
+
+# Secrets
+.env
+
+# Editors / agents
+.claude/
+.vscode/
+.idea/
