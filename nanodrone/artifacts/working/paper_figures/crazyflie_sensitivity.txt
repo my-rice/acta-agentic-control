@@ -1,0 +1,39 @@
+\begin{tabular}{@{}lccccccccc@{}}
+\toprule
+ & \multicolumn{3}{c}{Initial-position std. $\times 4$}
+ & \multicolumn{3}{c}{Disturbance std. $\times 1.25$}
+ & \multicolumn{3}{c}{Combined} \\
+\cmidrule(lr){2-4}
+\cmidrule(lr){5-7}
+\cmidrule(l){8-10}
+ & Baseline & \shortstack{Early\\(cand.~7)} & \shortstack{Final\\(cand.~12)}
+ & Baseline & \shortstack{Early\\(cand.~7)} & \shortstack{Final\\(cand.~12)}
+ & Baseline & \shortstack{Early\\(cand.~7)} & \shortstack{Final\\(cand.~12)} \\
+\midrule
+Safe successes (\%) $\uparrow$
+ & $4.2$ & $80.7$ & $86.5$
+ & $0.5$ & $82.8$ & $86.5$
+ & $0.5$ & $72.4$ & $74.5$ \\
+Median settling time (s) $\downarrow$
+ & $9.00^{\dagger}$ & $3.53$ & $3.55$
+ & $9.00^{\dagger}$ & $3.80$ & $3.80$
+ & $9.00^{\dagger}$ & $3.91$ & $3.88$ \\
+Mean drone/obstacle violations $\downarrow$
+ & $6.286$ & $0.839$ & $0.625$
+ & $8.807$ & $0.422$ & $0.573$
+ & $9.729$ & $1.365$ & $1.161$ \\
+\midrule
+Median RMS thrust deviation (mN) $\downarrow$
+ & $4.76$ & $7.05$ & $5.51$
+ & $4.72$ & $7.12$ & $5.77$
+ & $4.72$ & $7.09$ & $5.70$ \\
+Median rotor-thrust rate (N/s) $\downarrow$
+ & $0.123$ & $0.198$ & $0.182$
+ & $0.122$ & $0.204$ & $0.197$
+ & $0.122$ & $0.204$ & $0.197$ \\
+\bottomrule
+\end{tabular}
+% 192 paired episodes per controller and condition; base seed 1901.
+% Initial-position proposal standard deviations are scaled by 4; infeasible joint draws
+% are resampled before simulation. Attitudes and initial velocities are preserved.
+% No rollout outcomes are discarded. Dagger: nonsettling episodes capped at 9 s.

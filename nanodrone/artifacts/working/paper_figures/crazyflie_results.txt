@@ -1,0 +1,32 @@
+\begin{table}[pos=t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+ & \multicolumn{3}{c}{Validation} & \multicolumn{3}{c}{Held-out} \\
+\cmidrule(lr){2-4}
+\cmidrule(l){5-7}
+ & Baseline & \shortstack{Early\\(cand.~7)} & \shortstack{Final\\(cand.~12)}
+ & Baseline & \shortstack{Early\\(cand.~7)} & \shortstack{Final\\(cand.~12)} \\
+\midrule
+Safe successes (\%) $\uparrow$
+ & $2.5$ & $95.0$ & $95.4$
+ & $4.2$ & $92.7$ & $95.3$ \\
+Median settling time (s) $\downarrow$
+ & $9.00^{\dagger}$ & $3.40$ & $3.45$
+ & $9.00^{\dagger}$ & $3.46$ & $3.50$ \\
+Mean drone/obstacle violations $\downarrow$
+ & $5.708$ & $0.138$ & $0.125$
+ & $5.365$ & $0.188$ & $0.271$ \\
+\midrule
+Median RMS thrust deviation (mN) $\downarrow$
+ & $4.75$ & $7.11$ & $5.61$
+ & $4.76$ & $7.09$ & $5.58$ \\
+Median rotor-thrust rate (N/s) $\downarrow$
+ & $0.123$ & $0.198$ & $0.182$
+ & $0.123$ & $0.198$ & $0.182$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+% Dagger: nonsettling episodes are capped at the 9 s horizon.
