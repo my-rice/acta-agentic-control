@@ -1,0 +1,91 @@
+campaign:
+  name: qualitative_crazyflie
+  benchmark_name: PBC_Crazyflie4Medium
+  system_name: crazyflies4_medium
+  xml_path: assets/mjcf/crazyflies4_medium.xml
+  base_system_config_path: assets/config/crazyflies4_medium.json
+
+paths:
+  runs_dir: ../artifacts/runs
+  feedback_dir: ../artifacts/feedback
+  incumbents_dir: ../artifacts/incumbents
+  goals_path: goals.yaml
+  results_path: ../results.tsv
+  search_journal_path: ../search_journal.md
+  preference_extensions_path: ../artifacts/feedback/preference_extensions.jsonl
+  working_dir: ../artifacts/working
+  pending_proposal_path: ../artifacts/working/pending_proposal.md
+  goal_snapshots_dir: ../artifacts/feedback/goal_snapshots
+
+protocol:
+  required_fold_count: 1
+  expected_folds:
+    - name: fold_1
+      train_seed: 101
+      validation_seeds:
+        - 201
+        - 202
+        - 203
+  validation_n_rollouts_per_seed: 80
+  validation_eval_batch_size: 12
+  fold_time_budget_seconds: 7200.0
+  seed: 42
+  test_seeds: [1901]
+  validation_metric: benchmark_score
+  validation_period: 1  # Full design-set passes, not optimizer updates.
+  time_to_goal_radius: 0.12
+  time_to_goal_failure_value: t_end
+  n_train: 512
+  n_valid: 256
+  test_n_rollouts: 192
+  test_eval_batch_size: 6
+  evaluation_platform: cpu
+  resample_train_batch: false
+  control_squash: true
+
+guardrails:
+  allowed_statuses:
+    - pass
+    - invalid
+  require_finite_trajectories: true
+  require_finite_policy_controls: true
+  require_finite_actuator_controls: true
+  require_finite_costs: true
+  max_nonfinite_rollouts: 0
+
+diagnostics:
+  collision_threshold: 0.0
+  obstacle_violation_threshold: 0.0
+  box_obstacle_violation_threshold: 0.0
+
+evidence:
+  max_items: 9
+  feedback_axis_mapping:
+    smoothness: control_delta_rms
+    clearance: min_safety_margin
+    coordination: arrival_time_spread
+    speed: time_to_goal
+    aggressiveness: control_rms
+
+plots:
+  enabled: true
+  include_goal_distance: true
+  include_pairwise_distance: true
+  include_obstacle_clearance: true
+  include_policy_controls: true
+  include_control_delta: true
+  include_fold_diagnostics: true
+
+videos:
+  enabled: true
+  max_required_items: 3
+  rollouts_per_item: 4
+  playback_speed: 1.0
+  camera: orbit
+  record_distance: 4.0
+  show_traces: true
+  trace_width: 0.004
+  trace_z: 0.012
+
+human_feedback:
+  max_evidence_items_per_review: 5
