@@ -1,0 +1,2 @@
+run	label	status	race_time_s	mean_v	max_v	rms_jerk	rms_steer_rate	rms_speed_err	min_ttc_s	min_clear_m	gate_blocked	overtakes	collisions	params_commit
+1	rerun	pass	39.6	8.889	15.65	3.502	0.1859	2.381	2.358	1.612	119	2	0	ab0039b

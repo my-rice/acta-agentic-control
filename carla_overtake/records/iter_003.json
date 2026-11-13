@@ -1,0 +1,246 @@
+{
+  "model": "claude-opus-5",
+  "validation_notes": [],
+  "feedback_source": "gui",
+  "iteration": 3,
+  "kind": "tuning",
+  "status": "keep",
+  "accepted": true,
+  "reason": "",
+  "feedback": "reduce velocity oscillations",
+  "created": "2026-09-29T12:39:54",
+  "branch": "pref/slow-gen01",
+  "scenario": {
+    "carla_map": "Town01",
+    "race_start_spawn_idx": 20,
+    "race_end_spawn_idx": 30,
+    "n_slow_vehicles": 2,
+    "first_gap_m": 10,
+    "slow_spacing_m": 80,
+    "slow_speed_min": 4,
+    "slow_speed_max": 8,
+    "initial_speed": 4,
+    "fleet_seed": 0,
+    "dt": 0.1
+  },
+  "metrics": {
+    "n_slow_vehicles": 2,
+    "overtakes_completed": 1,
+    "race_finished": 0.0,
+    "finish_reached": 1.0,
+    "race_time_s": -1.0,
+    "episode_time_s": 47.400000000000006,
+    "route_progress_fraction": 0.9612712825472001,
+    "termination_reason": "finish_without_all_overtakes",
+    "min_dist_slow_m": 3.50346660792916,
+    "min_body_clearance_m": 1.5995609609302752,
+    "min_same_lane_ttc_s": 2.633456973011048,
+    "collision_proxy": 0.0,
+    "collision_count": 0,
+    "collision_sensor_available": 1.0,
+    "rms_cross_track_err": 0.16507488776492357,
+    "max_road_boundary_violation_m": 0.0,
+    "rms_speed_err": 1.9592020164355712,
+    "ax_tracking_rms_m_s2": 1.9843439298420995,
+    "ax_tracking_bias_m_s2": -1.249632874304803,
+    "mean_ego_speed_mps": 7.4022508530676845,
+    "max_ego_speed_mps": 10.895585262911537,
+    "control_smoothness": 0.15779928683149608,
+    "rms_steer_rate_radps": 0.16087820322043528,
+    "rms_jerk_mps3": 2.2258124783175957,
+    "avg_solve_time_ms": 280.897344303884,
+    "peak_solve_time_ms": 962.0754999996279,
+    "solver_deadline_miss_rate": 0.014767932489451477,
+    "feasibility_rate": 1.0,
+    "solver_failure_count": 0,
+    "max_solver_constraint_violation": 1.8014789660014685e-10,
+    "safety_override_rate": 0.0,
+    "return_blocked_steps": 5,
+    "return_blocked_rate": 0.010548523206751054,
+    "hard_safety_pass": 1.0,
+    "diagnostic_score": 90.4090494189456,
+    "composite_score": 90.4090494189456,
+    "reset_report": {
+      "initial_speed_requested": 4.0,
+      "initial_speed_achieved": 0.5736881003203176,
+      "spinup_steps": 60,
+      "start_drift_m": 0.048767409582314084,
+      "initial_gap_requested": 10.0,
+      "initial_gap_achieved": 12.832873267778947,
+      "fleet_count_requested": 2,
+      "fleet_count_achieved": 2,
+      "speed_within_tolerance": false
+    },
+    "worst_solver_constraint": [
+      43,
+      "road",
+      "Optimization terminated successfully"
+    ],
+    "max_road_slack_m": 8.597567102697213e-13,
+    "max_clearance_slack": 8.579803534303213e-13,
+    "slack_active_rate": 0.0,
+    "max_unslacked_violation": 1.8032730864092628e-10,
+    "overtake_trigger_blocked_steps": 100,
+    "overtake_trigger_blocked_reason": "corner R=9 m at +12 m caps the offset path at 4.0 m/s < lead 4.4+2 (zone 82 m, factor 1)",
+    "trace_file": "runs\\pref_slow-gen01\\plots\\iteration_003_trace.npz",
+    "candidate_retained": 1.0,
+    "rejection_reason": "",
+    "preference_check": "jerk 2.84->2.23 (-22%); smooth 0.201->0.158 (-22%); speed err 1.74->1.96 (+13%); ax tracking 2.12->1.98 (-6%); time 45.3->-1 (-102%)"
+  },
+  "metrics_before": {
+    "n_slow_vehicles": 2,
+    "overtakes_completed": 2,
+    "race_finished": 1.0,
+    "finish_reached": 1.0,
+    "race_time_s": 45.300000000000374,
+    "episode_time_s": 45.400000000000006,
+    "route_progress_fraction": 0.9612712825472001,
+    "termination_reason": "finished",
+    "min_dist_slow_m": 3.499406878339501,
+    "min_body_clearance_m": 1.5975491324282367,
+    "min_same_lane_ttc_s": 2.8651596773050545,
+    "collision_proxy": 0.0,
+    "collision_count": 0,
+    "collision_sensor_available": 1.0,
+    "rms_cross_track_err": 0.1548944317128137,
+    "max_road_boundary_violation_m": 0.0,
+    "rms_speed_err": 1.739728051416591,
+    "ax_tracking_rms_m_s2": 2.1221175019574847,
+    "ax_tracking_bias_m_s2": -1.1618850612629894,
+    "mean_ego_speed_mps": 7.731826061890362,
+    "max_ego_speed_mps": 11.233008726640067,
+    "control_smoothness": 0.20127631339236896,
+    "rms_steer_rate_radps": 0.15978271824209295,
+    "rms_jerk_mps3": 2.8419888017928208,
+    "avg_solve_time_ms": 267.86187180621283,
+    "peak_solve_time_ms": 735.3282000040053,
+    "solver_deadline_miss_rate": 0.013215859030837005,
+    "feasibility_rate": 1.0,
+    "solver_failure_count": 0,
+    "max_solver_constraint_violation": 9.166889469724993e-11,
+    "safety_override_rate": 0.0,
+    "return_blocked_steps": 0,
+    "return_blocked_rate": 0.0,
+    "hard_safety_pass": 1.0,
+    "diagnostic_score": 0.41042702012181187,
+    "composite_score": 0.41042702012181187,
+    "reset_report": {
+      "initial_speed_requested": 4.0,
+      "initial_speed_achieved": 0.5736881003203176,
+      "spinup_steps": 60,
+      "start_drift_m": 0.048767409582314084,
+      "initial_gap_requested": 10.0,
+      "initial_gap_achieved": 12.832873267778947,
+      "fleet_count_requested": 2,
+      "fleet_count_achieved": 2,
+      "speed_within_tolerance": false
+    },
+    "worst_solver_constraint": [
+      31,
+      "dynamics",
+      "Optimization terminated successfully"
+    ],
+    "max_road_slack_m": 1.0432644911421583e-12,
+    "max_clearance_slack": 1.0320656199270063e-12,
+    "slack_active_rate": 0.0,
+    "max_unslacked_violation": 0.0,
+    "overtake_trigger_blocked_steps": 115,
+    "overtake_trigger_blocked_reason": "corner R=9 m at +12 m caps the offset path at 4.0 m/s < lead 4.6+2 (zone 83 m, factor 1)",
+    "trace_file": "runs\\pref_slow-gen01\\plots\\iteration_002_trace.npz",
+    "candidate_retained": 1.0,
+    "rejection_reason": "",
+    "preference_check": "jerk 2.87->2.84 (-1%); smooth 0.204->0.201 (-1%); steer rate 0.167->0.16 (-5%); speed err 1.32->1.74 (+32%); mean speed 9.07->7.73 (-15%); time 38.7->45.3 (+17%)"
+  },
+  "applied": {
+    "planner": {
+      "a_long_max": 1.2
+    },
+    "mpc": {
+      "dR_acc": 90.0
+    }
+  },
+  "changes": "planner: a_long_max 2.5->1.2; MPC: dR_acc 30->90",
+  "candidate_params": {
+    "planner": {
+      "cruise_speed": 11.0,
+      "trigger_dist": 21.0,
+      "acc_safe_d": 14.0,
+      "acc_gain": 0.4,
+      "lc_length": 32.0,
+      "return_lc_length": 32.0,
+      "pass_clear_dist": 10.0,
+      "return_front_gap": 15.0,
+      "a_lat_max": 3.0,
+      "a_long_max": 1.2,
+      "overtake_enabled": 1.0,
+      "overtake_zone_factor": 1.0
+    },
+    "mpc": {
+      "N": 7,
+      "Q_cte": 60.0,
+      "Q_psi": 30.0,
+      "Q_v": 2000.0,
+      "R_steer": 8.0,
+      "R_acc": 1.0,
+      "dR_steer": 6000.0,
+      "dR_acc": 90.0,
+      "obstacle_W": 2500.0
+    }
+  },
+  "planner_params": {
+    "cruise_speed": 11.0,
+    "trigger_dist": 21.0,
+    "acc_safe_d": 14.0,
+    "acc_gain": 0.4,
+    "lc_length": 32.0,
+    "return_lc_length": 32.0,
+    "pass_clear_dist": 10.0,
+    "return_front_gap": 15.0,
+    "a_lat_max": 3.0,
+    "a_long_max": 1.2,
+    "overtake_enabled": 1.0,
+    "overtake_zone_factor": 1.0
+  },
+  "mpc_params": {
+    "N": 7,
+    "Q_cte": 60.0,
+    "Q_psi": 30.0,
+    "Q_v": 2000.0,
+    "R_steer": 8.0,
+    "R_acc": 1.0,
+    "dR_steer": 6000.0,
+    "dR_acc": 90.0,
+    "obstacle_W": 2500.0
+  },
+  "proposal": {
+    "reasoning": "Velocity oscillations come from an aggressive speed profile and lightly penalized acceleration changes, so I softened a_long_max and raised dR_acc/R_acc.",
+    "hypothesis": "Smoother, less oscillatory speed trace: lower rms_jerk and ax_tracking_rms, with slightly longer race time.",
+    "planner_params": {
+      "a_long_max": 1.2
+    },
+    "mpc_params": {
+      "dR_acc": 90,
+      "obstacle_W": 2500
+    },
+    "preference_interpretation": {
+      "goals": [
+        "Reduce oscillation in the ego speed / acceleration trace",
+        "Keep longitudinal control gentle and steady"
+      ],
+      "accepted_tradeoffs": [
+        "Slightly slower acceleration out of speed changes and marginally longer race time"
+      ],
+      "hard_constraints_acknowledged": [
+        "No collision or body contact",
+        "Stay inside the road corridor",
+        "No knowingly infeasible controller commands"
+      ]
+    },
+    "confidence": 0.72,
+    "warnings": [
+      "Gentler a_long_max plus a higher jerk penalty may increase rms_speed_err slightly even though oscillation amplitude drops.",
+      "Solver deadline misses (1.3%) remain; if they grow, reduce N."
+    ]
+  },
+  "plot": "runs\\pref_slow-gen01\\plots\\iteration_003.png"
+}

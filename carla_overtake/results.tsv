@@ -1,0 +1,7 @@
+iter	status	race_time_s	mean_v	max_v	rms_jerk	rms_steer_rate	rms_speed_err	min_ttc_s	min_clear_m	gate_blocked	overtakes	collisions	changes	feedback
+0	baseline	39.6	8.885	15.65	3.525	0.1815	2.394	2.339	1.606	117	2	0	-	-
+1	keep	38.7	9.071	15.65	2.875	0.1673	1.318	4.33	1.597	117	2	0	planner: acc_safe_d 10->14, trigger_dist 18->21	Keep a bigger gap to the car in front before you decide to pass.
+2	keep	45.3	7.732	11.23	2.842	0.1598	1.74	2.865	1.598	115	2	0	planner: cruise_speed 16->11	drive slow on straight road
+3	keep	-1	7.402	10.9	2.226	0.1609	1.959	2.633	1.6	100	1	0	planner: a_long_max 2.5->1.2; MPC: dR_acc 30->90	reduce velocity oscillations
+4	keep	-1	6.589	7.458	1.392	0.1473	0.928	6.047	1.598	18	0	0	planner: cruise_speed 11->8	reduce the speed, it is okay if there is no overtake
+5	keep	-1	6.581	7.465	1.444	0.1827	0.9241	5.437	1.598	17	0	0	MPC: N 7->6	done

@@ -1,0 +1,23 @@
+[project]
+name = "autocalibrator"
+version = "0.1.0"
+description = "LLM-in-the-loop calibration of a fixed MPC + path-planner stack in CARLA from natural-language driving-preference feedback."
+readme = "README.md"
+# carla 0.9.16 publishes wheels for CPython 3.10-3.12 (Windows and Linux).
+requires-python = ">=3.10,<3.13"
+dependencies = [
+    "anthropic>=1.0",
+    "carla==0.9.16",
+    "matplotlib>=3.7",
+    "numpy>=1.24",
+    "rich>=13.0",
+    "scipy>=1.10",
+]
+
+[project.optional-dependencies]
+# Only needed when Config.save_frames=True (top-down episode videos).
+video = ["imageio", "imageio-ffmpeg", "Pillow"]
+
+[tool.uv]
+# Scripts, not an installable package: `uv run train.py` etc.
+package = false
