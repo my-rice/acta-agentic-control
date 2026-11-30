@@ -223,13 +223,14 @@ def install_evaluation(source, target):
 
 
 def validate_finished_outputs(staged, skip_videos, seed_tables=False):
-    expected = {"paper_figures/crazyflie_trajs.png", "paper_figures/crazyflie_4metric_progress.png",
-                "paper_figures/crazyflie_results.txt", "paper_figures/crazyflie_sensitivity.txt"}
+    expected = {"paper_figures/nanodrone_trajs.pdf", "paper_figures/nanodrone_3metric_progress.pdf",
+                "paper_figures/nanodrone_dialogue_trace.pdf",
+                "paper_figures/nanodrone_results.txt", "paper_figures/nanodrone_sensitivity.txt"}
     if seed_tables:
-        expected |= {"paper_figures/crazyflie_results_seeds.txt", "paper_figures/crazyflie_sensitivity_seeds.txt"}
+        expected |= {"paper_figures/nanodrone_results_seeds.txt", "paper_figures/nanodrone_sensitivity_seeds.txt"}
     if not skip_videos:
-        expected |= {"paper_figures/crazyflie_scene.png"}
-        expected |= {f"paper_videos/crazyflie_heldout_{case}_{controller}.mp4"
+        expected |= {"paper_figures/nanodrone_scene.png", "paper_figures/nanodrone_hardcase_stills.pdf"}
+        expected |= {f"paper_videos/nanodrone_heldout_{case}_{controller}.mp4"
                      for case in ("representative", "hard_case") for controller in ("baseline", "final")}
     actual = {str(p.relative_to(staged)) for p in staged.rglob("*") if p.is_file()}
     require(actual == expected and all((staged / name).stat().st_size > 0 for name in expected),

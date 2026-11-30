@@ -1,26 +1,20 @@
-"""Reproduce the Crazyflie paper figures, result tables, scene still and four held-out videos.
+"""Reproduce the nanodrone paper figures, tables and held-out videos.
 
-Run from nanodrone with ``uv run python scripts/reproduce_paper.py``. Outputs go to
-artifacts/working/paper_figures/ and artifacts/working/paper_videos/.
-Use --output-dir PATH for a separate output root, or --skip-videos for the
-plots and tables only. Evaluates frozen checkpoints on CPU;
-never trains. Evaluation bundles are kept in their job directories (ignored by Git);
-existing bundles that match the reference are reused instead of re-evaluated.
-Videos replay the evaluated states.
-When config/paper_reproduction.json lists training-seed replicates (written by
-scripts/train_seed_replicates.py), their evaluations are verified too and the
-controller and sensitivity tables are also written as mean ± std over seeds.
-Headless rendering defaults to CPU OSMesa (libOSMesa must be installed).
+Run from nanodrone with ``uv run python scripts/reproduce_paper.py``; outputs go to artifacts/working/.
+Frozen checkpoints are evaluated on CPU (verified existing evaluations are reused); nothing is trained.
+``--skip-videos`` skips MuJoCo rendering, which uses OSMesa by default.
 """
 from __future__ import annotations
 
 import argparse
 import json
 import os
-import time
-from pathlib import Path
+import re
 import sys
 import tempfile
+import textwrap
+import time
+from pathlib import Path
 import xml.etree.ElementTree as ET
 
 os.environ["JAX_PLATFORMS"] = "cpu"
@@ -33,6 +27,8 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.lines import Line2D
+from matplotlib.patches import Circle, ConnectionPatch, FancyBboxPatch, Wedge
+from matplotlib.transforms import Bbox
 from mpl_toolkits.mplot3d.art3d import Poly3DCollection
 import numpy as np
 
@@ -73,6 +69,49 @@ PAPER_STYLE = {
     "axes.titlesize": 14, "xtick.labelsize": 11.5, "ytick.labelsize": 11.5,
     "pdf.fonttype": 42, "savefig.facecolor": "white",
 }
+COMPACT_STYLE = {**PAPER_STYLE, "font.size": 9, "axes.labelsize": 9, "xtick.labelsize": 8, "ytick.labelsize": 8}
+DECISION_STYLES = {"baseline": ("#555555", "s", "Baseline"),   # color, marker, legend label
+                   "accept": ("#0a914a", "o", "Accepted"),
+                   "reject": ("#ef4444", "X", "Rejected"),
+                   "mixed": ("#f0a300", "D", "Mixed")}
+
+# candidate: (agent hypothesis, operator feedback, card position)
+DIALOGUE_CARDS = {
+    0: (None, "keep drifting in and out of the target region", (1.45, 40)),
+    1: ("stabilizing layer is too weak and too poorly damped to hold position",
+        "considerably better at settling […] However, in several videos you can see drones […] colliding",
+        (1.05, .31)),
+    2: ("the [pairwise barrier] term […] is both narrow and weak",
+        "I’m happy to accept slightly slower arrivals if the drones follow smooth, well-separated arcs",
+        (3.85, .31)),
+    7: ("the REN […] responds only weakly to the disturbances that make a scenario hard",
+        "Safe successes have improved substantially […] However, the purple drone still passes through "
+        "a floating obstacle in the hard case",
+        (3.96, 40)),
+    8: ("the REN's disturbance response is now useful but still too weak",
+        "the purple drone now avoids the floating obstacle […] However, […] increased pillar violations",
+        (6.49, 40)),
+    11: ("halving the vertical-position tracking weight […] makes vertical layering cheap",
+         "keep exchanging one safety problem for another […] propose a more substantive, bold, coherent change",
+         (9.02, 40)),
+    12: ("not a weight-balance problem but a weighting-of-scenarios problem",
+         "eliminating both drone contacts and floating-obstacle violations […] this controller is already acceptable",
+         (11.55, 40)),
+}
+DIALOGUE_WRAP = {1: 23, 2: 23}
+EDITORIAL_MARK = re.compile(r"\[[^\]]*\]")
+CARD_HALF_WIDTH = .37   # inches
+OPERATOR_COLORS = ("#e8eef6", "#3b4a5c")
+AGENT_COLORS = ("#e0f0ee", "#237a74")
+
+# candidate: (drone, floating hazard, camera x shift)
+HARD_CASE_PANELS = {6: (3, 2, -.12), 7: (3, 2, -.12), 8: (3, 2, -.12), 10: (0, 3, .12), 12: (0, 3, .12)}
+# values reported in the paper
+HARD_CASE_EPISODES = {6: 148, 7: 82, 8: 82, 10: 13, 12: 13}
+HAZARD_PASS_EPISODES = {6: 10, 7: 1, 8: 0, 10: 2, 12: 0}
+VALIDATION_SEEDS = (201, 202, 203)
+STILL_SIZE = (760, 700)
+STILL_CAMERA = dict(azimuth=90., elevation=-62., distance=1.)
 FROZEN_FIELDS = (
     "x0", "xbar", "n_agents", "t_end", "std_ini", "init_noise_mask_per_entity",
     "qvel_disturbance", "obstacles", "box_obstacles", "bounds", "agent_radius",
@@ -388,7 +427,7 @@ def controller_table(rows, bundles, output):
         lines.append(label + "\n & " + " & ".join(cells[:3]) + "\n & " + " & ".join(cells[3:]) + r" \\")
     lines.extend([r"\bottomrule", r"\end{tabular}", r"\end{table}",
                   "% Dagger: nonsettling episodes are capped at the 9 s horizon."])
-    path = output / "crazyflie_results.txt"
+    path = output / "nanodrone_results.txt"
     path.write_text("\n".join(lines) + "\n")
     print(f"Saved {path}", flush=True)
     return path
@@ -419,7 +458,7 @@ def sensitivity_table(groups, output):
                   "% Initial-position proposal standard deviations are scaled by 4; infeasible joint draws",
                   "% are resampled before simulation. Attitudes and initial velocities are preserved.",
                   "% No rollout outcomes are discarded. Dagger: nonsettling episodes capped at 9 s."])
-    path = output / "crazyflie_sensitivity.txt"
+    path = output / "nanodrone_sensitivity.txt"
     path.write_text("\n".join(lines) + "\n")
     print(f"Saved {path}", flush=True)
     return path
@@ -454,7 +493,7 @@ def replicate_results_table(validation, heldout, seeds, output):
         lines.append(label + "\n & " + " & ".join(cells[:3]) + "\n & " + " & ".join(cells[3:]) + r" \\")
     lines.extend([r"\bottomrule", r"\end{tabular}", r"\end{table}", seed_note(seeds),
                   "% Dagger: nonsettling episodes are capped at the 9 s horizon."])
-    path = output / "crazyflie_results_seeds.txt"
+    path = output / "nanodrone_results_seeds.txt"
     path.write_text("\n".join(lines) + "\n")
     print(f"Saved {path}", flush=True)
     return path
@@ -484,7 +523,7 @@ def replicate_sensitivity_table(conditions, seeds, output):
     lines.extend([r"\bottomrule", r"\end{tabular}", seed_note(seeds),
                   "% 192 paired episodes per controller, condition and training seed; base seed 1901.",
                   "% Dagger: nonsettling episodes capped at 9 s."])
-    path = output / "crazyflie_sensitivity_seeds.txt"
+    path = output / "nanodrone_sensitivity_seeds.txt"
     path.write_text("\n".join(lines) + "\n")
     print(f"Saved {path}", flush=True)
     return path
@@ -495,7 +534,7 @@ def replicate_sensitivity_table(conditions, seeds, output):
 # ============================================================================
 
 def save_figure(fig, output, name):
-    path = output / f"{name}.png"
+    path = output / f"{name}.pdf"
     fig.savefig(path, dpi=300, bbox_inches="tight")
     plt.close(fig)
     print(f"Saved {path}", flush=True)
@@ -503,7 +542,6 @@ def save_figure(fig, output, name):
 
 def polish_axis(ax, key: str, horizon: float) -> None:
     ax.grid(axis="y", alpha=0.18)
-    ax.spines[["top", "right"]].set_visible(False)
     if key.endswith("percent"):
         ax.set_ylim(-3, 103)
     elif key == "median_settling_seconds":
@@ -514,57 +552,146 @@ def polish_axis(ax, key: str, horizon: float) -> None:
         ax.set_ylim(bottom=0)
 
 def campaign_trace(rows, output, horizon):
-    styles = {"baseline": ("#555555", "s", "Baseline"),
-              "accept": ("#0a914a", "o", "Accepted"),
-              "reject": ("#ef4444", "X", "Rejected"),
-              "mixed": ("#f0a300", "D", "Mixed")}
-    fig, axes = plt.subplots(2, 2, figsize=(9.2 * 1.15, 7.2),
-                             sharex=True, layout="constrained")
-    fig.get_layout_engine().set(hspace=.102)
+    styles = DECISION_STYLES
+    fig, axes = plt.subplots(1, 3, figsize=(6.48, 2.95), sharex=True, layout="constrained")
     keys = (("safe_success_percent", "Safe successes (%)"),
             ("median_rotor_variation", "Median rotor-thrust rate (N/s)"),
-            ("median_rotor_effort", "Median RMS thrust deviation (mN)"),
-            ("mean_drone_and_obstacle_violations", "Drone + obstacle violations"))
-    for panel, ax, (key, label) in zip("abcd", axes.flat, keys):
+            ("median_rotor_effort", "Median RMS thrust deviation (mN)"))
+    for panel, ax, (key, label) in zip("abc", axes, keys):
         for status, (color, marker, _) in styles.items():
             subset = [r for r in rows if r["human_decision"] == status]
             ax.scatter([r["run"] for r in subset], [r[key] for r in subset],
                        facecolor="white" if status == "baseline" else color,
                        edgecolor=color if status == "baseline" else "white",
-                       linewidths=1.6 if status == "baseline" else .9,
-                       marker=marker, s=65, zorder=5)
+                       linewidths=1.0 if status == "baseline" else .5,
+                       marker=marker, s=24, zorder=5)
         incumbent_values = [rows[int(r["incumbent_run"].split("_")[1])][key] for r in rows]
-        ax.step(range(13), incumbent_values, where="post", color="#808080", lw=1.5,
+        ax.step(range(13), incumbent_values, where="post", color="#808080", lw=.9,
                 linestyle=(0, (4, 3)), zorder=2)
         ax.set_xlim(-0.35, 12.35)
-        ax.set_xticks(range(13))
-        ax.set_title(f"({panel}) {label}", loc="left", pad=9, fontsize=12)
+        ax.set_title(f"({panel}) {label}", loc="left", pad=4, fontsize=8.5)
         polish_axis(ax, key, horizon)
-        for spine in ("left", "bottom"):
-            ax.spines[spine].set_color("#bdbdbd")
-            ax.spines[spine].set_linewidth(.9)
-        ax.tick_params(axis="both", which="both", colors="#737373", width=.8)
-        ax.grid(axis="y", color="#dedede", linewidth=.7, alpha=1)
-        if key == "mean_drone_and_obstacle_violations":
-            values = [r[key] for r in rows]
-            require(all(v > 0 for v in values), "Log collision axis requires strictly positive counts")
-            ax.set_yscale("log")
-            ax.set_ylim(min(values) / 1.25, max(values) * 1.25)
-            ticks = [t for t in (.05, .1, .2, .5, 1, 2, 5, 10, 20, 50, 100) if min(values) / 1.25 <= t <= max(values) * 1.25]
-            ax.set_yticks(ticks, [f"{t:g}" for t in ticks])
-            ax.set_ylabel("Mean count (log scale)")
-    for ax in axes[-1]:
-        ax.set_xticks(range(13), [f"{r}  {label}" for r, label in enumerate(CHANGE_LABELS)],
-                      rotation=55, ha="right", rotation_mode="anchor")
-        ax.tick_params(axis="x", pad=5, labelsize=10, labelcolor="#444444")
+        for spine in ax.spines.values():
+            spine.set_color("#222222")
+            spine.set_linewidth(.6)
+        ax.tick_params(axis="both", which="both", colors="#222222", width=.6, length=2.5, labelsize=8)
+        ax.grid(axis="y", color="#dedede", linewidth=.5, alpha=1)
+        ax.set_xticks(range(13))
+        ax.set_xlabel("Candidate", fontsize=8, labelpad=2)
     handles = [Line2D([], [], color=c, marker=m, ls="none", label=label,
                       markerfacecolor="white" if status == "baseline" else c,
                       markeredgecolor=c if status == "baseline" else "white",
-                      markersize=8, markeredgewidth=1.6 if status == "baseline" else .9)
+                      markersize=5, markeredgewidth=1.0 if status == "baseline" else .5)
                for status, (c, m, label) in styles.items()]
     fig.legend(handles=handles, loc="outside upper center",
-               frameon=False, fontsize=12, handlelength=1.1, columnspacing=1.8, ncol=4)
-    save_figure(fig, output, "crazyflie_4metric_progress")
+               frameon=False, fontsize=8.5, handlelength=1.1, columnspacing=1.8, ncol=4)
+    key = [Line2D([], [], ls="none", label=f"{r}: {label}") for r, label in enumerate(CHANGE_LABELS)]
+    fig.legend(handles=key, loc="outside lower center", frameon=False, fontsize=7.5,
+               ncol=5, handlelength=0, handletextpad=0, columnspacing=1.4, labelspacing=.25)
+    save_figure(fig, output, "nanodrone_3metric_progress")
+
+
+def check_dialogue_quotes(task=TASK):
+    """Every quote fragment must appear in the archived proposal or operator feedback it cites."""
+    def normalize(text):
+        return " ".join(text.replace("’", "'").split()).lower()
+
+    for candidate, (hypothesis, feedback, _anchor) in DIALOGUE_CARDS.items():
+        run = task / f"artifacts/runs/run_{candidate:03d}"
+        for quote, sources in ((hypothesis, [run / "proposal.md"]),
+                               (feedback, sorted(run.glob("feedback_events/*/raw.md")))):
+            if quote is None:
+                continue
+            require(sources and all(path.is_file() for path in sources), f"Missing quote source in {run}")
+            text = normalize(" ".join(path.read_text() for path in sources))
+            for fragment in EDITORIAL_MARK.split(quote):
+                require(normalize(fragment) in text,
+                        f"Quote fragment not found in {run.name}: {fragment.strip()!r}")
+
+
+def operator_icon(fig, x, y):
+    transform, color = fig.dpi_scale_trans, OPERATOR_COLORS[1]
+    fig.add_artist(Circle((x, y + .028), .021, transform=transform, color=color, lw=0))
+    fig.add_artist(Wedge((x, y - .035), .040, 0, 180, transform=transform, color=color, lw=0))
+
+
+def agent_icon(fig, x, y):
+    transform, color = fig.dpi_scale_trans, AGENT_COLORS[1]
+    fig.add_artist(FancyBboxPatch((x - .036, y - .032), .072, .056, boxstyle="round,pad=0,rounding_size=0.012",
+                                  transform=transform, color=color, lw=0))
+    for dx in (-.015, .015):
+        fig.add_artist(Circle((x + dx, y - .006), .008, transform=transform, color="white", lw=0))
+    fig.add_artist(Line2D([x, x], [y + .024, y + .045], transform=transform, color=color, lw=.8))
+    fig.add_artist(Circle((x, y + .048), .008, transform=transform, color=color, lw=0))
+
+
+def quote_bubble(fig, x, top, text, fill, align, wrap):
+    """Draw one quote at (x, top) inches and return its bubble extent in inches."""
+    artist = fig.text(x, top, textwrap.fill(text, wrap), transform=fig.dpi_scale_trans, ha=align, va="top",
+                      fontsize=7, style="italic", linespacing=1.05, color="#1e1e1e", zorder=5,
+                      bbox=dict(boxstyle="round,pad=0.32,rounding_size=0.5", fc=fill, ec="none"))
+    fig.canvas.draw()
+    return artist.get_bbox_patch().get_window_extent().transformed(fig.dpi_scale_trans.inverted())
+
+
+def quote_card(fig, x, top, hypothesis, feedback, wrap):
+    """Agent hypothesis (right-aligned) above the operator's feedback (left-aligned), centred on x."""
+    boxes = []
+    if hypothesis:
+        box = quote_bubble(fig, x + CARD_HALF_WIDTH, top, hypothesis, AGENT_COLORS[0], "right", wrap)
+        agent_icon(fig, box.x1 + .06, box.y1 - .07)
+        boxes.append(box)
+        top = box.y0 - .045
+    box = quote_bubble(fig, x - CARD_HALF_WIDTH, top, feedback, OPERATOR_COLORS[0], "left", wrap)
+    operator_icon(fig, box.x0 - .06, box.y1 - .07)
+    boxes.append(box)
+    return Bbox.union(boxes)
+
+
+def dialogue_trace(rows, output):
+    """Violations of every candidate with the incumbent line and quote cards for six candidates."""
+    violations = [row["mean_drone_and_obstacle_violations"] for row in rows]
+    fig = plt.figure(figsize=(6.3, 4.35))
+    ax = fig.add_axes([.085, .11, .905, .835])
+    ax.set_yscale("log")
+    ax.set(xlim=(-.6, 12.6), ylim=(.035, 45))
+    ticks = (.05, .1, .2, .5, 1, 2, 5)
+    ax.set_yticks(ticks, [f"{tick:g}" for tick in ticks])
+    ax.minorticks_off()
+    for tick in ticks:
+        ax.axhline(tick, color="#ededed", lw=.6, zorder=0)
+    ax.set_xticks(range(13))
+    ax.set_xlabel("Candidate")
+    ax.set_ylabel("Mean drone/obstacle violations per episode", loc="bottom")
+    ax.spines[["top", "right"]].set_visible(False)
+    ax.spines["left"].set_bounds(.035, 7)
+    incumbent = [violations[int(row["incumbent_run"].split("_")[1])] for row in rows]
+    ax.step(range(13), incumbent, where="post", color=DECISION_STYLES["accept"][0], lw=1.4, alpha=.55, zorder=2)
+    for row, value in zip(rows, violations):
+        color, marker, _ = DECISION_STYLES[row["human_decision"]]
+        baseline = row["human_decision"] == "baseline"
+        ax.scatter([row["run"]], [value], marker=marker, s=66 if marker == "X" else 62, zorder=6,
+                   facecolor="white" if baseline else color, edgecolor=color if baseline else "white",
+                   linewidths=1.4 if baseline else .6)
+    fig.canvas.draw()
+    to_inches = (ax.transData + fig.dpi_scale_trans.inverted()).transform
+    for candidate, (hypothesis, feedback, anchor) in DIALOGUE_CARDS.items():
+        card = quote_card(fig, *to_inches(anchor), hypothesis, feedback, DIALOGUE_WRAP.get(candidate, 17))
+        point = (candidate, violations[candidate])
+        x, y = to_inches(point)
+        start = (np.clip(x, card.x0 + .1, card.x1 - .1), card.y1 + .02 if y > card.y1 else card.y0 - .02)
+        fig.add_artist(ConnectionPatch(start, point, coordsA=fig.dpi_scale_trans, coordsB=ax.transData,
+                                       color=DECISION_STYLES[rows[candidate]["human_decision"]][0],
+                                       lw=.7, alpha=.8, shrinkB=4, zorder=1))
+    handles = [Line2D([], [], ls="none", marker=marker, ms=6.5 if marker == "X" else 6, label=label,
+                      markerfacecolor="white" if status == "baseline" else color,
+                      markeredgecolor=color if status == "baseline" else "white",
+                      markeredgewidth=1.4 if status == "baseline" else .6)
+               for status, (color, marker, label) in DECISION_STYLES.items()]
+    fig.legend(handles=handles, loc="upper center", bbox_to_anchor=(.53, 1.), ncol=4, fontsize=8, frameon=False,
+               handletextpad=.3, columnspacing=1.8)
+    save_figure(fig, output, "nanodrone_dialogue_trace")
+
 
 def draw_box(ax, center: np.ndarray, half: np.ndarray, **style) -> None:
     vertices = np.array([[x, y, z] for x in (-1, 1) for y in (-1, 1) for z in (-1, 1)]) * half + center
@@ -586,14 +713,13 @@ def draw_hazards(ax, cfg: dict) -> None:
 
 def heldout_figure(baseline: dict, final: dict, output: Path, dt: float,
                    cases: tuple,
-                   name: str = "crazyflie_trajs") -> None:
-    with plt.rc_context({**PAPER_STYLE, "font.size": 16, "axes.labelsize": 15,
-                         "axes.titlesize": 16, "xtick.labelsize": 14, "ytick.labelsize": 14}):
+                   name: str = "nanodrone_trajs") -> None:
+    with plt.rc_context({**PAPER_STYLE, "font.size": 16, "axes.labelsize": 16,
+                         "axes.titlesize": 16.5, "xtick.labelsize": 15.5, "ytick.labelsize": 15.5}):
         _draw_heldout_comparison(baseline, final, output, dt, cases, name)
 
 def _draw_heldout_comparison(baseline: dict, final: dict, output: Path, dt: float,
                              cases: tuple, name: str) -> None:
-    # One case per row: matched baseline/final geometry and the associated error trace.
     fig = plt.figure(figsize=(14.4, 4.0 * len(cases)), layout="constrained")
     grid = fig.add_gridspec(len(cases), 3, width_ratios=(1, 1, 1.45), wspace=.12)
     column_styles = (("#79508f", "#f6f2f8"), ("#168368", "#f0f7f4"))
@@ -631,7 +757,7 @@ def _draw_heldout_comparison(baseline: dict, final: dict, output: Path, dt: floa
             ax.set_xticks([-1, 0, 1])
             ax.set_yticks([-1, 0, 1])
             ax.set_zticks([0, .4, .8])
-            ax.tick_params(labelsize=13, pad=0, colors="#666666")
+            ax.tick_params(labelsize=15.5, pad=0, colors="#666666")
             for axis in (ax.xaxis, ax.yaxis, ax.zaxis):
                 axis.line.set_color("#bdbdbd")
                 axis._axinfo["grid"].update(color="#dddddd", linewidth=.6)
@@ -652,7 +778,7 @@ def _draw_heldout_comparison(baseline: dict, final: dict, output: Path, dt: floa
             ax.spines[spine].set_color("#bdbdbd")
         ax.tick_params(colors="#666666", width=.8)
         ax.grid(color="#dedede", linewidth=.7)
-        ax.legend(fontsize=13, frameon=False, loc="upper right", handlelength=2.3)
+        ax.legend(fontsize=15.5, frameon=False, loc="upper right", handlelength=2.3)
     save_figure(fig, output, name)
 
 # ============================================================================
@@ -673,18 +799,28 @@ SCENE_CAMERA = dict(lookat=(-0.10, -0.08, 0.22), distance=3.1, azimuth=30.0, ele
 SCENE_SIZE = (1920, 1080)
 
 
-def paper_scene_model(xml_path, workspace, width, height):
-    """Compile the styled render model; return it with each drone's color from the unstyled model."""
+def task_scene(xml_path):
+    """Parse the task MJCF with an absolute mesh directory, so that edited copies compile anywhere."""
+    tree = ET.parse(xml_path)
+    compiler = tree.getroot().find("compiler")
+    compiler.set("meshdir", str((xml_path.parent / compiler.get("meshdir")).resolve()))
+    return tree
+
+
+def compile_render_model(tree, workspace, name, width, height):
+    """Compile an MJCF tree with an offscreen framebuffer of at least width x height."""
     import mujoco
 
-    tree = ET.parse(xml_path)
-    root = tree.getroot()
-    compiler = root.find("compiler")
-    compiler.set("meshdir", str((xml_path.parent / compiler.get("meshdir")).resolve()))
-    source = workspace / "scene.xml"
+    source = workspace / f"{name}.xml"
     tree.write(source, encoding="unicode")
-    base = mujoco.MjModel.from_xml_path(str(source))
+    return mujoco.MjModel.from_xml_path(str(vis.build_recording_xml(source, offwidth=width, offheight=height)))
 
+
+def paper_scene_model(xml_path, workspace, width, height):
+    """Compile the styled render model; return it with each drone's color from the unstyled model."""
+    tree = task_scene(xml_path)
+    root = tree.getroot()
+    base = compile_render_model(tree, workspace, "scene", width, height)
     colors = vis.infer_agent_colors_from_model(base, n_agents=4, qpos_dim_per_entity=7, alpha=1.0)
     for material in root.iter("material"):
         if material.get("name") in PAPER_MATERIALS:
@@ -695,9 +831,7 @@ def paper_scene_model(xml_path, workspace, width, height):
         ET.SubElement(body, "geom", name=f"paper_marker_d{index}", type="sphere",
                       size=str(DRONE_MARKER["radius"]), pos=f"0 0 {DRONE_MARKER['height']}",
                       rgba=" ".join(f"{value:.4f}" for value in color), contype="0", conaffinity="0")
-    styled = workspace / "paper_scene.xml"
-    tree.write(styled, encoding="unicode")
-    model = mujoco.MjModel.from_xml_path(str(vis.build_recording_xml(styled, offwidth=width, offheight=height)))
+    model = compile_render_model(tree, workspace, "paper_scene", width, height)
     require((model.nq, model.nv, model.nu, model.nbody) == (base.nq, base.nv, base.nu, base.nbody),
             "The render-only palette changed the model structure.")
     return model, colors
@@ -749,9 +883,111 @@ def render_scene_still(output, xml_path, system_config):
         camera_side_wall_culler(model)(model, camera)
         with mujoco.Renderer(model, height=height, width=width) as renderer:
             renderer.update_scene(data, camera=camera)
-            destination = output / "crazyflie_scene.png"
+            destination = output / "nanodrone_scene.png"
             imageio.imwrite(destination, renderer.render())
     print(f"Saved {destination}", flush=True)
+
+
+def reviewed_hard_case(task, candidate):
+    """Validation seed and rollout index of the hard case shown to the operator for this candidate."""
+    run = f"run_{candidate:03d}"
+    reviews = sorted((task / f"artifacts/runs/{run}/evidence/reviews").glob("review_*/selection.json"))
+    require(len(reviews) == 1, f"Expected exactly one evidence review for {run}.")
+    selection = read_json(reviews[0])
+    hard = [item for item in selection["evidence"] if item["category"] == "hard_case"]
+    require(selection["candidate_run"] == run and len(hard) == 1 and
+            hard[0]["selection_notes"]["basis"] == "highest_paired_difficulty",
+            f"Unexpected hard-case selection: {reviews[0]}")
+    return hard[0]["validation_seed"], hard[0]["rollout_index"]
+
+
+def inside_hazard(positions, obstacle):
+    """True where a drone centre lies inside the floating ellipsoid (the paper's violation rule)."""
+    normalized = (positions - np.asarray(obstacle["center"])) / np.asarray(obstacle["radii"])
+    return np.sum(normalized ** 2, axis=-1) < 1
+
+
+def draw_path(scene, points, rgba, width):
+    """Append a polyline of capsules to a MuJoCo scene."""
+    import mujoco
+
+    for start, end in zip(points[:-1], points[1:]):
+        if scene.ngeom >= scene.maxgeom:
+            return
+        geom = scene.geoms[scene.ngeom]
+        mujoco.mjv_initGeom(geom, mujoco.mjtGeom.mjGEOM_CAPSULE, np.zeros(3), np.zeros(3), np.zeros(9),
+                            np.asarray(rgba, dtype=np.float32))
+        mujoco.mjv_connector(geom, mujoco.mjtGeom.mjGEOM_CAPSULE, width,
+                             start.astype(np.float64), end.astype(np.float64))
+        scene.ngeom += 1
+
+
+def render_hazard_approach(renderer, model, states, drone, obstacle, color, shift):
+    """Frame at the drone's closest approach to the hazard, with its path drawn."""
+    import mujoco
+
+    path = states[:, drone, :3]
+    data = mujoco.MjData(model)
+    approach = int(np.argmin(np.sum(((path - obstacle["center"]) / obstacle["radii"]) ** 2, axis=-1)))
+    data.qpos[:] = states[approach, :, :7].ravel()
+    mujoco.mj_forward(model, data)
+    camera = mujoco.MjvCamera()
+    mujoco.mjv_defaultCamera(camera)
+    camera.lookat[:] = np.asarray(obstacle["center"]) + (shift, 0, 0)
+    camera.azimuth, camera.elevation, camera.distance = (STILL_CAMERA[key] for key in ("azimuth", "elevation", "distance"))
+    renderer.update_scene(data, camera=camera)
+    draw_path(renderer.scene, path[::2], (*color[:3], .95), .0065)
+    inside = inside_hazard(path, obstacle)
+    if inside.any():
+        draw_path(renderer.scene, path[inside], (.95, 0, 0, 1), .011)
+    return renderer.render()
+
+
+def render_hard_case_stills(task, rows, output, xml_path):
+    """One still per reviewed hard case, at the concerned drone's closest approach to the hazard."""
+    import mujoco
+
+    width, height = STILL_SIZE
+    with tempfile.TemporaryDirectory(prefix="crazyflie_paper_") as temporary:
+        model = compile_render_model(task_scene(xml_path), Path(temporary), "scene", width, height)
+        require(model.nq == 4 * 7, "Expected four free-flying drones and no other free joints.")
+        with plt.rc_context(COMPACT_STYLE), mujoco.Renderer(model, height=height, width=width,
+                                                             max_geom=4000) as renderer:
+            fig, axes = plt.subplots(1, len(HARD_CASE_PANELS), figsize=(6.3, 1.6))
+            fig.subplots_adjust(left=.003, right=.997, top=.86, bottom=.01, wspace=.035)
+            for ax, (candidate, (drone, hazard, shift)) in zip(axes, HARD_CASE_PANELS.items()):
+                seed, episode = reviewed_hard_case(task, candidate)
+                validation = task / f"artifacts/runs/run_{candidate:03d}/folds/fold_1/validation_eval"
+                config = read_json(validation / f"seed_{seed}/system_config.json")
+                require(config["position_indices"] == [0, 1, 2], "Drone positions must be state entries 0-2.")
+                obstacles = config["obstacles"]
+                colors = review._fallback_agent_plot_colors(config)
+                states = {s: np.load(validation / f"seed_{s}/trajectories.npy", allow_pickle=False).reshape(80, STEPS, 4, 13)
+                          for s in VALIDATION_SEEDS}
+                passes = sum(int(np.any([inside_hazard(states[s][..., :3], o) for o in obstacles], axis=(0, 2, 3)).sum())
+                             for s in VALIDATION_SEEDS)
+                number = (seed - VALIDATION_SEEDS[0]) * 80 + episode + 1
+                require(number == HARD_CASE_EPISODES[candidate] and passes == HAZARD_PASS_EPISODES[candidate],
+                        f"Candidate {candidate}: hard case {number} with {passes} hazard pass-through episodes "
+                        "differs from the paper figure.")
+                print(f"Rendering hard case of candidate {candidate}: episode {number}, "
+                      f"{passes} episodes with a floating-hazard pass-through.", flush=True)
+                image = render_hazard_approach(renderer, model, states[seed][episode], drone,
+                                               obstacles[hazard], colors[drone], shift)
+                ax.imshow(image, interpolation="none")
+                ax.set_xticks([])
+                ax.set_yticks([])
+                for spine in ax.spines.values():
+                    spine.set_color("#bdbdbd")
+                ax.text(.03, .97, f"episode {number}", transform=ax.transAxes, ha="left", va="top", fontsize=7,
+                        bbox=dict(boxstyle="round,pad=0.2", fc="white", ec="none", alpha=.85))
+                color, marker, _ = DECISION_STYLES[rows[candidate]["human_decision"]]
+                box = ax.get_position()
+                fig.text(box.x0 + .004, box.y1 + .075, {"o": "●", "D": "◆", "X": "✖"}[marker], color=color, fontsize=8,
+                         va="center")
+                fig.text(box.x0 + .026, box.y1 + .075, f"Candidate {candidate}", fontsize=7.4, va="center",
+                         weight="bold")
+            save_figure(fig, output, "nanodrone_hardcase_stills")
 
 
 def render_videos(baseline, final, cases, output, xml_path):
@@ -767,7 +1003,7 @@ def render_videos(baseline, final, cases, output, xml_path):
         for episode, case_label in cases:
             case = case_label.lower().replace(" ", "_")
             for bundle, label in ((baseline, "baseline"), (final, "final")):
-                destination = output / f"crazyflie_heldout_{case}_{label}.mp4"
+                destination = output / f"nanodrone_heldout_{case}_{label}.mp4"
                 title = f"{label.title()} | {case_label.title()} | Held-out seed {HELDOUT_SEED}"
                 config = bundle["config"]
                 layout = dict(dof_per_entity=int(config["dof_per_entity"]),
@@ -781,7 +1017,6 @@ def render_videos(baseline, final, cases, output, xml_path):
                                             bundle["arrays"]["trajectories"], None)
                 colors = [np.array([*color[:3], args.trace_alpha], dtype=np.float32) for color in drone_colors]
                 print(f"Rendering {destination.name}: episode {episode}.", flush=True)
-                # Replace the finished clip only after the encoder closes successfully.
                 with tempfile.NamedTemporaryFile(suffix=".mp4", prefix=".render_", dir=output, delete=False) as handle:
                     temporary_video = Path(handle.name)
                 try:
@@ -807,12 +1042,12 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--output-dir", type=Path, default=TASK / "artifacts/working",
                         help="Output root containing paper_figures/ and paper_videos/.")
-    parser.add_argument("--skip-videos", action="store_true", help="Evaluate or reuse bundles, write the two plot PNGs and all tables; skip MuJoCo rendering (scene still and videos).")
+    parser.add_argument("--skip-videos", action="store_true",
+                        help="Evaluate or reuse bundles, write the plot PDFs and all tables; "
+                             "skip MuJoCo rendering (scene still, hard-case stills and videos).")
     args = parser.parse_args(argv)
     started = time.monotonic()
     recipe = load_recipe(TASK)
-    # Bundles that already match the reference are reused; missing ones are
-    # evaluated and kept. No training, prepare/reset, or campaign writes.
     with tempfile.TemporaryDirectory(prefix="crazyflie_paper_") as temporary:
         workspace = Path(temporary)
         records = regenerate(TASK, workspace, recipe)
@@ -824,6 +1059,9 @@ def main(argv=None):
         figures.mkdir(parents=True)
         with plt.rc_context(PAPER_STYLE):
             campaign_trace(rows, figures, STEPS * dt)
+        check_dialogue_quotes(TASK)
+        with plt.rc_context(COMPACT_STYLE):
+            dialogue_trace(rows, figures)
         heldout_figure(bundles[0], bundles[-1], figures, dt, cases)
         controller_table(rows, bundles, figures)
         sensitivity_table(sensitivity, figures)
@@ -836,6 +1074,7 @@ def main(argv=None):
         if not args.skip_videos:
             xml_path = TASK / "assets/mjcf/crazyflies4_medium.xml"
             render_scene_still(figures, xml_path, bundles[-1]["config"])
+            render_hard_case_stills(TASK, rows, figures, xml_path)
             render_videos(bundles[0], bundles[-1], cases, staged / "paper_videos", xml_path)
         validate_finished_outputs(staged, args.skip_videos, seed_tables=bool(replicates))
         publish_outputs(staged, args.output_dir)
