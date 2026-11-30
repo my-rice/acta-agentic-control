@@ -45,12 +45,21 @@ def read_tsv(text: str) -> list[dict]:
     return list(csv.DictReader(io.StringIO(text), delimiter="\t"))
 
 
+def git_show(ref: str, path: str) -> str:
+    """Contents of `path` at `ref`.  A fresh clone has only `origin/<branch>`, not a
+    local branch, so fall back to the remote-tracking ref."""
+    for r in (ref, f"origin/{ref}"):
+        p = subprocess.run(["git", "show", f"{r}:{path}"], cwd=str(REPO),
+                           capture_output=True, text=True)
+        if p.returncode == 0:
+            return p.stdout
+    raise FileNotFoundError(f"{path} not found at {ref} or origin/{ref}; run `git fetch`")
+
+
 def load_agent(task: str) -> list[dict]:
     """The agent's own results.tsv, read from its tuning branch."""
     branch = TASKS[task]["agent_branch"]
-    out = subprocess.run(["git", "show", f"{branch}:{TASKS[task]['dir']}/results.tsv"],
-                         cwd=str(REPO), capture_output=True, text=True, check=True).stdout
-    rows = read_tsv(out)
+    rows = read_tsv(git_show(branch, f"{TASKS[task]['dir']}/results.tsv"))
     for r in rows:
         r["method"] = "agent"
     return rows

@@ -1,22 +1,51 @@
-# Agentic AI for Control
+# ACTA: Autonomous Controller Tuning Agent
 
-An **agentic AI framework for controller tuning**: an LLM coding agent (e.g. Claude Code / Codex) is given a plain-English description of the control problem, evaluation protocol, and a fixed metric, and it searches for a better controller. 
-The agent edits the code, runs training, reads the metric, records the result, commits, and decides to keep or discard, repeating. 
+Code and experiment records for the paper *Agentic Controller Design from Quantitative and Natural-Language Feedback*.
+
+ACTA is an **agentic framework for controller tuning**: an LLM coding agent (e.g. Claude Code or Codex) edits a controller's implementation, synthesizes and evaluates it in closed loop, records the result, and keeps or discards the change. The desired behaviour is given either as a scalar validation metric (*quantitative* tuning) or as plain-language feedback from a human operator (*qualitative* tuning). The task, the evaluation pipeline and the held-out test stay frozen, out of the agent's reach.
 Each benchmark's `PROGRAM.md` defines the exact loop, including whether the agent runs fully autonomously or pauses for human feedback at each iteration, and is authoritative over this README.
 
 This applies the idea behind [Andrej Karpathy's autoresearch](https://github.com/karpathy/autoresearch) and [ASIA](https://github.com/dariopi/ASIA) (autonomous system identification) to control applications, such as robotic platforms.
 
-## Repository
+## Benchmarks
 
-Each control problem lives in its own **self-contained benchmark folder** with its own robot model, controller definition, training loop, and agent protocol:
+Each control problem lives in its own **self-contained benchmark folder** with its own robot model, controller definition, training loop, and agent protocol.
+
+Case studies in the paper:
+
+- [`orca_inhand/`](./orca_inhand): **Orcahand in-hand reorientation**: tune a reinforcement-learning controller (PPO) for a fixed, palm-up Orcahand that must rotate a held cube to target yaw angles without dropping it, in MuJoCo via [`mjlab`](https://github.com/mujocolab/mjlab). Quantitative tuning, run both autonomously and with a human in the loop, and compared with random search and Bayesian optimization ([`baselines/`](./baselines)).
+- [`carla_overtake/`](./carla_overtake): **Overtaking in CARLA**: tune a path planner and an MPC from a driver's plain-English feedback. Qualitative tuning.
+- [`nanodrone/`](./nanodrone): **Multi-quadrotor crossing**: tune a REN-based neural controller for four Crazyflie quadrotors from an operator's free-form feedback on paired evidence. Qualitative tuning.
+
+Additional benchmarks (simpler tasks, not reported in the paper):
 
 - [`cartpole/`](./cartpole): **Cartpole swing-up + stabilization**: tune a sampling-based MPC (MPPI) that must swing a cart-pole up and hold it upright, in MuJoCo.
-- [`orca/`](./orca): **Orcahand grasp regulation**: tune a reinforcement-learning controller (PPO) for a fixed-base Orcahand that must grasp a small object and bring it to a commanded target position, simulated in MuJoCo via [`mjlab`](https://github.com/mjlab).
-- [`orca_inhand/`](./orca_inhand): **Orcahand in-hand reorientation**: tune a reinforcement-learning controller (PPO) for a fixed, palm-up Orcahand that must rotate a held cube to target yaw angles without dropping it. This task has a human-in-the-loop.
+- [`orca/`](./orca): **Orcahand grasp regulation**: tune a PPO controller for a fixed-base Orcahand that must grasp a small object and bring it to a commanded target position.
+
+Other folders:
+
+- [`baselines/`](./baselines): random search and TPE sweeps used as the parametric-search reference.
+- [`paper/`](./paper): scripts and pointers that reproduce every figure and table of the paper.
+
+## Experiment branches
+
+`master` holds the benchmarks at their initial (baseline) configuration. Each tuning campaign runs on its own branch, where every candidate is one commit and `results.tsv` / `search_journal.md` record the outcome, so the branch is the full audit trail of the search.
+
+| Branch | Campaign |
+|---|---|
+| `orca_inhand_auto/exp01` | `orca_inhand`, autonomous (paper §5.1.1) |
+| `orca_inhand_tuning/exp04` | `orca_inhand`, human-in-the-loop (paper §5.1.2) |
+| `baselines/exp01` | random search and TPE sweeps (paper §5.1.1) |
+| `carla_overtake/pref/*` | `carla_overtake` sessions with different driver preferences |
+| `nanodrone_tuning/exp01` | `nanodrone`, human-guided (paper §5.3) |
+| `cartpole_tuning/exp02` | `cartpole` (not in the paper) |
+| `orca_tracking_tuning/exp03` | `orca` grasp regulation (not in the paper) |
+
+Earlier development campaigns are kept as `archive/*` tags (`git tag -l 'archive/*'`).
 
 ## Repository Organization
 
-Every benchmark folder follows the same structure and contains:
+The `cartpole`, `orca` and `orca_inhand` folders follow the same structure (`carla_overtake` and `nanodrone` have their own README describing their layout):
 
 | File | Role |
 |---|---|
