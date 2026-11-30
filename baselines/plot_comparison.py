@@ -32,7 +32,6 @@ import csv
 import io
 import math
 import re
-import subprocess
 from pathlib import Path
 
 import matplotlib
@@ -42,7 +41,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 from baselines import HERE, REPO, TASKS
-from report import arm_methods, load_baseline, score_of, _f
+from report import arm_methods, git_show, load_baseline, score_of, _f
 
 # The agent branch each task is compared against.
 AGENT_BRANCHES = {
@@ -50,7 +49,7 @@ AGENT_BRANCHES = {
     # campaign is deliberately absent -- it was scored under the old lexicographic
     # rule, so plotting it against a cartpole_score sweep would put two different
     # scales on one axis.
-    "orca": "orca_tracking_tuning/exp02",
+    "orca": "archive/orca_tracking_tuning-exp02",
     "orca_inhand": "orca_inhand_tuning/exp04",
 }
 
@@ -80,9 +79,7 @@ def read_tsv(text: str) -> list[dict]:
 
 
 def load_agent(task: str, branch: str) -> list[dict]:
-    out = subprocess.run(["git", "show", f"{branch}:{TASKS[task]['dir']}/results.tsv"],
-                         cwd=str(REPO), capture_output=True, text=True, check=True).stdout
-    rows = read_tsv(out)
+    rows = read_tsv(git_show(branch, f"{TASKS[task]['dir']}/results.tsv"))
     for r in rows:
         r["method"] = "agent"
     return rows
@@ -282,6 +279,12 @@ def panel_trace(ax, task: str, agent: list[dict], bl: list[dict],
             # together, but the samplers never evaluated the baseline config, and
             # the segment it draws lies exactly along the baseline reference line
             # below -- three arms overplotted on a line that already says it.
+            # Every arm starts from the untuned baseline as its incumbent at
+            # iteration 0, and its candidates are iterations 1..N, so a sampler
+            # never "starts" above the configuration it is meant to improve on.
+            if arm != "agent" and base_row is not None:
+                rows = [dict(base_row, iter="0", method=m)] + [
+                    dict(r, iter=str(int(r["iter"]) + 1)) for r in rows]
             xs, ys = incumbent_trace(task, rows)
             if not xs:
                 continue

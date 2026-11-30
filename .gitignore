@@ -3,3 +3,4 @@ baselines/results/**/runs/
 baselines/results/**/trial_logs/
 baselines/results/*.log
 baselines/__pycache__/
+baselines/.sweep.lock

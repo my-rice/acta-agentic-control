@@ -18,8 +18,7 @@ the human-run scientific control that the tuning result is measured against.
 
 Concretely:
 
-- `baselines/` exists only on `baselines/exp01` and is **never merged into a
-  `*_tuning/*` branch**. On every tuning branch both rules hold byte-for-byte.
+- `baselines/` is **never merged into a `*_tuning/*` branch**. On every tuning branch both rules hold byte-for-byte.
 - Nothing under `cartpole/`, `orca/` or `orca_inhand/` is created or edited by this
   code, at author time or at run time. Training artifacts go to
   `baselines/results/<task>/runs/`, never to `<task>/logs/`; the worker deliberately
@@ -56,7 +55,7 @@ python baselines.py space --task orca
 ../orca/.venv/bin/python baselines.py replay --task orca --baseline --seed 3742
 
 # a sweep: launch once in the background, it loops internally
-cd /home/davide/agentic-control-tuning/baselines
+cd baselines
 nohup ../orca/.venv/bin/python -u baselines.py drive --task orca --method random --n 60 \
   2>&1 | tee -a results/orca/sweep.log &
 
