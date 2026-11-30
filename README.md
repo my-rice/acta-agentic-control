@@ -36,7 +36,9 @@ Other folders:
 | `orca_inhand_auto/exp01` | `orca_inhand`, autonomous (paper §5.1.1) |
 | `orca_inhand_tuning/exp04` | `orca_inhand`, human-in-the-loop (paper §5.1.2) |
 | `baselines/exp01` | random search and TPE sweeps (paper §5.1.1) |
-| `carla_overtake/pref/*` | `carla_overtake` sessions with different driver preferences |
+| `carla_overtake/paper/fast` | `carla_overtake`, fast driver (paper §5.2) |
+| `carla_overtake/paper/cautious` | `carla_overtake`, cautious driver (paper §5.2) |
+| `carla_overtake/pref/*` | further `carla_overtake` sessions with different driver preferences |
 | `nanodrone_tuning/exp01` | `nanodrone`, human-guided (paper §5.3) |
 | `cartpole_tuning/exp02` | `cartpole` (not in the paper) |
 | `orca_tracking_tuning/exp03` | `orca` grasp regulation (not in the paper) |
