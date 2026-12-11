@@ -101,7 +101,7 @@ def progress(ax, rows: list[dict], labels: list[str], title: str) -> None:
     ax.set_xticklabels([f"{i}  {l}" for i, l in enumerate(labels)], rotation=50,
                        ha="right", rotation_mode="anchor")
     ax.set_xlim(-0.6, len(rows) - 0.4)
-    ax.set_ylabel("Validation cost")
+    ax.set_ylabel("Design cost")
     ax.set_title(title, loc="left")
 
 
@@ -137,7 +137,7 @@ def head_to_head(ax, auto: list[dict]) -> None:
     ax.axhline(base, color=DASH, ls=(0, (1, 2)), lw=0.8, zorder=1)
     ax.set_xlim(-1, 61)
     ax.set_xlabel("Iteration")
-    ax.set_ylabel("Incumbent validation cost")
+    ax.set_ylabel("Incumbent design cost")
     ax.legend(loc="upper right", bbox_to_anchor=(1.0, 0.9), handlelength=1.4,
               labelspacing=0.3, borderaxespad=0.3)
     ax.set_title("(a) ACTA versus parametric search", loc="left")
